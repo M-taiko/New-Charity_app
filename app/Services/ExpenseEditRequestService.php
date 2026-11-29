@@ -13,6 +13,8 @@ use Illuminate\Support\Facades\DB;
 
 class ExpenseEditRequestService
 {
+    public function __construct(private TreasuryService $treasury) {}
+
     /**
      * طلب تعديل المصروف من المندوب:
      * - مصروف غير مراجع: التعديل يُطبق فوراً بدون موافقة (يُسجَّل كـ"تعديل مباشر")
@@ -152,16 +154,23 @@ class ExpenseEditRequestService
 
                 // عدد صفوف pivot للمصروف (التوزيع على العهد)
                 $pivotCustodies = $expense->custodies()->get();
+                $isDistributed = $pivotCustodies->count() > 1;
 
-                // (D2) مصروف موزع على أكثر من عهدة + تغيير المبلغ = رفض الموافقة
-                if ($amountChanged && $pivotCustodies->count() > 1) {
-                    throw new \Exception('لا يمكن الموافقة على تعديل مبلغ مصروف موزّع على أكثر من عهدة. يمكن رفض طلب التعديل أو تعديل باقي الحقول فقط دون تغيير المبلغ.');
+                // T27: موزَّع على أكثر من عهدة — المبلغ الجديد يُعاد توزيعه على العهدات بنفس قاعدة التسجيل
+                if ($amountChanged && $isDistributed) {
+                    $this->treasury->redistributeExpenseAmount(
+                        $expense,
+                        $newAmount,
+                        (int) $reviewer->id,
+                        isset($changesToApply['expense_category_id']) ? (int) $changesToApply['expense_category_id'] : null,
+                        isset($changesToApply['expense_item_id']) ? (int) $changesToApply['expense_item_id'] : null
+                    );
                 }
 
                 // العهدة المتأثرة فعلياً: صف pivot واحد إن وُجد، وإلا custody_id
                 $affectedCustodyId = $pivotCustodies->count() === 1
                     ? $pivotCustodies->first()->id
-                    : $expense->custody_id;
+                    : ($isDistributed ? null : $expense->custody_id);
 
                 if ($affectedCustodyId && $amountChanged) {
                     $diff = round($newAmount - $oldAmount, 2);

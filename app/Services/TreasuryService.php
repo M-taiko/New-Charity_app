@@ -961,31 +961,15 @@ class TreasuryService
                 ->lockForUpdate()
                 ->get();
 
-            $allocation = []; // custody_id => share
-            $totalAvailable = round((float) $custody->getRemainingBalance(), 2);
-            $remainingToCover = $amount;
+            // T27: العهدة المختارة أولاً ثم بقية عهدات المالك الأقدم فالأحدث
+            $split = $this->allocateInOrder($otherCustodies->prepend($custody), $amount);
+            $allocation = $split['allocation']; // custody_id => share
 
-            $takeFromSelected = min($totalAvailable, $remainingToCover);
-            if ($takeFromSelected > 0) {
-                $allocation[$custody->id] = round($takeFromSelected, 2);
-                $remainingToCover = round($remainingToCover - $takeFromSelected, 2);
-            }
-
-            foreach ($otherCustodies as $other) {
-                $available = round((float) $other->getRemainingBalance(), 2);
-                $totalAvailable = round($totalAvailable + $available, 2);
-                if ($remainingToCover > 0 && $available > 0) {
-                    $take = min($available, $remainingToCover);
-                    $allocation[$other->id] = round($take, 2);
-                    $remainingToCover = round($remainingToCover - $take, 2);
-                }
-            }
-
-            if ($remainingToCover > 0) {
+            if ($split['uncovered'] > 0) {
                 // لا يتغير أي شيء: رفض واضح بإجمالي المتاح عبر كل العهدات المؤهلة
                 throw new \Exception(
                     'المبلغ المطلوب (' . number_format($amount, 2) . ' ج.م) يتجاوز إجمالي الرصيد المتاح في عهدات المندوب. '
-                    . 'إجمالي المتاح: ' . number_format($totalAvailable, 2) . ' ج.م'
+                    . 'إجمالي المتاح: ' . number_format($split['available'], 2) . ' ج.م'
                 );
             }
 
@@ -1084,6 +1068,182 @@ class TreasuryService
     }
 
     /**
+     * قاعدة توزيع T27: يُصرف من العهدات بالترتيب المعطى — من كل عهدة حتى رصيدها
+     * المتاح فقط، والباقي يمر إلى التي تليها.
+     *
+     * @param  iterable<Custody>  $custodies  مرتبة كما يُصرف منها
+     * @return array{allocation: array<int, float>, available: float, uncovered: float}
+     */
+    private function allocateInOrder(iterable $custodies, float $amount): array
+    {
+        $allocation = []; // custody_id => share
+        $available = 0.0;
+        $uncovered = $amount;
+
+        foreach ($custodies as $custody) {
+            $balance = round((float) $custody->getRemainingBalance(), 2);
+            $available = round($available + $balance, 2);
+
+            if ($uncovered > 0 && $balance > 0) {
+                $take = min($balance, $uncovered);
+                $allocation[$custody->id] = round($take, 2);
+                $uncovered = round($uncovered - $take, 2);
+            }
+        }
+
+        return ['allocation' => $allocation, 'available' => $available, 'uncovered' => $uncovered];
+    }
+
+    /**
+     * تغيير مبلغ مصروف موزَّع على أكثر من عهدة (T27): يُحرَّر نصيب كل عهدة من
+     * المصروف ثم يُوزَّع المبلغ الجديد بنفس قاعدة التسجيل — العهدة المختارة أولاً
+     * ثم بقية عهدات المالك الأقدم فالأحدث — فقد يصغر نصيب عهدة أو يكبر، وقد تدخل
+     * عهدة لم تكن تساهم أو تخرج أخرى. صفوف التوزيع وحركات الخزينة تُزامَن مع
+     * الحصص الجديدة (حركة واحدة لكل عهدة مساهمة). يُستدعى داخل معاملة الاستدعاء.
+     *
+     * العهدة المغلقة التي ساهمت في المصروف مرشَّحة برصيدها المتحرر: تُغلق كما هي إن
+     * استُنزف رصيدها ثانية، وتُعاد الفتح إن بقي لها رصيد. رصيد الخزينة لا يُمس —
+     * المال خرج منها وقت صرف العهدة.
+     *
+     * @param  int|null  $categoryId  التوجيه الجديد إن تغيَّر مع المبلغ (يُثبَّت على الحركات الجديدة)
+     * @return array{before: array<int, float>, after: array<int, float>} نصيب كل عهدة قبل التغيير وبعده (custody_id => amount)
+     *
+     * @throws \Exception عندما لا يكفي إجمالي رصيد عهدات المالك للمبلغ الجديد
+     */
+    public function redistributeExpenseAmount(Expense $expense, float $newAmount, int $userId, ?int $categoryId = null, ?int $itemId = null): array
+    {
+        $before = [];
+        foreach (DB::table('expense_custody')->where('expense_id', $expense->id)->orderBy('custody_id')->get() as $row) {
+            $before[(int) $row->custody_id] = round((float) $row->amount, 2);
+        }
+
+        // المالك هو agent العهدات المساهمة (عهدات التوزيع كلها لمالك واحد)
+        $ownerId = (int) Custody::whereIn('id', array_keys($before))->orderBy('id')->value('agent_id');
+        if ($ownerId === 0) {
+            throw new \Exception('العهدات المرتبطة بالمصروف غير موجودة');
+        }
+
+        // قفل كل عهدة قد تُمس — المساهمة الآن وبقية عهدات المالك المؤهلة — بترتيب id ثابت لمنع التزاحم
+        $lockCustodies = fn () => Custody::where(function ($q) use ($before, $ownerId) {
+            $q->whereIn('id', array_keys($before))
+                ->orWhere(fn ($q) => $q->where('agent_id', $ownerId)
+                    ->whereIn('status', ['accepted', 'active', 'partially_returned']));
+        })->orderBy('id')->lockForUpdate()->get()->keyBy('id');
+
+        $custodies = $lockCustodies();
+
+        // 1) تحرير الحصص الحالية، ثم قراءة الأرصدة من جديد
+        foreach ($before as $custodyId => $share) {
+            $custodies->get($custodyId)?->decrement('spent', $share);
+        }
+        $custodies = $lockCustodies();
+
+        // 2) التوزيع الجديد: العهدة المختارة أولاً ثم بقية المرشَّحة الأقدم فالأحدث.
+        //    المغلقة التي ساهمت في المصروف مرشَّحة برصيدها المتحرر
+        $candidates = $custodies
+            ->filter(fn (Custody $c) => in_array($c->status, ['accepted', 'active', 'partially_returned'], true)
+                || ($c->status === 'closed' && array_key_exists($c->id, $before)))
+            ->values();
+        $selected = $candidates->firstWhere('id', $expense->custody_id);
+        if ($selected) {
+            $candidates = $candidates->reject(fn (Custody $c) => $c->id === $selected->id)->prepend($selected);
+        }
+
+        $split = $this->allocateInOrder($candidates, $newAmount);
+        if ($split['uncovered'] > 0) {
+            throw new \Exception(
+                'المبلغ الجديد (' . number_format($newAmount, 2) . ' ج.م) يتجاوز إجمالي الرصيد المتاح في عهدات المندوب بعد إرجاع نصيب المصروف الحالي. '
+                . 'إجمالي المتاح: ' . number_format($split['available'], 2) . ' ج.م'
+            );
+        }
+        $after = $split['allocation']; // custody_id => share
+
+        // 3) تطبيق الحصص الجديدة
+        foreach ($after as $custodyId => $share) {
+            $custodies->get($custodyId)->increment('spent', $share);
+        }
+
+        // 4) مزامنة صفوف التوزيع مع الحصص الجديدة
+        foreach ($before as $custodyId => $share) {
+            if (!isset($after[$custodyId])) {
+                $expense->custodies()->detach($custodyId);
+            }
+        }
+        foreach ($after as $custodyId => $share) {
+            if (!array_key_exists($custodyId, $before)) {
+                $expense->custodies()->attach($custodyId, ['amount' => $share]);
+            } elseif ($before[$custodyId] !== $share) {
+                $expense->custodies()->updateExistingPivot($custodyId, ['amount' => $share]);
+            }
+        }
+        $expense->unsetRelation('custodies');
+
+        // 5) مزامنة حركات الخزينة: حركة واحدة لكل عهدة مساهمة بمبلغ نصيبها
+        $synced = [];
+        $transactions = TreasuryTransaction::where('expense_id', $expense->id)
+            ->where('type', 'expense')
+            ->orderBy('id')
+            ->get();
+        foreach ($transactions as $transaction) {
+            $custodyId = (int) $transaction->custody_id;
+            if (isset($after[$custodyId]) && !in_array($custodyId, $synced, true)) {
+                $transaction->update(['amount' => $after[$custodyId]]);
+                $synced[] = $custodyId;
+            } else {
+                $transaction->delete();
+            }
+        }
+        foreach ($after as $custodyId => $share) {
+            if (in_array($custodyId, $synced, true)) {
+                continue;
+            }
+
+            $custody = $custodies->get($custodyId);
+            TreasuryTransaction::create([
+                'treasury_id' => $custody->treasury_id,
+                'type' => 'expense',
+                'amount' => $share,
+                'description' => $expense->description . ' (من عهدة #' . $custodyId . ')',
+                'user_id' => $expense->user_id,
+                'custody_id' => $custodyId,
+                'expense_id' => $expense->id,
+                'expense_category_id' => $categoryId ?? $expense->expense_category_id,
+                'expense_item_id' => $itemId ?? $expense->expense_item_id,
+                'transaction_date' => $expense->expense_date ?? now(),
+            ]);
+        }
+
+        // 6) حالة كل عهدة تغيّر نصيبها: إغلاق إن وصل رصيدها للصفر، أو إعادة فتح إن عاد لها رصيد
+        foreach ($custodies as $custody) {
+            if (round(($before[$custody->id] ?? 0) - ($after[$custody->id] ?? 0), 2) === 0.0) {
+                continue;
+            }
+
+            $custody = $custody->fresh();
+            $remaining = round((float) $custody->getRemainingBalance(), 2);
+
+            // إغلاق العهدة إذا وصل رصيدها للصفر (كما في التسجيل؛ ما به تحويل معلق لا يُغلق)
+            if ($remaining <= 0 && (float) $custody->pending_transfer_out <= 0 && $custody->status !== 'closed') {
+                $custody->update(['status' => 'closed']);
+
+                TreasuryTransaction::create([
+                    'treasury_id' => $custody->treasury_id,
+                    'type' => 'custody_close',
+                    'amount' => 0,
+                    'description' => "إقفال عهدة #$custody->id للمندوب {$custody->agent->name} (رصيد صفر)",
+                    'user_id' => $userId,
+                    'custody_id' => $custody->id,
+                    'transaction_date' => now(),
+                ]);
+            } else {
+                $this->reopenCustodyWithBalance($custody, $userId, "بعد تعديل مبلغ المصروف #{$expense->id}");
+            }
+        }
+
+        return ['before' => $before, 'after' => $after];
+    }
+
+    /**
      * حذف مصروف مع عكس أثره المالي بالكامل (عكس ما يفعله recordExpenseWithItems /
      * recordDirectExpenseFromTreasury): بدون ذلك يضيع مبلغ المصروف من العهدة/الخزينة إلى الأبد.
      *
@@ -1138,7 +1298,7 @@ class TreasuryService
                     $share = round((float) $allocation->amount, 2);
                     if ($share > 0) {
                         $custody->decrement('spent', $share);
-                        $this->reopenDrainedCustody($custody->fresh(), $userId, "بعد حذف المصروف #{$expense->id}");
+                        $this->reopenCustodyWithBalance($custody->fresh(), $userId, "بعد حذف المصروف #{$expense->id}");
                     }
                 }
 
@@ -1165,12 +1325,13 @@ class TreasuryService
     }
 
     /**
-     * إعادة فتح عهدة أُغلقت لاستنزاف رصيدها عندما يعود لها رصيد (حذف مصروف).
-     * لا تمس عهدة سُوِّت بإرجاع نقدي أو لم تكن مغلقة أصلاً.
+     * إعادة فتح عهدة مغلقة عندما يعود لها رصيد (حذف مصروف، أو تعديل مبلغ موزَّع).
+     * ما رُدّ منها نقداً لا يتغير: تعود "مرتجعة جزئياً" لأن بقي لها ما يُصرف أو يُرد.
+     * لا تمس عهدة غير مغلقة أو رصيدها ما زال صفراً.
      */
-    private function reopenDrainedCustody(Custody $custody, int $userId, string $reason): void
+    private function reopenCustodyWithBalance(Custody $custody, int $userId, string $reason): void
     {
-        if ($custody->status !== 'closed' || (float) $custody->returned > 0) {
+        if ($custody->status !== 'closed') {
             return;
         }
 
@@ -1179,7 +1340,11 @@ class TreasuryService
             return;
         }
 
-        $custody->update(['status' => $custody->received_at ? 'active' : 'accepted']);
+        $custody->update([
+            'status' => (float) $custody->returned > 0
+                ? 'partially_returned'
+                : ($custody->received_at ? 'active' : 'accepted'),
+        ]);
 
         TreasuryTransaction::create([
             'treasury_id' => $custody->treasury_id,

@@ -304,7 +304,10 @@ class ExpenseController extends Controller
         $cases = SocialCase::where('status', 'approved')->get();
         $categoryRoots = ExpenseCategory::roots()->active()->ordered()->get();
 
-        return view('expenses.modern-edit', compact('expense', 'cases', 'categoryRoots'));
+        // T27: توزيع المصروف على العهدات — النموذج يعرضه ويوضح أن تغيير المبلغ يعيد التوزيع
+        $custodySplit = $expense->custodies()->get();
+
+        return view('expenses.modern-edit', compact('expense', 'cases', 'categoryRoots', 'custodySplit'));
     }
 
     public function update(Request $request, Expense $expense)
@@ -372,16 +375,13 @@ class ExpenseController extends Controller
 
             // عدد صفوف pivot للمصروف (التوزيع على العهد)
             $pivotCustodies = $expense->custodies()->get();
-
-            // (D2) مصروف موزع على أكثر من عهدة + تغيير المبلغ = رفض
-            if ($amountChanged && $pivotCustodies->count() > 1) {
-                throw new \Exception('لا يمكن تعديل مبلغ مصروف موزّع على أكثر من عهدة. يمكن تعديل باقي الحقول فقط دون تغيير المبلغ.');
-            }
+            // T27: موزَّع على أكثر من عهدة — تغيير مبلغه يُعيد توزيعه على العهدات (لا عهدة متأثرة وحيدة)
+            $isDistributed = $pivotCustodies->count() > 1;
 
             // العهدة المتأثرة فعلياً: صف pivot واحد إن وُجد، وإلا custody_id (مصروفات سريعة وغيرها)
             $affectedCustodyId = $pivotCustodies->count() === 1
                 ? $pivotCustodies->first()->id
-                : $expense->custody_id;
+                : ($isDistributed ? null : $expense->custody_id);
 
             // رفع المرفق الجديد إذا وُجد (خارج المعاملة)، أو حذف المرفق الحالي إذا طُلب ذلك ولم يُرفع بديل
             $oldAttachment = $expense->attachment;
@@ -392,7 +392,21 @@ class ExpenseController extends Controller
                 $attachmentPath = null;
             }
 
-            DB::transaction(function () use ($expense, $request, $itemId, $oldAmount, $newAmount, $amountChanged, $affectedCustodyId, $pivotCustodies, $attachmentPath) {
+            // نصيب كل عهدة قبل التوزيع الجديد وبعده (يُملأ فقط لمصروف موزَّع تغيّر مبلغه)
+            $redistribution = null;
+
+            DB::transaction(function () use ($expense, $request, $itemId, $oldAmount, $newAmount, $amountChanged, $affectedCustodyId, $pivotCustodies, $attachmentPath, $isDistributed, &$redistribution) {
+                if ($isDistributed && $amountChanged) {
+                    // T27: تحرير الحصص وإعادة توزيع المبلغ الجديد بنفس قاعدة التسجيل
+                    $redistribution = $this->service->redistributeExpenseAmount(
+                        $expense,
+                        $newAmount,
+                        (int) auth()->id(),
+                        (int) $request->expense_category_id,
+                        $itemId
+                    );
+                }
+
                 if ($affectedCustodyId && $amountChanged) {
                     $diff = round($newAmount - $oldAmount, 2);
 
@@ -519,7 +533,12 @@ class ExpenseController extends Controller
                 ]);
             });
 
-            ActivityLogService::updated($expense, 'تم تعديل المصروف #' . $expense->id . ' (المبلغ: ' . number_format($newAmount, 2) . ' ج.م)');
+            // أثر إعادة التوزيع يُسجَّل مع التعديل: نصيب كل عهدة قبل التغيير وبعده
+            ActivityLogService::updated(
+                $expense,
+                'تم تعديل المصروف #' . $expense->id . ' (المبلغ: ' . number_format($newAmount, 2) . ' ج.م)',
+                $redistribution ? ['custody_redistribution' => $redistribution] : null
+            );
 
             // بعد نجاح المعاملة فقط: حذف الملف القديم من القرص إن تغير المرفق ولم يعد يشير إليه سجل آخر
             if ($oldAttachment && $oldAttachment !== $attachmentPath) {

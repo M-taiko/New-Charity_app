@@ -575,7 +575,7 @@
             if (total !== null && parseFloat(total) > parseFloat(remaining)) {
                 html += `<br><i class="fas fa-layer-group"></i> إجمالي المتاح في كل عهدات المندوب (قد يوزَّع المبلغ عليها تلقائياً): <strong>${formatMoney(total)} ج.م</strong>`;
             }
-            html += `<br><small>إذا تجاوز المبلغ رصيد العهدة المختارة سيوزَّع الفرق على عهداتك الأخرى (الأقدم أولاً)، وكل عهدة تُستخدم يُسجل لها حركة مستقلة. المصروف الموزّع على أكثر من عهدة لا يمكن تعديل مبلغه لاحقاً.</small>`;
+            html += `<br><small>إذا تجاوز المبلغ رصيد العهدة المختارة سيوزَّع الفرق على عهداتك الأخرى (الأقدم أولاً)، وكل عهدة تُستخدم يُسجل لها حركة مستقلة.</small>`;
             balanceWarning.innerHTML = html;
         } else {
             balanceWarning.innerHTML = '';

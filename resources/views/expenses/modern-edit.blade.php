@@ -253,6 +253,17 @@
                             <td class="text-muted">المصدر:</td>
                             <td>{{ $expense->source === 'treasury' ? 'الخزينة' : 'العهدة' }}</td>
                         </tr>
+                        {{-- T27: توزيع المصروف على العهدات --}}
+                        @if($custodySplit->count() > 1)
+                        <tr>
+                            <td class="text-muted align-top">التوزيع:</td>
+                            <td>
+                                @foreach($custodySplit as $splitCustody)
+                                    <div>عهدة #{{ $splitCustody->id }}: <strong>{{ number_format((float) $splitCustody->pivot->amount, 2) }} ج.م</strong></div>
+                                @endforeach
+                            </td>
+                        </tr>
+                        @endif
                         @if($expense->approval_status === 'approved')
                         <tr>
                             <td class="text-muted">الحالة:</td>
@@ -262,6 +273,13 @@
                     </table>
                 </div>
             </div>
+
+            @if($custodySplit->count() > 1)
+            <div class="alert alert-info">
+                <i class="fas fa-info-circle"></i>
+                <strong>توزيع المبلغ:</strong> هذا المصروف موزَّع على أكثر من عهدة. عند تغيير المبلغ يُعاد توزيعه بنفس قاعدة التسجيل — العهدة المختارة أولاً ثم بقية عهدات المندوب (الأقدم أولاً).
+            </div>
+            @endif
 
             @if($expense->isApproved())
             <div class="alert alert-warning">
