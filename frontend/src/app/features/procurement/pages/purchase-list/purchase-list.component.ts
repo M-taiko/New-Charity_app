@@ -1,6 +1,7 @@
 // Purchase requests list (plan 20, T3-70 row actions).
 // T4-20: async-page states; T4-24: shared row-actions component.
 import { ChangeDetectionStrategy, Component, inject, resource, signal, viewChild } from '@angular/core';
+import { CanDirective } from '@core/permissions/permissions';
 import { RouterLink } from '@angular/router';
 import { TranslatePipe } from '@ngx-translate/core';
 import { HttpClient } from '@angular/common/http';
@@ -37,7 +38,7 @@ interface Row {
 @Component({
   selector: 'app-purchase-list-page',
   standalone: true,
-  imports: [ StatusStampComponent, EnumLabelPipe,TranslatePipe, RouterLink, ButtonModule,
+  imports: [CanDirective,  StatusStampComponent, EnumLabelPipe,TranslatePipe, RouterLink, ButtonModule,
     PageHeaderComponent, AsyncPageComponent, StatTileComponent, DataTableComponent, TableCellDirective, 
     EmptyStateComponent, ConfirmDeleteComponent, MoneyPipe, RowActionsComponent,
   ],
@@ -45,12 +46,12 @@ interface Row {
   template: `
     <app-page-header [title]="'procurement.purchase.list_title' | translate" accent="procurement" iconName="shopping-cart">
       <div actions class="u-flex u-gap-2">
-        <p-button [label]="'procurement.purchase.create' | translate" size="small" routerLink="/procurement/purchase/new" />
+        <p-button [appCan]="'may_manage_procurement'" [label]="'procurement.purchase.create' | translate" size="small" routerLink="/procurement/purchase/new" />
       </div>
     </app-page-header>
 
     <app-async-page [resource]="data" variant="list">
-      @if (data.value(); as page) {
+      @if ((data.hasValue() ? data.value() : null); as page) {
         <div class="kpi-grid">
           <app-stat-tile [label]="'procurement.purchase.pending'" [value]="summaryValue('pending')" accent="procurement" iconName="shopping-cart" />
           <app-stat-tile [label]="'procurement.purchase.approved'" [value]="summaryValue('approved')" iconName="approved" accent="procurement" />
@@ -67,11 +68,10 @@ interface Row {
           [loading]="data.isLoading()"
           [filtered]="pageFiltered"
           (clearFilters)="clearPageFilters()"
-          (pageChange)="onPage($event)"
           (queryChange)="onQuery($event)"
         >
           <div toolbar class="u-flex u-gap-2 u-flex-wrap"></div>
-          <ng-template appCell="title" let-row>{{ row.title ?? '—' }}</ng-template>
+          <ng-template appCell="title" let-row><span [attr.title]="row.title ?? ''" class="u-truncate">{{ row.title ?? '—' }}</span></ng-template>
           <ng-template appCell="category" let-row>{{ row.category | enumLabel: 'purchase_category' }}</ng-template>
           <ng-template appCell="priority" let-row><span class="stamp">{{ row.priority | enumLabel: 'priority' }}</span></ng-template>
           <ng-template appCell="estimated_cost" let-row><span class="u-bidi">{{ row.estimated_cost | money: false }}</span></ng-template>
@@ -143,7 +143,7 @@ export class PurchaseListPage {
    * approximation — the server still authorizes.
    */
   canDelete(row: Row): boolean {
-    return this.auth.can('is_manager') || row.status === 'pending';
+    return this.auth.can('may_manage_procurement') || row.status === 'pending';
   }
 
   actionsFor(row: Row): RowActionItem[] {
@@ -194,26 +194,19 @@ export class PurchaseListPage {
 
   /**
    * N-08: the table's search box reaches the server. It used to be typed into
-   * nothing: the table emitted its query and nobody listened. Paging is
-   * `onPage`'s; only the text is handled here.
+   * nothing: the table emitted its query and nobody listened. W1 (round 6): the
+   * table announces each change once — the page, the page size and the sort
+   * travel in the same query as the text.
    */
   onQuery(query: TableQuery): void {
-    if (this.params().q === query.q) {
-      return;
-    }
-    this.setParam('q', query.q);
-  }
-
-  onPage(event: { page: number; per_page: number; sort?: string }): void {
-    // p-table re-emits onLazyLoad on every render — only reload on real changes
     const current = this.params();
-    const sort = event.sort ?? '';
-    if (current.page === event.page && current.per_page === event.per_page && (current as { sort?: string }).sort === sort) {
+    if (current.q === query.q && current.page === query.page && current.per_page === query.perPage && (current as { sort?: string }).sort === query.sort) {
       return;
     }
-    this.params.update((p) => ({ ...p, page: event.page, per_page: event.per_page, sort }));
+    this.params.update((p) => ({ ...p, q: query.q, page: query.page, per_page: query.perPage, sort: query.sort }));
     reloadList(this.data);
   }
+
 }
 
 function cleanParams(params: Record<string, unknown>): Record<string, string> {

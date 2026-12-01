@@ -9,7 +9,7 @@ import { ButtonModule } from 'primeng/button';
 import { ToastService } from '@core/errors/toast.service';
 import { PageHeaderComponent } from '@shared/ui/page-header/page-header.component';
 import { AsyncPageComponent } from '@shared/ui/async-page/async-page.component';
-import { KeyValueListComponent } from '@shared/ui/key-value-list/key-value-list.component';
+import { KeyValueListComponent, type KeyValueItem } from '@shared/ui/key-value-list/key-value-list.component';
 import { StatusStampComponent } from '@shared/ui/status-stamp/status-stamp.component';
 import { PrintSheetComponent } from '@shared/ui/print-sheet/print-sheet.component';
 import type { TableColumn } from '@shared/ui/data-table/data-table.component';
@@ -125,7 +125,7 @@ export class EditRequestDetailPage {
       firstValueFrom(this.http.get<ItemResponse<EditRequestDetail>>(`/expenses/edit-requests/${params.id}`)).then((res) => res.data),
   });
 
-  /** data.value() throws on an errored resource (e.g. 404) — null keeps the template alive */
+  /** (data.hasValue() ? data.value() : null) throws on an errored resource (e.g. 404) — null keeps the template alive */
   readonly safeValue = computed(() => {
     try {
       return this.data.value() ?? null;
@@ -136,9 +136,10 @@ export class EditRequestDetailPage {
 
   readonly isPending = computed(() => this.safeValue()?.status === 'pending');
 
+  /** W11 (round 6): a title in Arabic — "${expense_id} #${id}" read backwards in RTL */
   readonly itemTitle = computed(() => {
     const item = this.safeValue();
-    return item ? `${item.expense_id} #${item.id}` : '';
+    return item ? this.translate.instant('expense.edit_requests.detail.detail_title', { expense: item.expense_id, number: item.id }) : '';
   });
 
   /** the static ledger columns for the before/after comparison (T4-21) */
@@ -154,13 +155,13 @@ export class EditRequestDetailPage {
     return typeof reason === 'string' && reason.trim() !== '' ? reason : null;
   }
 
-  keyValues(item: EditRequestDetail): { label: string; value: string }[] {
+  keyValues(item: EditRequestDetail): KeyValueItem[] {
     return [
       { label: 'expense.edit_requests.col_number', value: String(item.expense_id) },
       { label: 'expense.edit_requests.col_requester', value: item.requested_by ?? '—' },
       { label: 'expense.edit_requests.col_original', value: this.fmtMoney(item.original_amount) },
       { label: 'expense.edit_requests.col_new', value: this.fmtMoney(item.requested_amount) },
-      { label: 'common.date', value: item.requested_at ? (this.dateTime.transform(item.requested_at) ?? '—') : '—' },
+      { label: 'common.date', value: item.requested_at ? (this.dateTime.transform(item.requested_at) ?? '—') : '—', ltr: true },
       { label: 'expense.list.col_review', value: item.reviewed_by ?? '—' },
     ];
   }

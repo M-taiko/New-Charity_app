@@ -31,6 +31,12 @@ class RoleAndPermissionSeeder extends Seeder
             'manage_expense_categories',
             'view_all_records',   // مشرف: عرض كل شيء
             'add_comments',       // مشرف: إضافة تعليقات
+            // OWNER-2 (round 6): the five areas that had no ability keys at all
+            'manage_hr',              // مدير+محاسب: employees, attendance, KPI, salaries
+            'manage_procurement',     // مدير+محاسب: purchase/maintenance requests, suppliers
+            'approve_procurement',    // مدير: approving purchase spending
+            'manage_tasks',           // مدير+مشرف: create/delegate/delete tasks
+            'broadcast',              // مدير: org-wide broadcasts and chat polls
         ];
 
         foreach ($permissions as $permission) {
@@ -57,6 +63,11 @@ class RoleAndPermissionSeeder extends Seeder
             'approve_custody_transfer',
             'direct_spend_from_treasury',
             'manage_expense_categories',
+            'manage_hr',
+            'manage_procurement',
+            'approve_procurement',
+            'manage_tasks',
+            'broadcast',
         ]);
 
         // Assign permissions to accountant
@@ -69,6 +80,8 @@ class RoleAndPermissionSeeder extends Seeder
             'view_reports',
             'direct_spend_from_treasury',
             'manage_expense_categories',
+            'manage_hr',
+            'manage_procurement',
         ]);
 
         // Assign permissions to agent
@@ -91,6 +104,7 @@ class RoleAndPermissionSeeder extends Seeder
             'view_reports',
             'view_all_records',
             'add_comments',
+            'manage_tasks',
         ]);
 
         // Also give manager the new permissions

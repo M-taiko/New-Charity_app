@@ -38,7 +38,7 @@ interface HrData {
     <app-section-nav module="hr" />
 
     <app-async-page [resource]="data" variant="list" [empty]="isEmpty" [backLink]="['/dashboard']">
-      @if (data.value(); as d) {
+      @if ((data.hasValue() ? data.value() : null); as d) {
         <!-- R4-04: one KPI row — eight equal tiles (4 + 4 at 1280). They were
              split over two grids of 3 and 5, i.e. three 315px tiles above five
              narrower ones -->

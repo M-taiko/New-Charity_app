@@ -7,9 +7,9 @@ import { SelectModule } from 'primeng/select';
 import { MultiSelectModule } from 'primeng/multiselect';
 import { InputTextModule } from 'primeng/inputtext';
 import { DatePickerModule } from 'primeng/datepicker';
-import { Router } from '@angular/router';
 import type { TableFilterDef, TableFilterValue } from '@shared/lib/table-filters';
 import { activeFilterCount, fieldValue, isFilterActive } from '@shared/lib/table-filters';
+import { isoToDate, toIsoDate } from '@shared/lib/date';
 
 /**
  * T6-30 custom filter renderer: <ng-template appFilterCustom="direction" let-ctx>
@@ -27,7 +27,8 @@ export class FilterCustomDirective {
  * opening a panel, a row of removable chips for active filters, "Clear all",
  * and per-type controls (text with debounce, select, multiselect, boolean,
  * number/date ranges, month). Values are validated by type, applied on
- * "Apply" (live for text), and mirrored into the URL so links and refresh
+ * "Apply" (live for text). The address is the table's (W2: it rebuilds the
+ * whole list query — `DataTableComponent.syncAddress`), so links and refresh
  * reproduce a filtered view. Rendered by app-data-table — never by a page.
  */
 @Component({
@@ -50,25 +51,25 @@ export class FilterCustomDirective {
         <div class="table-filters__panel" role="dialog" [attr.aria-label]="'common.filters' | translate" [style.inset-inline-start]="panelOffset()">
           @for (def of visibleDefs(); track def.key) {
             <label class="table-filters__field" [class.table-filters__field--range]="def.type === 'number-range' || def.type === 'date-range'">
-              <span class="table-filters__label">{{ def.label | translate }}</span>
+              <span class="table-filters__label" [attr.id]="'filter-label-' + def.key">{{ def.label | translate }}</span>
               @switch (def.type) {
                 @case ('text') {
                   <input pInputText type="search" [ngModel]="textValue(def.key)" (ngModelChange)="setDraft(def.key, $event)" name="f-{{ def.key }}" />
                 }
                 @case ('select') {
-                  <p-select appendTo="body" [options]="optionsFor(def)" optionLabel="label" optionValue="value"
+                  <p-select appendTo="body" [ariaLabelledBy]="'filter-label-' + def.key" [options]="optionsFor(def)" optionLabel="label" optionValue="value"
                             [ngModel]="draftValue(def.key)" (ngModelChange)="setDraft(def.key, $event)"
                             [showClear]="true" name="f-{{ def.key }}" styleClass="u-full" />
                 }
                 @case ('multiselect') {
-                  <p-multiselect appendTo="body" [options]="optionsFor(def)" optionLabel="label"
+                  <p-multiselect appendTo="body" [ariaLabelledBy]="'filter-label-' + def.key" [options]="optionsFor(def)" optionLabel="label"
                             [ngModel]="draftValue(def.key) ?? []" (ngModelChange)="setDraft(def.key, $event)"
                             name="f-{{ def.key }}" styleClass="u-full" [display]="'chip'" />
                 }
                 @case ('boolean') {
                   <!-- "نعم" or "لا", and nothing chosen = both. A switch cannot say "only the no's",
                        and a select of the raw values said "true" -->
-                  <p-select appendTo="body" [options]="yesNo" optionLabel="label" optionValue="value"
+                  <p-select appendTo="body" [ariaLabelledBy]="'filter-label-' + def.key" [options]="yesNo" optionLabel="label" optionValue="value"
                             [ngModel]="booleanValue(def.key)" (ngModelChange)="setDraft(def.key, $event)"
                             [showClear]="true" name="f-{{ def.key }}" styleClass="u-full" />
                 }
@@ -81,20 +82,22 @@ export class FilterCustomDirective {
                   </span>
                 }
                 @case ('date-range') {
+                  <!-- W22 (round 6, F-164): dd/mm/yy on screen (the PrimeNG translation default),
+                       ISO in the bag — the picker holds a Date in transit and each edge converts -->
                   <span class="table-filters__range">
-                    <p-datepicker appendTo="body" view="date" dateFormat="yy-mm-dd" [showIcon]="true"
+                    <p-datepicker appendTo="body" [ariaLabelledBy]="'filter-label-' + def.key" view="date" [showIcon]="true"
                                   [placeholder]="'common.from' | translate"
-                                  [ngModel]="rangePart(def.key, 'from')" (ngModelChange)="setRange(def.key, 'from', $event)"
+                                  [ngModel]="isoToDate(rangePart(def.key, 'from'))" (ngModelChange)="setRange(def.key, 'from', toIsoDate($event))"
                                   name="f-{{ def.key }}-from" />
-                    <p-datepicker appendTo="body" view="date" dateFormat="yy-mm-dd" [showIcon]="true"
+                    <p-datepicker appendTo="body" [ariaLabelledBy]="'filter-label-' + def.key" view="date" [showIcon]="true"
                                   [placeholder]="'common.to' | translate"
-                                  [ngModel]="rangePart(def.key, 'to')" (ngModelChange)="setRange(def.key, 'to', $event)"
+                                  [ngModel]="isoToDate(rangePart(def.key, 'to'))" (ngModelChange)="setRange(def.key, 'to', toIsoDate($event))"
                                   name="f-{{ def.key }}-to" />
                   </span>
                 }
                 @case ('month') {
-                  <p-datepicker appendTo="body" view="month" dateFormat="yy-mm"
-                                [ngModel]="draftValue(def.key)" (ngModelChange)="setDraft(def.key, $event)"
+                  <p-datepicker appendTo="body" [ariaLabelledBy]="'filter-label-' + def.key" view="month" dateFormat="mm/yy"
+                                [ngModel]="monthToDate(draftValue(def.key))" (ngModelChange)="setDraft(def.key, monthIso($event))"
                                 name="f-{{ def.key }}" styleClass="u-full" />
                 }
                 @default {
@@ -241,7 +244,16 @@ export class TableFiltersComponent {
   panelOpen = signal(false);
   draft = signal<Record<string, TableFilterValue | undefined>>({});
   private translate = inject(TranslateService);
-  private router = inject(Router);
+  protected readonly toIsoDate = toIsoDate;
+  protected readonly isoToDate = isoToDate;
+  /** the month picker's edge: a Date in, YYYY-MM out (and back for the model) */
+  protected monthIso(value: Date | string | null): string | null {
+    return toIsoDate(value)?.slice(0, 7) ?? null;
+  }
+  protected monthToDate(value: unknown): Date | null {
+    const s = value == null ? null : String(value);
+    return s && /^\d{4}-\d{2}$/.test(s) ? new Date(Number(s.slice(0, 4)), Number(s.slice(5, 7)) - 1, 1) : null;
+  }
   private readonly host = inject<ElementRef<HTMLElement>>(ElementRef);
 
   /** where the panel opens, from the control's start edge (see `placePanel`) */
@@ -261,6 +273,9 @@ export class TableFiltersComponent {
     this.panelOpen.set(true);
     this.opened.emit();
     this.placePanel();
+    // W18 (round 6, F-002/F-059): placePanel measures BEFORE the panel is laid
+    // out — the vertical fit is decided once it has a box
+    requestAnimationFrame(() => { this.fitPanel(); });
   }
 
   /** the window changed while the panel is open: it is put back against the card's edge */
@@ -268,6 +283,37 @@ export class TableFiltersComponent {
   onResize(): void {
     if (this.panelOpen()) {
       this.placePanel();
+      requestAnimationFrame(() => { this.fitPanel(); });
+    }
+  }
+
+  /**
+   * W18 (round 6, F-002/F-059): the panel always opened BELOW the trigger — near the
+   * bottom of a long page that put its far edge past the viewport with no way to see
+   * it. After it opens: flip it ABOVE the trigger when there is room, else bring it
+   * into view. On a phone its width is clamped to the viewport.
+   */
+  private fitPanel(): void {
+    if (!this.panelOpen()) return;
+    const panel = this.host.nativeElement.querySelector<HTMLElement>('.table-filters__panel');
+    if (panel === null) return;
+    const box = panel.getBoundingClientRect();
+    const control = this.host.nativeElement.getBoundingClientRect();
+    const margin = 8;
+    if (box.bottom > window.innerHeight - margin) {
+      const roomAbove = control.top - margin;
+      if (box.height + margin <= roomAbove) {
+        panel.style.insetBlockStart = 'auto';
+        panel.style.insetBlockEnd = `calc(100% + var(--space-2))`;
+      } else {
+        panel.scrollIntoView({ block: 'nearest', behavior: 'instant' });
+      }
+    } else {
+      panel.style.insetBlockStart = '';
+      panel.style.insetBlockEnd = '';
+    }
+    if (box.width > window.innerWidth - 2 * margin) {
+      panel.style.maxInlineSize = `${window.innerWidth - 2 * margin}px`;
     }
   }
 
@@ -377,7 +423,6 @@ export class TableFiltersComponent {
     this.values.set({ ...this.draft() });
     this.applied.emit({ ...this.draft() });
     this.panelOpen.set(false);
-    this.syncUrl({ ...this.draft() });
   }
 
   remove(key: string): void {
@@ -385,15 +430,22 @@ export class TableFiltersComponent {
     this.values.set(next);
     this.draft.set({ ...next });
     this.applied.emit(next);
-    this.syncUrl(next);
   }
 
+  /** the panel's own «مسح الكل»: the values and the chips emptied, announced to the table */
   clearAll(): void {
+    this.clearValues();
+    this.applied.emit({});
+  }
+
+  /**
+   * W3 (round 6): the values and the chips emptied WITHOUT announcing — for the table, which then
+   * announces once for everything it cleared (its filters and the search together).
+   */
+  clearValues(): void {
     const next: Record<string, TableFilterValue | undefined> = {};
     this.values.set(next);
     this.draft.set({});
-    this.applied.emit(next);
-    this.syncUrl(next);
   }
 
   /** chips for active filters with human labels */
@@ -430,26 +482,5 @@ export class TableFiltersComponent {
         .join(' ');
     }
     return String(value);
-  }
-
-  /** mirror active filters into ?filter[key]=… so links and refresh work (T6-30); the table's saved views use it too (N-02) */
-  syncUrl(values: Record<string, TableFilterValue | undefined>): void {
-    const params: Record<string, string> = {};
-    for (const def of this.defs()) {
-      const value = values[def.key];
-      if (!isFilterActive(value)) {
-        continue;
-      }
-      if (value && typeof value === 'object' && !Array.isArray(value)) {
-        for (const [part, v] of Object.entries(value as Record<string, unknown>)) {
-          if (v !== null && v !== undefined && v !== '') {
-            params[`filter[${def.key}][${part}]`] = String(v);
-          }
-        }
-      } else {
-        params[`filter[${def.key}]`] = Array.isArray(value) ? value.join(',') : String(value);
-      }
-    }
-    void this.router.navigate([], { queryParams: params, queryParamsHandling: 'merge', replaceUrl: true });
   }
 }

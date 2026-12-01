@@ -79,7 +79,7 @@ interface ReportsData {
       </app-page-header>
 
       <app-async-page [resource]="data" variant="report" [empty]="isEmpty" [backLink]="['/dashboard']">
-        @if (data.value(); as d) {
+        @if ((data.hasValue() ? data.value() : null); as d) {
           <!-- T33 direction explorer: direction-affected figures refresh in place -->
           <div class="filter-bar">
             <div class="filter-bar__row">

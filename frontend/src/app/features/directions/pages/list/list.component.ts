@@ -79,7 +79,10 @@ interface DirectionsData {
           <app-stat-tile [label]="'direction.list.inactive'" [value]="d.stats.inactive" iconName="closed" />
         </div>
 
-        <app-data-table [phoneFirst]="['name', 'is_active']" mode="static" [autoFilters]="true" [columns]="columns" [rows]="visibleNodes()" [title]="'direction.list.title'" [emptyLabel]="'direction.list.empty'">
+        <!-- W4 (round 6): the whole visible tree on one page, no pager — collapsing and expanding is
+             how it is shortened. Through the pager a category's children often sat on another page,
+             so nothing seemed to happen; and a tree is not sorted column by column. -->
+        <app-data-table [phoneFirst]="['name', 'is_active']" mode="static" [staticPaginated]="false" [paginate]="false" [autoFilters]="true" [columns]="columns" [rows]="visibleNodes()" [title]="'direction.list.title'" [emptyLabel]="'direction.list.empty'">
           <span toolbar class="ledger-table__spacer"></span>
           <div toolbar class="u-flex u-gap-2">
             <p-button [label]="'direction.list.expand_all' | translate" size="small" [text]="true" (onClick)="setAllCollapsed(false)" />
@@ -98,7 +101,9 @@ interface DirectionsData {
       [title]="(isCollapsed(row.id) ? 'direction.list.expand' : 'direction.list.collapse') | translate"
       (click)="toggleNode(row.id)"
     >
-      <svg width="14" height="14" aria-hidden="true" [style.transform]="isCollapsed(row.id) ? 'none' : 'rotate(90deg)'">
+      <!-- W15 (round 6, F-096): one size for icons of one role — the row
+           actions' icons are 16, this tree chevron was the odd 14 -->
+      <svg width="16" height="16" aria-hidden="true" [style.transform]="isCollapsed(row.id) ? 'none' : 'rotate(90deg)'">
         <use href="assets/icons/sprite.svg#tabler-chevron-right" />
       </svg>
     </button>
@@ -128,17 +133,17 @@ interface DirectionsData {
     <app-form-dialog [header]="formTitle()" [submitLabel]="'common.save'" [sending]="sending()" [(visible)]="dialogOpen" (submit)="save()">
       <div class="u-column u-gap-3">
         <app-field label="direction.form.name" controlId="node-name" [required]="true">
-          <input pInputText id="node-name" class="u-full" [(ngModel)]="form.name" name="name" />
+          <input pInputText id="node-name" class="u-full" [(ngModel)]="form.name" name="name" required />
         </app-field>
         <app-field label="direction.form.code" controlId="node-code">
           <input pInputText id="node-code" class="u-full u-bidi" [(ngModel)]="form.code" name="code" />
         </app-field>
         @if (form.kind === 'item') {
           <app-field label="direction.form.default_amount" controlId="node-amount">
-            <p-inputnumber inputId="node-amount" [(ngModel)]="form.default_amount" name="default_amount" mode="decimal" [minFractionDigits]="2" styleClass="u-full" />
+            <p-inputnumber [locale]="'en-US'" inputId="node-amount" [(ngModel)]="form.default_amount" name="default_amount" mode="decimal" [minFractionDigits]="2" styleClass="u-full" />
           </app-field>
           <app-field label="direction.form.parent" controlId="node-parent" [required]="true">
-            <p-select appendTo="body"
+            <p-select [ariaLabelledBy]="'node-parent-label'" appendTo="body"
               inputId="node-parent"
               [options]="categoryOptions()"
               optionLabel="path"
@@ -146,11 +151,11 @@ interface DirectionsData {
               [(ngModel)]="form.parent_id"
               name="expense_category_id"
               styleClass="u-full"
-            />
+            required />
           </app-field>
         }
         <app-field label="direction.form.order" controlId="node-order" [required]="true">
-          <p-inputnumber inputId="node-order" [(ngModel)]="form.order" name="order" [min]="1" styleClass="u-full" />
+          <p-inputnumber [locale]="'en-US'" inputId="node-order" [(ngModel)]="form.order" name="order" [min]="1" styleClass="u-full" required />
         </app-field>
         @if (form.kind === 'item') {
           <app-field label="direction.form.active" controlId="node-active">
@@ -178,13 +183,13 @@ export class DirectionListPage {
   deletePath = signal('');
   deleteEntity = signal('');
 
-  /** the tree table (T4-21) */
+  /** the tree table (T4-21) — no column sorts (W4): a tree reads parent under child, not column by column */
   readonly columns: TableColumn[] = [
-    { field: 'name', header: 'common.name' },
-    { field: 'code', header: 'direction.form.code' },
-    { field: 'level', header: 'direction.list.col_level' },
-    { field: 'items_count', header: 'direction.list.col_items' },
-    { field: 'is_active', header: 'direction.list.col_active' },
+    { field: 'name', header: 'common.name', sortable: false },
+    { field: 'code', header: 'direction.form.code', sortable: false },
+    { field: 'level', header: 'direction.list.col_level', sortable: false },
+    { field: 'items_count', header: 'direction.list.col_items', sortable: false },
+    { field: 'is_active', header: 'direction.list.col_active', sortable: false },
     { field: 'actions', header: 'common.actions' },
   ];
 
@@ -195,7 +200,7 @@ export class DirectionListPage {
     loader: () => firstValueFrom(this.http.get<ItemResponse<DirectionsData>>('/expense-items')).then((r) => r.data),
   });
 
-  /** data.value() throws on an errored resource — null keeps the template alive */
+  /** (data.hasValue() ? data.value() : null) throws on an errored resource — null keeps the template alive */
   readonly safeValue = computed(() => {
     try {
       return this.data.value() ?? null;

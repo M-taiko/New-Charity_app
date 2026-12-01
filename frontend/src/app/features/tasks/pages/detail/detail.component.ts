@@ -23,6 +23,7 @@ import { PrintSheetComponent } from '@shared/ui/print-sheet/print-sheet.componen
 import { ConfirmDialogComponent } from '@shared/ui/confirm-dialog/confirm-dialog.component';
 import { ConfirmDeleteComponent } from '@shared/ui/confirm-delete/confirm-delete.component';
 import { FormDialogComponent } from '@shared/ui/form-dialog/form-dialog.component';
+import { UnsavedChangesDirective } from '@shared/ui/form/unsaved-changes.directive';
 import { UserChipComponent } from '@shared/ui/user-chip/user-chip.component';
 import { DatetimePipe } from '@shared/pipes/datetime.pipe';
 import { RelativeTimePipe } from '@shared/pipes/relative-time.pipe';
@@ -56,7 +57,7 @@ interface TaskDetail {
 @Component({
   selector: 'app-task-detail',
   standalone: true,
-  imports: [FieldComponent, TranslatePipe, FormsModule, ButtonModule, TextareaModule, SelectModule, PageHeaderComponent, AsyncPageComponent, KeyValueListComponent, StatusStampComponent, PrintSheetComponent, ConfirmDialogComponent, ConfirmDeleteComponent, FormDialogComponent, UserChipComponent, RelativeTimePipe, EnumLabelPipe, ActionButtonComponent],
+  imports: [FieldComponent, TranslatePipe, FormsModule, ButtonModule, TextareaModule, SelectModule, PageHeaderComponent, AsyncPageComponent, KeyValueListComponent, StatusStampComponent, PrintSheetComponent, ConfirmDialogComponent, ConfirmDeleteComponent, FormDialogComponent, UnsavedChangesDirective, UserChipComponent, RelativeTimePipe, EnumLabelPipe, ActionButtonComponent],
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
     <app-print-sheet [title]="'task.detail.title' | translate">
@@ -130,7 +131,7 @@ interface TaskDetail {
             }
 
             @if (isOpen(item)) {
-              <form class="u-column u-gap-2 u-mt-4" (ngSubmit)="addComment()">
+              <form class="u-column u-gap-2 u-mt-4" (ngSubmit)="addComment()" appUnsavedChanges>
                 <label class="field__label u-visually-hidden" for="task-comment">{{ 'task.detail.comment_placeholder' | translate }}</label>
                 <textarea
                   id="task-comment"
@@ -171,7 +172,7 @@ interface TaskDetail {
               <p class="field__error" role="alert">{{ 'common.required_field' | translate }}</p>
             }
             <app-field label="task.form.assignee" controlId="delegate-user" [required]="true">
-              <p-select
+              <p-select [ariaLabelledBy]="'delegate-user-label'"
                 inputId="delegate-user"
                 appendTo="body"
                 [options]="delegateUsers()"
@@ -180,7 +181,7 @@ interface TaskDetail {
                 [(ngModel)]="delegateUserId"
                 name="assigned_to"
                 styleClass="u-full"
-              />
+              required />
             </app-field>
           </app-form-dialog>
         }
@@ -199,6 +200,8 @@ export class TaskDetailPage {
 
   id = input.required<number>();
   sending = signal(false);
+  /** W6: the comment form reports its unsaved text */
+  private readonly commentUnsaved = viewChild(UnsavedChangesDirective);
 
   /** the cancel/delete dialogs live inside the loaded branch — reach them via viewChild */
   cancelDlg = viewChild(ConfirmDialogComponent);
@@ -219,7 +222,7 @@ export class TaskDetailPage {
     loader: ({ params }) => firstValueFrom(this.api.get<TaskDetail>('/tasks/' + params.id)),
   });
 
-  /** data.value() throws on an errored resource (e.g. 404) — null keeps the template alive */
+  /** (data.hasValue() ? data.value() : null) throws on an errored resource (e.g. 404) — null keeps the template alive */
   readonly safeValue = computed(() => {
     try {
       return this.data.value() ?? null;
@@ -329,6 +332,8 @@ export class TaskDetailPage {
     }
     this.act('comment', { body }, () => {
       this.commentBody.set('');
+      // W6: the comment was sent — nothing is unsaved any more
+      this.commentUnsaved()?.markSaved();
     });
   }
 

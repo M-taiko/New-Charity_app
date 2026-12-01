@@ -72,6 +72,12 @@ final class AuthController extends Controller
             'may_manage_social_cases' => $user->can('manage_social_cases'),
             'may_review_social_case' => $user->can('review_social_case'),
             'may_add_comments' => $user->can('add_comments'),
+            // OWNER-2 (round 6): the five areas that had no ability keys
+            'may_manage_hr' => $user->can('manage_hr'),
+            'may_manage_procurement' => $user->can('manage_procurement'),
+            'may_approve_procurement' => $user->can('approve_procurement'),
+            'may_manage_tasks' => $user->can('manage_tasks'),
+            'may_broadcast' => $user->can('broadcast'),
             'owns_custody' => \App\Models\Custody::where('agent_id', $user->id)
                 ->whereIn('status', ['accepted', 'active', 'partially_returned'])
                 ->exists(),

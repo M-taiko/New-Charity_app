@@ -1,6 +1,6 @@
 // Settings (plan 20): organization name, email, logo.
 // T4-20: async-page form states; T4-23: app-form-section + app-field.
-import { Component, inject, resource, signal } from '@angular/core';
+import { Component, inject, resource, signal, viewChild } from '@angular/core';
 import { FormsModule } from '@angular/forms';
 import { TranslatePipe } from '@ngx-translate/core';
 import { HttpClient, HttpErrorResponse } from '@angular/common/http';
@@ -14,18 +14,20 @@ import { AsyncPageComponent } from '@shared/ui/async-page/async-page.component';
 import { FieldComponent } from '@shared/ui/field/field.component';
 import { serverFieldError } from '@shared/lib/server-field-errors';
 import { FormSectionComponent } from '@shared/ui/form-section/form-section.component';
+import { UnsavedChangesDirective } from '@shared/ui/form/unsaved-changes.directive';
+import { CanDirective } from '@core/permissions/permissions';
 import type { ActionResponse } from '@shared/models/api.models';
 
 /** Settings (plan 20): organization name, email, logo. */
 @Component({
   selector: 'app-settings-page',
   standalone: true,
-  imports: [TranslatePipe, FormsModule, ButtonModule, InputTextModule, FileUploadModule, PageHeaderComponent, AsyncPageComponent, FieldComponent, FormSectionComponent],
+  imports: [TranslatePipe, FormsModule, ButtonModule, InputTextModule, FileUploadModule, PageHeaderComponent, AsyncPageComponent, FieldComponent, FormSectionComponent, UnsavedChangesDirective, CanDirective],
   template: `
     <app-page-header [title]="'settings.title' | translate" />
 
     <app-async-page [resource]="settings" variant="form">
-      <form (ngSubmit)="saveInfo()">
+      <form (ngSubmit)="saveInfo()" appUnsavedChanges>
         <app-form-section>
           <app-field label="settings.org_name" controlId="org-name" [error]="serverFieldError(error(), 'organization_name')">
             <input pInputText id="org-name" [(ngModel)]="orgName" name="orgName" class="u-full" />
@@ -34,7 +36,7 @@ import type { ActionResponse } from '@shared/models/api.models';
             <input pInputText id="org-email" type="email" [(ngModel)]="orgEmail" name="orgEmail" class="u-full" />
           </app-field>
         </app-form-section>
-        <p-button type="submit" [label]="'settings.save_info' | translate" [loading]="sending()" />
+        <p-button type="submit" [appCan]="'may_manage_settings'" [label]="'settings.save_info' | translate" [loading]="sending()" />
       </form>
       <form (ngSubmit)="saveLogo()">
         <app-form-section>
@@ -42,7 +44,7 @@ import type { ActionResponse } from '@shared/models/api.models';
             <p-fileupload mode="basic" [customUpload]="true" (onSelect)="onLogoSelect($event)" [auto]="true" [chooseLabel]="'common.choose_file' | translate" />
           </app-field>
         </app-form-section>
-        <p-button type="submit" [label]="'settings.save_logo' | translate" [loading]="sending()" [disabled]="!logoFile" />
+        <p-button type="submit" [appCan]="'may_manage_settings'" [label]="'settings.save_logo' | translate" [loading]="sending()" [disabled]="!logoFile" />
       </form>
     </app-async-page>
   `,
@@ -57,6 +59,8 @@ export class SettingsPage {
   error = signal<HttpErrorResponse | null>(null);
   /** exposed to the template — templates see class members, not module imports */
   readonly serverFieldError = serverFieldError;
+  /** W6: the info form reports its unsaved input; a save that was answered clears it */
+  private readonly unsaved = viewChild(UnsavedChangesDirective);
 
   settings = resource<Record<string, string | undefined>, unknown>({
     loader: () => firstValueFrom(this.http.get<Record<string, string | undefined>>('/settings')),
@@ -84,7 +88,7 @@ export class SettingsPage {
     this.sending.set(true);
     this.error.set(null);
     void firstValueFrom(this.http.post<ActionResponse>('/settings', { organization_name: this.orgName(), organization_email: this.orgEmail() }))
-      .then((res) => { this.sending.set(false); this.toast.success(res.message); })
+      .then((res) => { this.sending.set(false); this.unsaved()?.markSaved(); this.toast.success(res.message); })
       .catch((err: unknown) => {
         this.sending.set(false);
         this.error.set(err instanceof HttpErrorResponse ? err : null);

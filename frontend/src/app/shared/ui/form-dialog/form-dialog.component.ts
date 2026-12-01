@@ -1,12 +1,16 @@
-import { ChangeDetectionStrategy, Component, computed, input, model, output } from '@angular/core';
-import { FormsModule } from '@angular/forms';
-import { TranslatePipe } from '@ngx-translate/core';
+import { ChangeDetectionStrategy, Component, DestroyRef, HostListener, computed, contentChildren, effect, inject, input, model, output } from '@angular/core';
+import { FormsModule, NgControl } from '@angular/forms';
+import { TranslatePipe, TranslateService } from '@ngx-translate/core';
 import { DialogModule } from 'primeng/dialog';
+import { DialogFocusRestoreDirective } from '@core/primeng/dialog-focus-restore.directive';
 import { SharedModule } from 'primeng/api';
 import { ButtonModule } from 'primeng/button';
 import type { HttpErrorResponse } from '@angular/common/http';
 import type { ApiErrorBody } from '../../models/api.models';
 import { KeyValueListComponent, type KeyValueItem } from '../key-value-list/key-value-list.component';
+import { ToastService } from '@core/errors/toast.service';
+import { UnsavedChangesService } from '@core/guards/unsaved-changes.guard';
+import { announceInvalid } from '../form/valid-submit.directive';
 
 /**
  * One pattern for every modal form (plan 11.14): inline field errors stay in
@@ -18,9 +22,11 @@ import { KeyValueListComponent, type KeyValueItem } from '../key-value-list/key-
 @Component({
   selector: 'app-form-dialog',
   standalone: true,
-  imports: [ SharedModule,TranslatePipe, DialogModule, ButtonModule, FormsModule, KeyValueListComponent],
+  imports: [ SharedModule,TranslatePipe, DialogModule, DialogFocusRestoreDirective, ButtonModule, FormsModule, KeyValueListComponent],
   template: `
     <p-dialog appendTo="body"
+      appDialogFocusRestore
+      [closeAriaLabel]="'common.close' | translate"
       [visible]="visible()"
       (visibleChange)="onVisibleChange($event)"
       [header]="header() | translate"
@@ -31,8 +37,8 @@ import { KeyValueListComponent, type KeyValueItem } from '../key-value-list/key-
       [breakpoints]="{ '576px': '100vw' }"
       [style]="{ width: 'min(560px, 94vw)' }"
       [closable]="!sending()"
-      [dismissableMask]="!sending()"
-      [closeOnEscape]="!sending()"
+      [dismissableMask]="false"
+      [closeOnEscape]="false"
     >
       @if (details().length) {
         <div class="confirm-details">
@@ -83,6 +89,11 @@ export class FormDialogComponent {
   /** fires on ANY hide (mask click, Esc, cancel button) — pages that need to react (T6-16) */
   dismissed = output();
 
+  /** every control the page projects into the dialog (W5): what the submit is checked against */
+  private readonly controls = contentChildren(NgControl, { descendants: true });
+  private readonly toast = inject(ToastService);
+  private readonly translate = inject(TranslateService);
+
   alert = computed(() => {
     const err = this.error();
     if (!err) {
@@ -96,12 +107,26 @@ export class FormDialogComponent {
     this.visible.set(true);
   }
 
-  /** N-06: the disabled state is drawn after the handler ran — a click that lands before then submits nothing */
+  /**
+   * N-06: the disabled state is drawn after the handler ran — a click that lands before then submits nothing.
+   * W5 (round 6): an invalid form is not submitted. It says so instead — every control touched (its
+   * field paints its message), the first invalid one focused, one toast. Before, the dialog returned
+   * silently.
+   */
   submitNow(): void {
     if (this.sending()) {
       return;
     }
+    if (!announceInvalid(this.controls(), this.scope(), this.toast, this.translate)) {
+      return;
+    }
     this.submit.emit();
+  }
+
+  /** the dialog lies under `<body>` (appendTo), not under this host: the top-most dialog on screen is the one being submitted */
+  private scope(): ParentNode {
+    const shown = [...document.querySelectorAll<HTMLElement>('.p-dialog')].filter((dialog) => dialog.getClientRects().length > 0);
+    return shown.at(-1) ?? document;
   }
 
   onVisibleChange(next: boolean): void {
@@ -117,6 +142,86 @@ export class FormDialogComponent {
   }
 
   cancel(): void {
+    this.close();
+  }
+
+  // ── W6 (round 6): unsaved input is not discarded unasked ────────────────────────────────────
+
+  private readonly unsaved = inject(UnsavedChangesService);
+  /** what tells this dialog's fields from any other form on the page */
+  private readonly holder = Symbol('dialog');
+  /** whether the dialog was on screen at the effect's last run */
+  private wasVisible = false;
+
+  constructor() {
+    // A field typed in registers the dialog among the unsaved forms (the route guard and
+    // beforeunload). A dialog that opens again starts clean: what was discarded is not unsaved.
+    effect((onCleanup) => {
+      const shown = this.visible();
+      if (shown && !this.wasVisible) {
+        for (const control of this.controls()) {
+          control.control?.markAsPristine();
+        }
+      }
+      this.wasVisible = shown;
+      const subscriptions = this.controls().map((control) => {
+        const events = control.control?.events;
+        if (events === undefined) {
+          return null;
+        }
+        return events.subscribe(() => {
+          this.sync();
+        });
+      });
+      this.sync();
+      onCleanup(() => {
+        for (const subscription of subscriptions) {
+          subscription?.unsubscribe();
+        }
+      });
+    });
+    inject(DestroyRef).onDestroy(() => {
+      this.unsaved.set(this.holder, false);
+    });
+  }
+
+  private hasTypedInput(): boolean {
+    return this.controls().some((control) => control.dirty);
+  }
+
+  private sync(): void {
+    this.unsaved.set(this.holder, this.visible() && this.hasTypedInput());
+  }
+
+  /** Escape and a click on the mask close the dialog — after asking, when something was typed in */
+  @HostListener('document:keydown.escape')
+  onEscape(): void {
+    // an open dropdown or menu takes the Escape itself
+    if (document.querySelector('.p-select-overlay, .p-datepicker-panel, .p-menu-overlay, .p-multiselect-overlay') !== null) {
+      return;
+    }
+    this.tryClose();
+  }
+
+  @HostListener('document:click', ['$event'])
+  onMaskClick(event: MouseEvent): void {
+    const target = event.target as HTMLElement | null;
+    if (target?.classList.contains('p-dialog-mask')) {
+      this.tryClose();
+    }
+  }
+
+  private tryClose(): void {
+    if (!this.visible() || this.sending()) {
+      return;
+    }
+    if (this.hasTypedInput()) {
+      // native confirm — the same question the route guard asks
+      // eslint-disable-next-line no-alert
+      if (!window.confirm(this.translate.instant('common.unsaved_changes'))) {
+        return;
+      }
+    }
     this.close();
   }
 }

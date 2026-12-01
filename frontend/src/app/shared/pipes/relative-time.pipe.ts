@@ -15,7 +15,7 @@ export class RelativeTimePipe implements PipeTransform {
     if (isNaN(date)) {
       return '—';
     }
-    const formatter = new Intl.RelativeTimeFormat('ar-EG', { numeric: 'auto' });
+    const formatter = new Intl.RelativeTimeFormat('ar-EG-u-nu-latn', { numeric: 'auto' });
     const divisions: [Intl.RelativeTimeFormatUnit, number][] = [
       ['year', 31_536_000_000],
       ['month', 2_592_000_000],

@@ -1,9 +1,9 @@
 // My profile (plan 20, T3-103): name, password, picture upload, animation
 // setting. T4-23: app-form-section + app-field; T4-03: the avatar sizing
 // moved from inline styles into colocated component styles.
-import { Component, computed, inject, signal } from '@angular/core';
+import { Component, computed, inject, signal, viewChild } from '@angular/core';
 import type { OnDestroy } from '@angular/core';
-import { FormsModule } from '@angular/forms';
+import { FormsModule, type NgForm } from '@angular/forms';
 import { TranslatePipe } from '@ngx-translate/core';
 import type { HttpErrorResponse } from '@angular/common/http';
 import { HttpClient } from '@angular/common/http';
@@ -21,13 +21,15 @@ import { FieldComponent } from '@shared/ui/field/field.component';
 import { FormSectionComponent } from '@shared/ui/form-section/form-section.component';
 import type { ActionResponse } from '@shared/models/api.models';
 import { ValidSubmitDirective } from '@shared/ui/form/valid-submit.directive';
+import { MatchesDirective } from '@shared/ui/form/matches.directive';
+import { UnsavedChangesDirective } from '@shared/ui/form/unsaved-changes.directive';
 import { AvatarComponent } from '@shared/ui/avatar/avatar.component';
 
 /** My profile (plan 20, T3-103): name, password, picture upload, animation setting. */
 @Component({
   selector: 'app-profile-page',
   standalone: true,
-  imports: [ValidSubmitDirective, TranslatePipe, FormsModule, ButtonModule, InputTextModule, SelectModule, PageHeaderComponent, KeyValueListComponent, FieldComponent, FormSectionComponent, AvatarComponent],
+  imports: [ValidSubmitDirective, MatchesDirective, UnsavedChangesDirective, TranslatePipe, FormsModule, ButtonModule, InputTextModule, SelectModule, PageHeaderComponent, KeyValueListComponent, FieldComponent, FormSectionComponent, AvatarComponent],
   styles: `
     .profile-avatar {
       width: 64px;
@@ -55,7 +57,7 @@ import { AvatarComponent } from '@shared/ui/avatar/avatar.component';
         { label: 'profile.role', value: roles() }
       ]" />
     </section>
-    <form (ngSubmit)="saveName()">
+    <form (ngSubmit)="saveName()" appUnsavedChanges #nameUnsaved="appUnsavedChanges">
       <app-form-section>
         <app-field label="profile.name" controlId="p-name" [required]="true">
           <input pInputText id="p-name" [(ngModel)]="name" name="name" required class="u-full" />
@@ -106,23 +108,24 @@ import { AvatarComponent } from '@shared/ui/avatar/avatar.component';
         </div>
       </section>
     </form>
-    <form (ngSubmit)="vs.validate() && savePassword()" #pf="ngForm" appValidSubmit #vs="appValidSubmit">
+    <form (ngSubmit)="vs.validate() && savePassword()" #pf="ngForm" appValidSubmit appUnsavedChanges #vs="appValidSubmit">
       <app-form-section>
         <app-field label="profile.current_password" controlId="p-current" [required]="true">
           <input pInputText id="p-current" type="password" [(ngModel)]="currentPassword" name="current" required class="u-full" />
         </app-field>
         <app-field label="profile.new_password" controlId="p-new" [required]="true">
-          <input pInputText id="p-new" type="password" [(ngModel)]="newPassword" name="new" required minlength="8" class="u-full" />
+          <input pInputText id="p-new" type="password" [(ngModel)]="newPassword" name="new" required minlength="8" class="u-full" (ngModelChange)="revalidateConfirm(pf)" />
         </app-field>
+        <!-- W5: a confirmation that differs says so here, under itself -->
         <app-field label="profile.confirm_password" controlId="p-confirm" [required]="true">
-          <input pInputText id="p-confirm" type="password" [(ngModel)]="confirmPassword" name="confirm" required class="u-full" />
+          <input pInputText id="p-confirm" type="password" [(ngModel)]="confirmPassword" name="confirm" required class="u-full" appMatches="new" />
         </app-field>
       </app-form-section>
       <p-button type="submit" [label]="'profile.update_password' | translate" [loading]="sending()" [disabled]="sending()" />
     </form>
     <app-form-section>
       <app-field label="profile.motion.full" controlId="p-motion">
-        <p-select appendTo="body" inputId="p-motion" [options]="motionOptions" optionLabel="label" optionValue="value" [ngModel]="motion.level()" name="level" (ngModelChange)="setMotion($event)" styleClass="u-full" />
+        <p-select [ariaLabelledBy]="'p-motion-label'" appendTo="body" inputId="p-motion" [options]="motionOptions" optionLabel="label" optionValue="value" [ngModel]="motion.level()" name="level" (ngModelChange)="setMotion($event)" styleClass="u-full" />
       </app-field>
     </app-form-section>
   `,
@@ -140,6 +143,10 @@ export class ProfilePage implements OnDestroy {
   currentPassword = signal('');
   newPassword = signal('');
   confirmPassword = signal('');
+
+  /** W6: the name form and the password form each report their own unsaved input */
+  private readonly nameUnsaved = viewChild<UnsavedChangesDirective>('nameUnsaved');
+  private readonly passwordUnsaved = viewChild(UnsavedChangesDirective);
   sending = signal(false);
 
   // ── profile picture (T3-103) ─────────────────────────────
@@ -252,8 +259,13 @@ export class ProfilePage implements OnDestroy {
     }
     this.sending.set(true);
     void firstValueFrom(this.http.post<ActionResponse>('/profile/name', { name: this.name() }))
-      .then((res) => { this.sending.set(false); this.toast.success(res.message); this.auth.loadMe().subscribe(); })
+      .then((res) => { this.sending.set(false); this.nameUnsaved()?.markSaved(); this.toast.success(res.message); this.auth.loadMe().subscribe(); })
       .catch((err: unknown) => { this.sending.set(false); this.toast.apiError(this.errMsg(err)); });
+  }
+
+  /** W5: the confirmation is checked again when the password it must match changed under it */
+  revalidateConfirm(form: NgForm): void {
+    form.controls.confirm?.updateValueAndValidity();
   }
 
   savePassword(): void {
@@ -270,7 +282,7 @@ export class ProfilePage implements OnDestroy {
       password: this.newPassword(),
       password_confirmation: this.confirmPassword(),
     }))
-      .then((res) => { this.sending.set(false); this.toast.success(res.message); })
+      .then((res) => { this.sending.set(false); this.passwordUnsaved()?.markSaved(); this.toast.success(res.message); })
       .catch((err: unknown) => { this.sending.set(false); this.toast.apiError(this.errMsg(err)); });
   }
 

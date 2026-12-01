@@ -54,7 +54,7 @@ type Params = Record<string, string | number | undefined>;
     <app-section-nav module="hr" />
 
     <app-async-page [resource]="data" variant="list" [empty]="isEmpty">
-      @if (data.value(); as page) {
+      @if ((data.hasValue() ? data.value() : null); as page) {
         <app-data-table [phoneFirst]="['employee', 'year', 'month', 'final_salary']"
           [exportQuery]="tableExportQuery()" exportPath="/hr/salary-history/export"
           [tableKey]="tableKey"
@@ -66,7 +66,6 @@ type Params = Record<string, string | number | undefined>;
           [filters]="filterDefs()"
           [perPage]="pageSize()"
           [loading]="data.isLoading()"
-          (pageChange)="onPage($event)"
           (queryChange)="onQuery($event)"
         >
           <div toolbar class="u-flex u-gap-2 u-flex-wrap"></div>
@@ -150,11 +149,6 @@ export class SalaryHistoryListPage {
     return [{ icon: 'eye', label: 'common.view', route: ['/hr/salaries', row.id] }];
   }
 
-  /** paging and sorting: the search and the filters stay as they were */
-  onPage(event: { page: number; per_page: number; sort?: string }): void {
-    const current = this.params();
-    this.ask({ ...current, page: event.page, per_page: event.per_page, sort: event.sort ?? '' });
-  }
 
   /** the table's whole query: paging, the sort, the search box and the filter panel — its values
    *  travel as filter[key]=…, the server contract's form. The table reports one change twice,

@@ -134,6 +134,7 @@
   flex-shrink: 0;
 }
 
+/* W13 (round 6, F-128): cream at full strength — light + 0.7 measured 1.87:1 on the image */
 .login__side-version {
   position: absolute;
   bottom: var(--space-4);
@@ -141,8 +142,8 @@
   width: 100%;
   text-align: center;
   font-size: var(--text-2xs);
-  color: var(--palette-light);
-  opacity: 0.7;
+  color: var(--palette-cream);
+  opacity: 1;
 }
 
 /* ── Right panel: cream paper + form card ─────────────────────── */
@@ -263,7 +264,7 @@
 }
 
 .login__input:invalid:not(:placeholder-shown) {
-  border-color: var(--color-danger);
+  border-color: var(--status-danger-text);
 }
 
 /* ── Eye toggle (show/hide password) ───────────────────────────── */
@@ -414,7 +415,7 @@
   background: var(--color-danger-soft);
   font-size: var(--text-sm);
   font-weight: 600;
-  color: var(--color-danger);
+  color: var(--status-danger-text);
   animation: login-shake 300ms var(--ease-in-out);
 }
 

@@ -32,7 +32,7 @@ interface SalaryRow { id: number; year: number; month: number; base_salary: stri
     <app-section-nav module="hr" />
 
     <app-async-page [resource]="data" variant="list" [empty]="isEmpty" [backLink]="['/hr/employees']">
-      @if (data.value(); as page) {
+      @if ((data.hasValue() ? data.value() : null); as page) {
         <app-data-table [phoneFirst]="['year', 'month', 'status', 'final_salary']" mode="static" [listUrl]="'/hr/employees/' + id() + '/salary-history'" [filters]="metaFilters()" [columns]="columns" [rows]="page.data" [emptyLabel]="'hr.salaries.empty'">
           <ng-template appCell="year" let-row><span class="u-bidi">{{ row.year }}</span></ng-template>
           <ng-template appCell="month" let-row><span class="u-bidi">{{ row.month }}</span></ng-template>

@@ -43,6 +43,14 @@ export const NAV_GROUPS: NavGroup[] = [
         route: '/treasury',
         requires: 'may_manage_treasury',
       },
+      /* W19 (round 6, F-070): transfers had no sidebar entry — no active item
+         while the user sat on /transfers routes */
+      {
+        label: 'nav.transfers',
+        icon: 'sent',
+        route: '/transfers',
+        requires: 'may_transfer_custody',
+      },
       {
         label: 'nav.custodies',
         icon: 'custody',
@@ -111,6 +119,10 @@ export const NAV_GROUPS: NavGroup[] = [
           { label: 'nav.users', icon: 'users', route: '/users', requires: 'may_manage_users' },
           { label: 'nav.broadcasts', icon: 'broadcast', route: '/broadcasts', requires: 'is_manager' },
           { label: 'nav.settings', icon: 'sliders', route: '/settings', requires: 'may_manage_settings' },
+          /* W19 (round 6, F-070): notifications and profile had no sidebar
+             entry either — both are real destinations of the shell */
+          { label: 'nav.notifications', icon: 'notification', route: '/notifications' },
+          { label: 'nav.profile', icon: 'profile', route: '/profile' },
         ],
       },
     ],

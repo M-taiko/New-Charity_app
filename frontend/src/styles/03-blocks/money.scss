@@ -24,17 +24,17 @@
 /* ── The unified money color code (RD-3.3): positive/remaining/received →
    green; spent/negative → rose; balances & ID links → blue/primary ── */
 .money--pos .money__value {
-  color: var(--status-active-fg);
+  color: var(--status-active-text);
   font-weight: 600;
 }
 
 .money--negative .money__value,
 .money--neg .money__value {
-  color: var(--status-danger-fg);
+  color: var(--status-danger-text);
 }
 
 .money--link .money__value {
-  color: var(--status-info-fg);
+  color: var(--status-info-text);
 }
 
 .money--hero {

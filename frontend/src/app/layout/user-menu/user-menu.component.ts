@@ -41,9 +41,11 @@ type UserMenuItem = MenuItem & { iconName?: string };
       type="button"
       class="topbar__icon-btn user-chip"
       (click)="menu.toggle($event)"
-      [attr.aria-label]="'user.menu' | translate"
       [title]="allRoles()"
     >
+      <!-- W20 (round 6, F-146): no aria-label override — the visible name IS part of
+           the accessible name; the menu hint rides along, visually hidden -->
+      <span class="u-visually-hidden">{{ 'user.menu' | translate }}</span>
       <!-- R4-07: initials whenever there is no usable photo; the first role
            plus "+N", with every role in the tooltip -->
       <span class="user-chip__avatar">

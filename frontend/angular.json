@@ -33,7 +33,6 @@
               }
             ],
             "styles": [
-              "src/assets/fonts/fonts.css",
               "src/styles/main.scss"
             ],
             "scripts": [],
@@ -97,7 +96,6 @@
               }
             ],
             "styles": [
-              "src/assets/fonts/fonts.css",
               "src/styles/main.scss"
             ],
             "scripts": []

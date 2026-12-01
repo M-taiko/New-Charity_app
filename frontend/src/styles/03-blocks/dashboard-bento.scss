@@ -133,26 +133,22 @@ a.dash-kpi:hover {
   text-align: start;
 }
 
-/* quick actions (RD-3.7 → P-01): strict 3-column grid of equal tiles —
-   labels are short so nothing wraps; phones drop to 2 columns */
+/* quick actions (RD-3.7 → P-01): auto-fit tiles — W17 (round 6, F-013): the
+   old three fixed tracks with nowrap cut every label to ~40px; a track now
+   fits what it holds and the label wraps instead of clipping */
 .dash-chips {
   display: grid;
-  grid-template-columns: repeat(3, minmax(0, 1fr));
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 9.5rem), 1fr));
   gap: var(--space-2);
   min-width: 0;
 }
 
 .dash-chip span {
   min-width: 0;
-  overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
-}
-
-@media (max-width: 640px) {
-  .dash-chips {
-    grid-template-columns: repeat(2, minmax(0, 1fr));
-  }
+  white-space: normal;
+  overflow: visible;
+  overflow-wrap: anywhere;
+  line-height: 1.4;
 }
 
 .dash-chip {
@@ -281,7 +277,7 @@ a.dash-kpi:hover {
 }
 
 .dash-attention a:hover {
-  border-color: var(--color-warning);
+  border-color: var(--status-warning-text);
 }
 
 .dash-attention__count {
@@ -521,28 +517,28 @@ a.dash-kpi:hover {
 }
 
 .dash-insight__delta.is-up {
-  color: var(--color-success);
+  color: var(--status-active-text);
 }
 
 .dash-insight__delta.is-down {
-  color: var(--color-danger);
+  color: var(--status-danger-text);
 }
 
 /* report-page insight value tones (semantic money colors, RD-3.3) */
 .dash-insight__value.is-warn {
-  color: var(--status-warning-fg);
+  color: var(--status-warning-text);
 }
 
 .dash-insight__value.is-info {
-  color: var(--status-info-fg);
+  color: var(--status-info-text);
 }
 
 .dash-insight__value.is-danger {
-  color: var(--status-danger-fg);
+  color: var(--status-danger-text);
 }
 
 .dash-insight__value.is-pos {
-  color: var(--status-active-fg);
+  color: var(--status-active-text);
 }
 
 .dash-insight__value.is-primary {

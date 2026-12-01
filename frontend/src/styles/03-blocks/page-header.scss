@@ -1,5 +1,6 @@
 .page-header {
-  margin-block-end: var(--space-5);
+  /* W22 (round 6, F-170): 20px is not on the 8/12/16/24 scale */
+  margin-block-end: var(--space-6);
 }
 
 .page-header__row {

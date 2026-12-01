@@ -25,7 +25,7 @@
   color: var(--status-active-text);
 
   .stamp__icon {
-    color: var(--status-active-fg);
+    color: var(--status-active-text);
   }
 }
 
@@ -35,7 +35,7 @@
   color: var(--status-danger-text);
 
   .stamp__icon {
-    color: var(--status-danger-fg);
+    color: var(--status-danger-text);
   }
 }
 
@@ -45,7 +45,7 @@
   color: var(--status-warning-text);
 
   .stamp__icon {
-    color: var(--status-warning-fg);
+    color: var(--status-warning-text);
   }
 }
 
@@ -55,7 +55,7 @@
   color: var(--status-info-text);
 
   .stamp__icon {
-    color: var(--status-info-fg);
+    color: var(--status-info-text);
   }
 }
 
@@ -65,7 +65,7 @@
   color: var(--status-neutral-text);
 
   .stamp__icon {
-    color: var(--status-neutral-fg);
+    color: var(--status-neutral-text);
   }
 }
 

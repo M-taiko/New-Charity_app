@@ -96,7 +96,7 @@ const OPEN_STATUSES = ['accepted', 'active', 'partially_returned', 'closed'];
     </app-page-header>
 
     <app-async-page [resource]="data" variant="list" [empty]="isEmpty">
-      @if (data.value(); as d) {
+      @if ((data.hasValue() ? data.value() : null); as d) {
         <div class="kpi-grid">
           <app-stat-tile [label]="'custody.mine.remaining'" [value]="stat('total_remaining')" [money]="true" accent="custodies" iconName="wallet" />
           <app-stat-tile [label]="'custody.mine.amount'" [value]="stat('total_amount')" [money]="true" iconName="cash" accent="custodies" />
@@ -188,13 +188,13 @@ const OPEN_STATUSES = ['accepted', 'active', 'partially_returned', 'closed'];
                      [submitLabel]="'common.save' | translate" [sending]="sending()" [error]="actionError()" (submit)="submitExternal()">
       <div class="u-column u-gap-3">
         <app-field label="custody.mine.external_receipt_dialog.amount" controlId="ext-amount" [required]="true">
-          <p-inputnumber inputId="ext-amount" [(ngModel)]="extAmount" name="extAmount" mode="decimal" [minFractionDigits]="2" [min]="0.01" styleClass="u-full" />
+          <p-inputnumber [locale]="'en-US'" inputId="ext-amount" [(ngModel)]="extAmount" name="extAmount" mode="decimal" [minFractionDigits]="2" [min]="0.01" styleClass="u-full" required />
         </app-field>
         <app-field label="custody.mine.external_receipt_dialog.source" controlId="ext-source" [required]="true">
-          <input pInputText id="ext-source" [(ngModel)]="extSource" name="extSource" class="u-full" />
+          <input pInputText id="ext-source" [(ngModel)]="extSource" name="extSource" class="u-full" required />
         </app-field>
         <app-field label="common.description" controlId="ext-desc" [required]="true">
-          <textarea pTextarea id="ext-desc" rows="2" [(ngModel)]="extDescription" name="extDescription" class="u-full"></textarea>
+          <textarea pTextarea id="ext-desc" rows="2" [(ngModel)]="extDescription" name="extDescription" class="u-full" required></textarea>
         </app-field>
         <p class="field__hint">{{ 'custody.mine.external_receipt_dialog.hint' | translate }}</p>
       </div>
@@ -205,8 +205,8 @@ const OPEN_STATUSES = ['accepted', 'active', 'partially_returned', 'closed'];
                      [submitLabel]="'common.confirm' | translate" [sending]="sending()" [error]="actionError()" (submit)="submitDonation()">
       <div class="u-column u-gap-3">
         <app-field label="custody.mine.donation_dialog.custody" controlId="don-custody" [required]="true">
-          <p-select appendTo="body" inputId="don-custody" [options]="donationOptions()" optionLabel="label" optionValue="id"
-                    [(ngModel)]="donationCustodyId" name="donationCustodyId" styleClass="u-full">
+          <p-select [ariaLabelledBy]="'don-custody-label'" appendTo="body" inputId="don-custody" [options]="donationOptions()" optionLabel="label" optionValue="id"
+                    [(ngModel)]="donationCustodyId" name="donationCustodyId" styleClass="u-full" required>
             <ng-template let-option #item>
               <div class="u-flex-between">
                 <span>{{ option.label }}</span>
@@ -216,10 +216,10 @@ const OPEN_STATUSES = ['accepted', 'active', 'partially_returned', 'closed'];
           </p-select>
         </app-field>
         <app-field label="common.amount" controlId="don-amount" [required]="true">
-          <p-inputnumber inputId="don-amount" [(ngModel)]="donationAmount" name="donationAmount" mode="decimal" [minFractionDigits]="2" [min]="0.01" styleClass="u-full" />
+          <p-inputnumber [locale]="'en-US'" inputId="don-amount" [(ngModel)]="donationAmount" name="donationAmount" mode="decimal" [minFractionDigits]="2" [min]="0.01" styleClass="u-full" required />
         </app-field>
         <app-field label="common.description" controlId="don-desc" [required]="true">
-          <textarea pTextarea id="don-desc" rows="2" [(ngModel)]="donationDescription" name="donationDescription" class="u-full"></textarea>
+          <textarea pTextarea id="don-desc" rows="2" [(ngModel)]="donationDescription" name="donationDescription" class="u-full" required></textarea>
         </app-field>
         <p class="field__hint">{{ 'custody.mine.donation_dialog.hint' | translate }}</p>
       </div>
@@ -230,7 +230,7 @@ const OPEN_STATUSES = ['accepted', 'active', 'partially_returned', 'closed'];
                      [submitLabel]="'common.confirm' | translate" [sending]="sending()" [error]="actionError()" (submit)="submitRecovery()">
       <div class="u-column u-gap-3">
         <app-field label="custody.mine.recover_dialog.custody" controlId="rec-custody">
-          <p-select appendTo="body" inputId="rec-custody" [options]="recoveryOptions()" optionLabel="label" optionValue="id"
+          <p-select [ariaLabelledBy]="'rec-custody-label'" appendTo="body" inputId="rec-custody" [options]="recoveryOptions()" optionLabel="label" optionValue="id"
                     [(ngModel)]="recoveryCustodyId" name="recoveryCustodyId" [showClear]="true" styleClass="u-full">
             <ng-template let-option #item>
               <div class="u-flex-between">
@@ -242,10 +242,10 @@ const OPEN_STATUSES = ['accepted', 'active', 'partially_returned', 'closed'];
           <span class="field__hint">{{ 'custody.mine.recover_dialog.hint' | translate }}</span>
         </app-field>
         <app-field label="custody.mine.recover_dialog.amount" controlId="rec-amount" [required]="true">
-          <p-inputnumber inputId="rec-amount" [(ngModel)]="recoveryAmount" name="recoveryAmount" mode="decimal" [minFractionDigits]="2" [min]="0.01" styleClass="u-full" />
+          <p-inputnumber [locale]="'en-US'" inputId="rec-amount" [(ngModel)]="recoveryAmount" name="recoveryAmount" mode="decimal" [minFractionDigits]="2" [min]="0.01" styleClass="u-full" required />
         </app-field>
         <app-field label="custody.mine.recover_dialog.reason" controlId="rec-desc" [required]="true">
-          <textarea pTextarea id="rec-desc" rows="2" [(ngModel)]="recoveryDescription" name="recoveryDescription" class="u-full"></textarea>
+          <textarea pTextarea id="rec-desc" rows="2" [(ngModel)]="recoveryDescription" name="recoveryDescription" class="u-full" required></textarea>
         </app-field>
       </div>
     </app-form-dialog>
@@ -255,8 +255,8 @@ const OPEN_STATUSES = ['accepted', 'active', 'partially_returned', 'closed'];
                      [submitLabel]="'common.confirm' | translate" [sending]="sending()" [error]="actionError()" (submit)="submitRefund()">
       <div class="u-column u-gap-3">
         <app-field label="custody.mine.refund_dialog.custody" controlId="ref-custody" [required]="true">
-          <p-select appendTo="body" inputId="ref-custody" [options]="refundOptions()" optionLabel="label" optionValue="id"
-                    [(ngModel)]="refundCustodyId" name="refundCustodyId" styleClass="u-full">
+          <p-select [ariaLabelledBy]="'ref-custody-label'" appendTo="body" inputId="ref-custody" [options]="refundOptions()" optionLabel="label" optionValue="id"
+                    [(ngModel)]="refundCustodyId" name="refundCustodyId" styleClass="u-full" required>
             <ng-template let-option #item>
               <div class="u-flex-between">
                 <span>{{ option.label }}</span>
@@ -266,12 +266,12 @@ const OPEN_STATUSES = ['accepted', 'active', 'partially_returned', 'closed'];
           </p-select>
         </app-field>
         <app-field label="custody.mine.return_dialog.amount" controlId="ref-amount" [required]="true">
-          <p-inputnumber inputId="ref-amount" [(ngModel)]="refundAmount" name="refundAmount" mode="decimal"
-                         [minFractionDigits]="2" [min]="0.01" [max]="refundMax()" styleClass="u-full" />
+          <p-inputnumber [locale]="'en-US'" inputId="ref-amount" [(ngModel)]="refundAmount" name="refundAmount" mode="decimal"
+                         [minFractionDigits]="2" [min]="0.01" [max]="refundMax()" styleClass="u-full" required />
           <span class="field__hint u-bidi">{{ 'custody.mine.refund_dialog.max' | translate }}: {{ refundMax() | money }}</span>
         </app-field>
         <app-field label="common.description" controlId="ref-desc" [required]="true">
-          <textarea pTextarea id="ref-desc" rows="2" [(ngModel)]="refundDescription" name="refundDescription" class="u-full"></textarea>
+          <textarea pTextarea id="ref-desc" rows="2" [(ngModel)]="refundDescription" name="refundDescription" class="u-full" required></textarea>
         </app-field>
         <p class="field__hint">{{ 'custody.mine.return_dialog.created' | translate }}</p>
       </div>
@@ -288,7 +288,7 @@ const OPEN_STATUSES = ['accepted', 'active', 'partially_returned', 'closed'];
           </p>
         }
         <app-field label="custody.mine.receive_transfer_dialog.custody" controlId="rcv-custody">
-          <p-select appendTo="body" inputId="rcv-custody" [options]="receiveCustodyOptions()" optionLabel="label" optionValue="id"
+          <p-select [ariaLabelledBy]="'rcv-custody-label'" appendTo="body" inputId="rcv-custody" [options]="receiveCustodyOptions()" optionLabel="label" optionValue="id"
                     [(ngModel)]="receiveCustodyId" name="receiveCustodyId" styleClass="u-full" />
           <span class="field__hint">{{ 'custody.mine.receive_transfer_dialog.hint' | translate }}</span>
         </app-field>
@@ -310,7 +310,7 @@ const OPEN_STATUSES = ['accepted', 'active', 'partially_returned', 'closed'];
     <!-- per-custody transactions drawer -->
     <app-content-dialog [visible]="txCustodyId() !== null" (visibleChange)="txCustodyId.set($event ? txCustodyId() : null)"
               [header]="'custody.detail.transactions'" [width]="'min(680px, 94vw)'">
-      @if (txDetail.value(); as tx) {
+      @if ((txDetail.hasValue() ? txDetail.value() : null); as tx) {
         <app-data-table mode="static" [autoFilters]="true" [phoneFirst]="['date', 'type', 'amount']" [columns]="transactionCols" [rows]="tx.transactions">
           <ng-template appCell="date" let-row><app-datetime-cell [value]="row.date" /></ng-template>
           <ng-template appCell="type" let-row>{{ row.type | enumLabel: 'transaction_type' }}</ng-template>

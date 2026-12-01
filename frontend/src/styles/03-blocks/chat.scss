@@ -55,6 +55,17 @@
   border: 1px dashed var(--color-control-border);
   border-radius: var(--radius-m);
   padding: var(--space-2);
+  /* W22 (round 6, F-181): the poll rows were 8/8/16 with stray 2px margins — one column, one 4px gap */
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-1);
+}
+
+/* W15 (round 6): at 360 the poll's close button («إغلاق الاستطلاع») cannot
+   share one row with the question — let the row wrap instead of pushing the
+   button out of the bubble */
+.chat__poll .u-flex-between {
+  flex-wrap: wrap;
 }
 
 /* a poll vote option (T5-04): a text p-button styled as the shared chip —
@@ -63,4 +74,12 @@
   justify-content: flex-start;
   text-align: start;
   margin-block: 2px;
+}
+
+/* W13 (round 6, F-115): a closed poll shows its result in a disabled option —
+   the disabled tokens (1.6:1) were never meant to carry text */
+.chat-poll-option:disabled {
+  color: var(--color-text-muted);
+  background: var(--color-surface-inset);
+  opacity: 1;
 }

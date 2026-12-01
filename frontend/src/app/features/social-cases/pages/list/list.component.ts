@@ -101,7 +101,7 @@ interface QuickDetail {
     <!-- N-08: "no data at all" is this page's empty slot; "no results for this
          filter or search" keeps the table, with its way back -->
     <app-async-page [resource]="pageResource" variant="list" [empty]="isFirstRun">
-      @if (data.value(); as page) {
+      @if ((data.hasValue() ? data.value() : null); as page) {
         <!-- P-07: the count chips carry the numbers AND filter — the four KPI
              cards showed the same counts a second time, so they are gone -->
         <div class="filter-chips" role="group" [attr.aria-label]="'common.filter' | translate">
@@ -135,7 +135,6 @@ interface QuickDetail {
           [loading]="data.isLoading()"
           [filtered]="pageFiltered"
           (clearFilters)="clearPageFilters()"
-          (pageChange)="onPage($event)"
           (queryChange)="onQuery($event)"
         >
           <div toolbar class="u-flex u-gap-2 u-flex-wrap"></div>
@@ -329,14 +328,16 @@ export class CaseListPage {
 
   /**
    * N-08: the table's search box reaches the server. It used to be typed into
-   * nothing: the table emitted its query and nobody listened. Paging is
-   * `onPage`'s; only the text is handled here.
+   * nothing: the table emitted its query and nobody listened. W1 (round 6): the
+   * table announces each change once — the page, the page size and the sort
+   * travel in the same query as the text.
    */
   onQuery(query: TableQuery): void {
-    if (this.params().q === query.q) {
+    const current = this.params();
+    if (current.q === query.q && current.page === query.page && current.per_page === query.perPage && (current as { sort?: string }).sort === query.sort) {
       return;
     }
-    this.params.update((p) => ({ ...p, q: query.q, page: 1 }));
+    this.params.update((p) => ({ ...p, q: query.q, page: query.page, per_page: query.perPage, sort: query.sort }));
     reloadList(this.data);
   }
 
@@ -425,15 +426,6 @@ export class CaseListPage {
       return '—';
     }
     return this.label(`case.enums.assistance.${value}`);
-  }
-
-  onPage(event: { page: number; per_page: number; sort?: string }): void {
-    const current = this.params();
-    if (current.page === event.page && current.per_page === event.per_page && (current as { sort?: string }).sort === (event.sort ?? '')) {
-      return;
-    }
-    this.params.update((p) => ({ ...p, page: event.page, per_page: event.per_page, sort: event.sort ?? '' }));
-    reloadList(this.data);
   }
 
   /** localized enum label with the raw-code fallback (never blank) */

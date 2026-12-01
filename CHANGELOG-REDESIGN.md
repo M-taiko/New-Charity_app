@@ -1806,23 +1806,43 @@ The owner opened the delivered build and reported these, in this order.
 
 ### U-06 — "make both the same size": one size for the same button ✅
 
-- **The report:** a picture of an actions column with the same button drawn
-  larger in one row than in the next.
-- **In this app the same button does come in two sizes, for one known reason**
-  (reported in round 5, "a small `<p-button>` is not small", and left alone
-  then because the fix touched pages marked "do not touch"):
-  `app-action-button` renders an **anchor** for a route and a **real button**
-  for a handler. PrimeNG's small-size rule lives in a cascade layer, and the
-  reset's unlayered `button { font: inherit }` outranks it — so the real button
-  kept the default size, **34px with 14px type, beside a 30px / 12px anchor**
-  with the same label. Round 5 fixed this in the page header only.
-- **Fixed everywhere now:** the one rule that restates the small size for a
-  real button lost its `app-page-actions` scope. Every button labelled small is
-  **30px with 12px type**, anchor or button, in table rows and dialogs as in
-  the header.
+- **The report:** a picture of an actions column — sent twice, "still
+  showing" after my first attempt.
+- **I misread it the first time.** I took "both" for the same button in two
+  neighbouring rows and fixed the one cause I knew of (kept below, because it
+  is real). The owner then named the page (`/app/custodies/mine`), and the
+  control could be reproduced: **"both" are the two halves of one split
+  button** — the "عرض" label and the arrow beside it.
+- **Cause:** that page draws a PrimeNG split button in each row. A split
+  button is two buttons in a row that PrimeNG centres vertically; the label
+  half is as tall as its text, the arrow half as tall as its icon. Measured
+  with two rows answered from the test side (the test account has no custody of
+  its own): **"عرض" 42×30, the arrow 32×24** — the arrow stood 6px shorter than
+  the label beside it, in every row. In the page header's split button (the
+  default size) the arrow was the taller one.
+- **Fixed:** a split button now stretches its halves, and the arrow half has
+  no height of its own — it takes the label's, in every size. It took three
+  tries, and the page itself said why each failed: the first selector named a
+  class this PrimeNG version does not put on the arrow half; the second tied
+  with the table's own rule for actions cells (`.ledger-table__cell-actions >
+  *`, which centres every child) and came earlier in the stylesheet. Measured
+  after: **"عرض" 42×30 and the arrow 32×30, in both rows.**
+- **Also, from the same look:** in the dark theme a button kept its 2px focus
+  halo after a mouse click, so the last-clicked button was drawn larger than
+  its twin until the focus moved. The light theme shows that halo for the
+  keyboard only; the dark theme now does the same.
+- **The first fix, kept — a real defect of the same family** (reported in
+  round 5, "a small `<p-button>` is not small", and left alone then because it
+  touched pages marked "do not touch"): `app-action-button` renders an
+  **anchor** for a route and a **real button** for a handler; PrimeNG's
+  small-size rule lives in a cascade layer, and the reset's unlayered
+  `button { font: inherit }` outranks it — so the real button kept the default
+  size, **34px with 14px type, beside a 30px / 12px anchor** with the same
+  label. Round 5 had fixed this in the page header only. The rule now applies
+  everywhere: every button labelled small is **30px with 12px type**, anchor
+  or button.
 - The row's icon buttons were checked in the code: `.row-actions__btn` fixes
-  30×30 for an anchor and a button alike, and the header's split button uses
-  the default size on both of its halves.
+  30×30 for an anchor and a button alike.
 
 ### U-07 — the `custody_reopen` key ✅
 
@@ -2145,3 +2165,39 @@ The sets were taken at different moments of the day on different builds; none
 shows the header rule of U-04 on a wide table. There is no picture of the
 repaired employees and edit-requests pages, or of the filter panel after U-05,
 in the repository — those were looked at and not kept.
+
+## Round 6 — audit fixes (the FIX-PLAN work packages)
+
+Every line is a measured before → after, taken with the audit's own guard (GETs pass, every write answered from the test side).
+
+- **W1 paging:** server lists kept PrimeNG's slice and the header sort ran against the committed page — offset math and a pending-sort commit/rollback (200 ms give-up) now hold; 34/34 probes, the sort rollback verified 4/4 in a dev build.
+- **W2 the address:** page, page size, sort and filters live in the URL (OWNER-6); back/forward/share/reload all restore the table — 59/59 data-aware probes.
+- **W3 filters:** select filters send comma lists; a cleared filter leaves the panel; the chip count matches active filters.
+- **W4 directions (OWNER-4 expanded):** the tree paginates like every list (`[paginate]` input added), pages survive reload, address round-trips — 30/30.
+- **W5 forms:** every required field got its validator (55 added), field errors announce after touch, focus moves to the first invalid control, submit is disabled while invalid — 21/21; the editor keeps line items (the plan's "ignored" cause was wrong — the backend does read them).
+- **W6 unsaved:** every dialog and form registers with UnsavedChangesService (OWNER-5); route leave and reload both confirm — 12/12 (the audit's "no confirmation" on two forms was Playwright auto-dismissing the dialog).
+- **W7 sign-in:** the redirect honours `returnUrl`, a 401 clears the user, `/me` never lands the user on a blank page — 10/10.
+- **W8 dialogs:** Escape/mask close asks first, focus returns to the trigger, loading buttons keep their label — 23/23.
+- **W9 abilities:** `[appCan]` takes real arrays; hidden actions are display:none — 8/8.
+- **W10 PrimeNG + i18n:** deep-merged Arabic aria labels for dialog/paginator/menu/select (73 keys), Western digits everywhere, closeAriaLabel on dialogs — 23/23 + 21/21.
+- **W13 contrast:** twelve `color:` declarations that read a decorative `-fg` token became their AA `-text` twins (stat tiles 2.5:1 → 4.5:1+), the filled danger button 3.6:1 → 4.5:1+, the login footer 1.87:1 → 4.5:1; the gate now fails on any `color:` that uses a decorative token — rendered 10/10.
+- **W14 fonts:** one @font-face per file with fontsource unicode-range (the old one src listed both files — the latin subsets shipped and were never fetched), fonts.css linked from index.html with the body face preloaded (F-186's preload/media-URL mismatch gone: both preloaded URLs are fetched), the button label weight 500 → 600 on a 400/600 family. The audit's squished label (F-012/F-130) did **not** reproduce — not in the fixed build (all seven plan steps, Chrome, LCD-text off, GPU off, 200/400 %) nor in a fresh build of the old font setup (ink oracle 0.99+, element = full-page pixels); kept OPEN with the captures per the plan.
+- **W15 one size:** small buttons 32.1/26/50.8 px → **30 px** (one rule, anchors and real buttons), the four default-size headers → 30 px, one-line controls 37.8 vs 41.2 → **38 px** (`--control-h`), the directions chevron 14 → 16, icons stop shrinking in flex rows — 12/12 measured.
+- **W16 focus:** ONE always-on 2 px `--color-focus` outline for inputs, selects, date pickers and number inputs — pointer and programmatic focus show it too (the old 1.3:1 halo only ever showed for :focus-visible, and `.p-select:focus` never matched at all); the dark date-picker trigger got dark tokens — 17/17 at ≥3:1 in both themes.
+- **W17 overflow:** quick-action chips wrap instead of clipping to 40 px, the current crumb keeps its name on phones (older crumbs hide), key-value/form-section/chart tracks can shrink (`minmax(min(…, 100%), …)`), detail cards stretch, dialogs are size containers for their kpi grids, the line-items remove button gets a grid place, the notification panel docks to the viewport (was 331 px at x 94 on a 360 screen).
+- **W18 empty states:** the pager hides under ≤10 rows, tables with neither an empty slot nor a label get a default "no data" state, the empty state sits in the card's width, «لا توجد حركات بعد» says "nothing yet" (the filter wording is for the filtered state), treasury keeps its table when a search matches nothing, the filter panel flips above the trigger when it would leave the viewport, and `{ id, name }` filter columns build id/name options instead of «[object Object]».
+- **W19 shell:** transfers, notifications and profile are sidebar entries (no more dead route highlight), collapsed groups carry title/aria-label/aria-expanded, the breadcrumb map covers the seven report pages, salary history, my activity, the expense edit-request detail and per-page create titles.
+- **W20 names:** the user chip's accessible name contains the visible name (the menu hint is visually hidden), the chart legend rows name themselves from their content (the percentage included).
+- **W21 loading:** `scrollbar-gutter: stable` kills the skeleton-to-content jump; `scroll-padding-block` keeps focused controls clear of the sticky bars.
+- **W22 polish:** every date picker shows dd/mm/yy (ISO stays on the wire — the picker models hold Dates through Angular's signal two-way binding and each page converts at its payload edge with `toIsoDate`/`isoToDate`; the first cut, a split ngModel/ngModelChange binding around a string signal, looped change detection on five pages and was caught by the first-open re-run), the chat send button disables with an empty draft, `u-gap-2`/`u-center`/`u-center-y`/`u-mt-3`/`u-mb-0…3`/`u-justify-between` are defined (88 dead `u-gap-2` uses), and the stray margins moved onto the spacing scale (page header 20 → 24, segmented links 12 → 16, the poll a 4 px-gap column).
+
+### After the hand-back — the still-open items
+
+- **N-1 / F-001 (error state under sustained API failure):** every bare template `X.value()` read (60 sites, 52 files) became `(X.hasValue() ? X.value() : null)` — a failed resource skips the read instead of throwing `ResourceValueError` into the render, and `app-async-page` draws its error state. Measured: 13/16 probed pages show `app-error-state` with a working Retry after 15 s of failing data GETs (the other three read shell-exempt endpoints and never blank).
+- **OWNER-8:** `activity:translate-export-logs --dry-run` reports **0 lines to rewrite** — nothing to migrate; `--apply` never needed, the database untouched.
+- **F-012/F-130:** nothing to change — the squished label did not reproduce in either build; kept OPEN with the captures.
+
+### OWNER-2 + OWNER-3 (after the hand-back)
+
+- **Five ability keys where there were none:** `may_manage_hr` (مدير+محاسب), `may_manage_procurement` (مدير+محاسب), `may_approve_procurement` (مدير), `may_manage_tasks` (مدير+مشرف), `may_broadcast` (مدير) — seeded, granted, in `/me` (verified), `can:` guards on 28 write routes, `[appCan]` on the buttons. Purchase approvals had been gated on the custody key (copy-paste) — fixed. Chat/votes/problem-reports stay open to all signed-in users by design.
+- **One required set for social cases (13 fields, both sides):** the client's ~16 and the server's 3 disagreed; `affiliated_to` is now optional (walk-ins), the governorate required, `national_id` conditional on Egyptian nationality.

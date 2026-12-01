@@ -76,7 +76,7 @@ interface ReturnRequestParams {
     </app-page-header>
 
     <app-async-page [resource]="data" variant="list">
-      @if (data.value(); as page) {
+      @if ((data.hasValue() ? data.value() : null); as page) {
         @if (hasSummary()) {
           <div class="kpi-grid">
             <app-stat-tile [label]="'custody.return_requests.tab_pending'" [value]="summaryValue('pending_count')" accent="custodies" iconName="wallet" />
@@ -100,7 +100,6 @@ interface ReturnRequestParams {
         [filters]="metaFilters()"
         (queryChange)="onQuery($event)"
 
-        (pageChange)="onPage($event)"
       >
         <div toolbar class="u-flex u-gap-2 u-flex-wrap"></div>
         <ng-template appCell="custody_id" let-row><a routerLink="/custodies/{{ row.custody_id }}" class="u-bidi">#{{ row.custody_id }}</a></ng-template>
@@ -144,8 +143,8 @@ interface ReturnRequestParams {
       @if (active(); as row) {
         <p class="u-small u-muted">{{ 'custody.return_requests.approve_executes_now' | translate }}</p>
         <app-field label="custody.return_requests.choose_treasury" controlId="approve-treasury" [required]="true">
-          <p-select appendTo="body" inputId="approve-treasury" [options]="treasuries()" optionLabel="name" optionValue="id"
-            [(ngModel)]="approveTreasuryId" name="approve-treasury" styleClass="u-full" [autofocus]="false" />
+          <p-select [ariaLabelledBy]="'approve-treasury-label'" appendTo="body" inputId="approve-treasury" [options]="treasuries()" optionLabel="name" optionValue="id"
+            [(ngModel)]="approveTreasuryId" name="approve-treasury" styleClass="u-full" [autofocus]="false" required />
           @if (selectedTreasury(); as t) {
             <span class="field__hint u-bidi">{{ 'custody.return_requests.treasury_balance' | translate }}: {{ t.balance | money }} — {{ 'custody.return_requests.balance_after' | translate }}: {{ balanceAfter(t) | money }}</span>
           }
@@ -225,7 +224,7 @@ export class ReturnRequestsPage {
       ...p,
       page: query.page,
       per_page: query.perPage,
-      sort: query.sort !== '' ? query.sort : p.sort,
+      sort: query.sort,
       q: query.q,
     }));
     this.data.reload();
@@ -325,15 +324,6 @@ export class ReturnRequestsPage {
     ];
   }
 
-  onPage(event: { page: number; per_page: number; sort?: string }): void {
-    const current = this.params();
-    const sort = event.sort ?? '';
-    if (current.page === event.page && current.per_page === event.per_page && current.sort === sort) {
-      return;
-    }
-    this.params.update((p) => ({ ...p, page: event.page, per_page: event.per_page, sort }));
-    this.data.reload();
-  }
 
   /** pending-only action: pick the approve path the current user is allowed to use */
   openApprove(row: Row): void {

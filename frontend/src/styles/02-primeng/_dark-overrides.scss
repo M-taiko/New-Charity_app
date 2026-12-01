@@ -3,12 +3,15 @@
    prevent it from applying. Force it explicitly.
    .p-button-soft must stay excluded (B-02): soft tint buttons carry
    their own semantic foreground from _polish.scss — forcing white here
-   made them unreadable (white on near-white tint). */
-:root:not([data-theme="dark"]) .p-button:not(.p-button-outlined, .p-button-text, .p-button-secondary, .p-button-danger, .p-button-soft) {
+   made them unreadable (white on near-white tint).
+   W13 (round 6): only a TEXT or OUTLINED danger button stays out — a filled
+   one keeps the white label (the reset's `color: inherit` had made its ink
+   dark on red, 3.6:1; white on it is 4.7:1). */
+:root:not([data-theme="dark"]) .p-button:not(.p-button-outlined, .p-button-text, .p-button-secondary, .p-button-danger:is(.p-button-outlined, .p-button-text), .p-button-soft) {
   color: var(--palette-white);
 }
 
-:root:not([data-theme="dark"]) .p-button:not(.p-button-outlined, .p-button-text, .p-button-secondary, .p-button-danger, .p-button-soft):hover {
+:root:not([data-theme="dark"]) .p-button:not(.p-button-outlined, .p-button-text, .p-button-secondary, .p-button-danger:is(.p-button-outlined, .p-button-text), .p-button-soft):hover {
   color: var(--palette-white);
 }
 
@@ -29,10 +32,10 @@
 
     &::placeholder { color: var(--palette-taupe); }
 
+    /* W16 (round 6): the focus indicator is the ONE top-level rule in
+       _polish.scss — this keeps only the surface switch, no halo, no border */
     &:focus {
       background: var(--dark-0);
-      border-color: var(--palette-light);
-      box-shadow: 0 0 0 2px var(--dark-4);
       color: var(--palette-cream);
     }
   }
@@ -44,15 +47,26 @@
     color: var(--palette-cream);
 
     .p-select-label { color: var(--palette-cream); }
+    /* W13 (round 6, F-077): the chevron took the muted 3.1:1 form-field icon colour in dark */
+    .p-select-dropdown, .p-select-clear-icon { color: var(--color-text-muted); }
     .p-select-label.p-placeholder { color: var(--palette-taupe); }
     &:hover { border-color: var(--palette-light); }
 
+    /* W16 (round 6): the focus indicator is the ONE top-level rule in
+       _polish.scss (the old .p-select:focus halo could never match — the
+       focus sits inside the host); the surface switch stays */
     &:focus {
       background: var(--dark-0);
-      border-color: var(--palette-light);
-      box-shadow: 0 0 0 2px var(--dark-4);
       color: var(--palette-cream);
     }
+  }
+
+  /* W16 (round 6, F-116): the date-picker's trigger button had no dark rule
+     at all — it kept the light theme's bright surface beside dark inputs */
+  .p-datepicker-dropdown {
+    background: var(--dark-3);
+    border-color: var(--dark-4);
+    color: var(--palette-cream);
   }
 
   .p-select-overlay {
@@ -97,7 +111,10 @@
       background: var(--color-primary-hover);
       color: var(--color-on-primary);
     }
-    &:focus { box-shadow: 0 0 0 2px var(--color-focus); }
+    /* the halo is for the KEYBOARD's focus, as in the light theme: on plain `:focus` it stayed on
+       a button after a mouse click too, and the last-clicked button was drawn 2px larger than its
+       twin in the next row until the focus moved */
+    &:focus-visible { box-shadow: 0 0 0 2px var(--color-focus); }
   }
 
   .p-button-outlined {

@@ -1,6 +1,7 @@
 import { ChangeDetectionStrategy, Component, computed, input, output, signal } from '@angular/core';
 import { TranslatePipe } from '@ngx-translate/core';
 import { DialogModule } from 'primeng/dialog';
+import { DialogFocusRestoreDirective } from '@core/primeng/dialog-focus-restore.directive';
 import { SharedModule } from 'primeng/api';
 import { ButtonModule } from 'primeng/button';
 import { actionStyle } from '../actions/action-kind';
@@ -25,9 +26,11 @@ import { KeyValueListComponent, type KeyValueItem } from '../key-value-list/key-
 @Component({
   selector: 'app-confirm-dialog',
   standalone: true,
-  imports: [ SharedModule,TranslatePipe, DialogModule, ButtonModule, KeyValueListComponent],
+  imports: [ SharedModule,TranslatePipe, DialogModule, DialogFocusRestoreDirective, ButtonModule, KeyValueListComponent],
   template: `
     <p-dialog appendTo="body"
+      appDialogFocusRestore
+      [closeAriaLabel]="'common.close' | translate"
       [visible]="visible()"
       (visibleChange)="visible.set($event)"
       [header]="header() | translate"

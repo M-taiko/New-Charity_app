@@ -7,6 +7,7 @@ import localeArEG from '@angular/common/locales/ar-EG';
 // without this, any built-in pipe (DatePipe…) throws NG0701 and aborts rendering
 registerLocaleData(localeArEG, 'ar-EG');
 import {
+  type ActivatedRouteSnapshot,
   PreloadAllModules,
   provideRouter,
   withComponentInputBinding,
@@ -15,20 +16,32 @@ import {
 } from '@angular/router';
 import { provideHttpClient, withInterceptors, withXsrfConfiguration } from '@angular/common/http';
 import { provideAnimations } from '@angular/platform-browser/animations';
-import { providePrimeNG } from 'primeng/config';
+import { providePrimeNG, PrimeNG } from 'primeng/config';
 import { TranslateService } from '@ngx-translate/core';
 import { provideTranslateService } from '@ngx-translate/core';
 import { provideTranslateHttpLoader } from '@ngx-translate/http-loader';
-import { firstValueFrom } from 'rxjs';
+import { firstValueFrom, map, switchMap } from 'rxjs';
 import { routes } from './app.routes';
 import { apiUrlInterceptor, errorInterceptor, progressInterceptor } from '@core/http/interceptors';
 import { singleFlightInterceptor } from '@core/http/single-flight';
 import { brandPreset } from '@core/theme/brand-preset';
 import { fixPrimeNgAutofocusDefault } from '@core/primeng/autofocus-default';
+import { applyPrimeNgTranslations, type PrimeNgStrings } from '@core/primeng/primeng-i18n';
 import { MotionService } from '@core/motion/motion.service';
 
 // run once before any component renders (see autofocus-default.ts)
 fixPrimeNgAutofocusDefault();
+
+/**
+ * A navigation that stays on the page changes its query only: a list's search,
+ * filters, page or sort, written into the address (W2, round 6). That is no
+ * page change — there is nothing to cross-fade.
+ */
+const staysOnPage = (from: ActivatedRouteSnapshot, to: ActivatedRouteSnapshot): boolean => {
+  const pathOf = (snapshot: ActivatedRouteSnapshot): string =>
+    snapshot.pathFromRoot.map((s) => s.url.map((u) => u.path).join('/')).join('/');
+  return pathOf(from) === pathOf(to);
+};
 
 /**
  * Blocks Angular bootstrap until both the Arabic translations AND the web
@@ -37,9 +50,16 @@ fixPrimeNgAutofocusDefault();
  */
 export function initializeApp(): () => Promise<void> {
   const translate = inject(TranslateService);
+  const primeNg = inject(PrimeNG);
 
   return () => {
-    const translationsReady = firstValueFrom(translate.use('ar'));
+    // W10 (round 6): PrimeNG's own words go in once the Arabic translations are there
+    const translationsReady = firstValueFrom(translate.use('ar').pipe(
+      switchMap(() => translate.get('primeng')),
+      map((strings) => {
+        applyPrimeNgTranslations(strings as PrimeNgStrings, translate.instant('primeng.dropdownTrigger'), primeNg);
+      }),
+    ));
     const fontsReady = document.fonts.ready;
 
     return Promise.all([translationsReady, fontsReady])
@@ -61,10 +81,11 @@ export const appConfig: ApplicationConfig = {
       // The optional cross-fade is the router's own transition: it keeps the
       // OLD page visible until the new route has rendered, so it never fades
       // through a blank. Only in the "full" motion level; skipped on hidden
-      // tabs (a transition there rejects with InvalidStateError).
+      // tabs (a transition there rejects with InvalidStateError) and for a
+      // navigation that stays on the page (the address of a list).
       withViewTransitions({
-        onViewTransitionCreated: ({ transition }) => {
-          if (document.hidden || inject(MotionService).level() !== 'full') {
+        onViewTransitionCreated: ({ transition, from, to }) => {
+          if (document.hidden || inject(MotionService).level() !== 'full' || staysOnPage(from, to)) {
             transition.skipTransition();
           }
         },

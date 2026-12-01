@@ -60,9 +60,9 @@ interface UserDetail {
           { label: 'user.detail.roles', value: u.roles.join(this.translate.instant('common.list_separator')) }
         ]" />
         <section class="form-section u-mt-4">
-          <h3 class="form-section__title">{{ 'user.form.roles' | translate }}</h3>
+          <h3 class="form-section__title" id="user-detail-roles-title">{{ 'user.form.roles' | translate }}</h3>
           <p class="field__hint">{{ 'user.form.roles_hint' | translate }}</p>
-          <p-select appendTo="body" [options]="roleOptions" optionLabel="label" optionValue="value" [(ngModel)]="selectedRoles" name="selectedRoles" multiple styleClass="u-full" />
+          <p-select appendTo="body" [ariaLabelledBy]="'user-detail-roles-title'" [options]="roleOptions" optionLabel="label" optionValue="value" [(ngModel)]="selectedRoles" name="selectedRoles" multiple styleClass="u-full" />
           <div class="u-flex u-justify-end">
             <p-button [label]="'common.save' | translate" (onClick)="saveRoles(u.id)" [loading]="sending()" />
           </div>
@@ -111,7 +111,7 @@ export class UserDetailPage {
       }),
   });
 
-  /** data.value() throws on an errored resource (e.g. 404) — null keeps the template alive */
+  /** (data.hasValue() ? data.value() : null) throws on an errored resource (e.g. 404) — null keeps the template alive */
   readonly safeValue = computed(() => {
     try {
       return this.data.value() ?? null;

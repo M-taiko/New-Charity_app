@@ -256,6 +256,25 @@ export class TopbarComponent {
     'hr/attendance': 'hr.dashboard.view_attendance',
     'hr/salaries': 'hr.dashboard.total_salaries',
     'hr/kpi': 'hr.dashboard.kpi_achievement',
+    /* W19 (round 6, F-188): the report pages, salary history and my activity
+       used to fall through to the generic «فتح» */
+    'reports/researchers': 'report.researchers.title',
+    'reports/case-expenses': 'report.case_expenses.title',
+    'reports/agents-balance': 'report.agents_balance.title',
+    'reports/items': 'report.items.title',
+    'reports/directions': 'report.directions.title',
+    'reports/governorates': 'report.governorates.title',
+    'reports/reconciliation': 'report.reconciliation.title',
+    'hr/salary-history': 'hr.salaries.history_title',
+    'hr/employees/salaries': 'hr.salaries.history_title',
+    'activity/mine': 'nav.my_activity',
+    /* the page's own create title where a clean key exists (F-188: not «إضافة») */
+    'custodies/new': 'custody.list.create',
+    'treasury/new': 'treasury.form.new_title',
+    'expenses/new': 'expense.list.create',
+    /* detail follow-ups: the third segment of /:id/… routes */
+    'edit-request': 'expense.edit_requests.detail.detail_title',
+    salaries: 'hr.salaries.history_title',
     tracking: 'nav.custody_tracking',
     movements: 'nav.custody_movements',
     'return-requests': 'nav.return_requests',

@@ -1,6 +1,7 @@
 import { ChangeDetectionStrategy, Component, input, model, output } from '@angular/core';
 import { TranslatePipe } from '@ngx-translate/core';
 import { DialogModule } from 'primeng/dialog';
+import { DialogFocusRestoreDirective } from '@core/primeng/dialog-focus-restore.directive';
 
 /**
  * Shared wrapper for read-only content dialogs (T6-16): transactions pop-ups,
@@ -11,9 +12,11 @@ import { DialogModule } from 'primeng/dialog';
 @Component({
   selector: 'app-content-dialog',
   standalone: true,
-  imports: [TranslatePipe, DialogModule],
+  imports: [TranslatePipe, DialogModule, DialogFocusRestoreDirective],
   template: `
     <p-dialog appendTo="body"
+      appDialogFocusRestore
+      [closeAriaLabel]="'common.close' | translate"
       [visible]="visible()"
       (visibleChange)="onVisibleChange($event)"
       [header]="header() | translate"

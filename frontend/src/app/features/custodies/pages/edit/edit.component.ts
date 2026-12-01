@@ -20,6 +20,8 @@ import { FormSectionComponent } from '@shared/ui/form-section/form-section.compo
 import { ActionButtonComponent } from '@shared/ui/actions/action-button.component';
 import type { ActionResponse, ItemResponse } from '@shared/models/api.models';
 import { ValidSubmitDirective } from '@shared/ui/form/valid-submit.directive';
+import { CanDirective } from '@core/permissions/permissions';
+import { UnsavedChangesDirective } from '@shared/ui/form/unsaved-changes.directive';
 
 interface CustodyEditDto {
   amount: string;
@@ -29,7 +31,7 @@ interface CustodyEditDto {
 @Component({
   selector: 'app-custody-edit',
   standalone: true,
-  imports: [ValidSubmitDirective, TranslatePipe, RouterLink, FormsModule, ButtonModule, InputNumberModule, TextareaModule, PageHeaderComponent, AsyncPageComponent, FieldComponent, FormSectionComponent, ActionButtonComponent],
+  imports: [UnsavedChangesDirective, ValidSubmitDirective, CanDirective, TranslatePipe, RouterLink, FormsModule, ButtonModule, InputNumberModule, TextareaModule, PageHeaderComponent, AsyncPageComponent, FieldComponent, FormSectionComponent, ActionButtonComponent],
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
     <app-page-header [title]="'custody.edit.title' | translate" accent="custodies" iconName="wallet">
@@ -39,10 +41,10 @@ interface CustodyEditDto {
     </app-page-header>
 
     <app-async-page [resource]="pageState" variant="form" [backLink]="['/custodies']">
-      <form (ngSubmit)="vs.validate() && save()" #f="ngForm" appValidSubmit #vs="appValidSubmit">
+      <form (ngSubmit)="vs.validate() && save()" #f="ngForm" appValidSubmit appUnsavedChanges #vs="appValidSubmit">
         <app-form-section>
           <app-field label="custody.create.amount" controlId="cu-amount" [required]="true">
-            <p-inputnumber inputId="cu-amount" name="amount" [(ngModel)]="amount" mode="decimal" [minFractionDigits]="2" [min]="0.01" required styleClass="u-full" />
+            <p-inputnumber [locale]="'en-US'" inputId="cu-amount" name="amount" [(ngModel)]="amount" mode="decimal" [minFractionDigits]="2" [min]="0.01" required styleClass="u-full" />
           </app-field>
           <app-field label="common.notes" controlId="cu-notes">
             <textarea pTextarea id="cu-notes" name="notes" rows="2" [(ngModel)]="notes" class="u-full"></textarea>
@@ -51,7 +53,7 @@ interface CustodyEditDto {
         @if (error()) { <div class="dialog__alert" role="alert">{{ error() }}</div> }
         <div class="sticky-actions">
           <app-action-button kind="back" label="common.back" [route]="['/custodies']" />
-          <p-button type="submit" [label]="'common.save' | translate" [loading]="sending()" [disabled]="sending()" />
+          <p-button type="submit" [appCan]="['may_create_custody', 'may_approve_custody']" [label]="'common.save' | translate" [loading]="sending()" [disabled]="sending()" />
         </div>
       </form>
     </app-async-page>
@@ -62,12 +64,8 @@ export class CustodyEditPage implements OnInit {
   private toast = inject(ToastService);
   private translate = inject(TranslateService);
 
-  /** UX-6.4: dirty template form → the unsaved-changes guard warns on leave */
-  private formRef = viewChild<NgForm>('f');
-  hasUnsavedChanges(): boolean {
-    const form = this.formRef();
-    return form?.dirty === true && !this.sending?.();
-  }
+  /** W6 (round 6): the form reports its unsaved input itself (`appUnsavedChanges`); a save that was answered clears it */
+  private readonly unsaved = viewChild(UnsavedChangesDirective);
 
   id = input.required<number>();
   amount = signal<number | null>(null);
@@ -113,7 +111,7 @@ export class CustodyEditPage implements OnInit {
     }
     this.sending.set(true);
     void firstValueFrom(this.http.post<ActionResponse>(`/custodies/${this.id()}/update`, { amount: this.amount(), notes: this.notes() }))
-      .then((res) => { this.sending.set(false); this.toast.success(res.message); history.back(); })
+      .then((res) => { this.sending.set(false); this.unsaved()?.markSaved(); this.toast.success(res.message); history.back(); })
       // the banner renders the string raw — translate the fallback key
       .catch((err: unknown) => { this.sending.set(false); this.error.set((err as HttpErrorResponse).error?.message ?? this.translate.instant('errors.generic')); });
   }

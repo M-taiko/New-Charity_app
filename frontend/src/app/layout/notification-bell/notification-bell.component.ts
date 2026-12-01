@@ -110,17 +110,9 @@ import { iconSymbol } from '@shared/ui/icon/icon-symbol';
       height: 28px;
     }
 
-    .notification-bell__panel {
-      position: absolute;
-      top: calc(var(--topbar-h) + 2px);
-      inset-inline-end: var(--space-3);
-      width: min(380px, 92vw);
-      z-index: 1100;
-      border: 1px solid var(--color-margin-rule);
-      border-radius: var(--radius-l);
-      background: var(--color-surface);
-      box-shadow: 2px 2px 0 var(--color-hairline);
-    }
+    /* W17 (round 6, F-133): the panel's positioning moved to
+       03-blocks/notification-bell.scss — it docks to the VIEWPORT, not the
+       40px bell, so a phone can hold it */
   `,
   changeDetection: ChangeDetectionStrategy.OnPush,
 })

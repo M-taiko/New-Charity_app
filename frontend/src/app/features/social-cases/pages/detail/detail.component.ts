@@ -12,7 +12,7 @@ import { PageHeaderComponent } from '@shared/ui/page-header/page-header.componen
 import { AsyncPageComponent, type LoadableResource } from '@shared/ui/async-page/async-page.component';
 import { AppTabsComponent } from '@shared/ui/tabs/tabs.component';
 import type { AppTab } from '@shared/ui/tabs/tabs.component';
-import { KeyValueListComponent } from '@shared/ui/key-value-list/key-value-list.component';
+import { KeyValueListComponent, type KeyValueItem } from '@shared/ui/key-value-list/key-value-list.component';
 import { StatusStampComponent } from '@shared/ui/status-stamp/status-stamp.component';
 import { StatTileComponent } from '@shared/ui/stat-tile/stat-tile.component';
 import { PrintSheetComponent } from '@shared/ui/print-sheet/print-sheet.component';
@@ -282,7 +282,7 @@ export class CaseDetailPage {
       firstValueFrom(this.http.get<ItemResponse<CaseDetail>>(`/social-cases/${params.id}`)).then((res) => res.data),
   });
 
-  /** data.value() throws on an errored resource (e.g. 404) — null keeps the template alive */
+  /** (data.hasValue() ? data.value() : null) throws on an errored resource (e.g. 404) — null keeps the template alive */
   readonly safeValue = computed(() => {
     try {
       return this.data.value() ?? null;
@@ -310,7 +310,8 @@ export class CaseDetailPage {
   /** header title outside the async states: the record once loaded, the generic key otherwise */
   headerTitle(): string {
     const item = this.safeValue();
-    return item ? `${item.name} #${item.id}` : 'case.detail.title';
+    // W11 (round 6): the record's number as a word, not "#48" mirrored in RTL
+    return item ? this.translate.instant('case.detail.record_title', { name: item.name, number: item.id }) : 'case.detail.title';
   }
 
   /** Blade @can('review_social_case') / @can('manage_social_cases') */
@@ -377,13 +378,13 @@ export class CaseDetailPage {
     ];
   }
 
-  summaryValues(item: CaseDetail): { label: string; value: string }[] {
+  summaryValues(item: CaseDetail): KeyValueItem[] {
     return [
-      { label: 'case.detail.summary_id', value: `#${item.id}` },
-      { label: 'case.detail.created', value: this.dateTime(item.created_at) },
+      { label: 'case.detail.summary_id', value: `#${item.id}`, ltr: true },
+      { label: 'case.detail.created', value: this.dateTime(item.created_at), ltr: true },
       { label: 'case.detail.researcher', value: item.researcher ?? '—' },
       { label: 'case.detail.reviewer', value: item.reviewed_by ?? '—' },
-      { label: 'case.detail.reviewed_at', value: this.dateTime(item.reviewed_at) },
+      { label: 'case.detail.reviewed_at', value: this.dateTime(item.reviewed_at), ltr: true },
     ];
   }
 

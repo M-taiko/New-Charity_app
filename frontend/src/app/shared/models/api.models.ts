@@ -73,7 +73,8 @@ export interface Abilities {
 }
 
 export interface Lookups {
-  roles: string[];
+  /** every role the API knows — the ids `POST /users` and `/users/{id}/update` take (W5: the type said names) */
+  roles: { id: number; name: string }[];
   governorates: string[];
   statuses: Record<string, string[]>;
   treasuries: { id: number; name: string; balance: string }[];

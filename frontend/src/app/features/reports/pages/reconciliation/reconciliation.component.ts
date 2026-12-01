@@ -45,7 +45,7 @@ interface ReconciliationData {
       </app-page-header>
 
       <app-async-page [resource]="data" variant="report" [empty]="isEmpty" [backLink]="['/reports']">
-        @if (data.value(); as d) {
+        @if ((data.hasValue() ? data.value() : null); as d) {
           <div class="kpi-grid">
             <app-stat-tile [label]="'report.reconciliation.col_actual'" [value]="d.totals.actual_balance" [money]="true" accent="reports" iconName="report-analytics" />
             <app-stat-tile [label]="'report.reconciliation.col_expected'" [value]="d.totals.expected_balance" [money]="true" iconName="target" accent="reports" />

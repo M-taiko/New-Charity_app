@@ -47,7 +47,7 @@ interface Row {
     </app-page-header>
 
     <app-async-page [resource]="data" variant="list">
-      @if (data.value(); as page) {
+      @if ((data.hasValue() ? data.value() : null); as page) {
         <div class="kpi-grid">
           <app-stat-tile [label]="'procurement.maintenance.pending'" [value]="summaryValue('pending')" accent="procurement" iconName="shopping-cart" />
           <app-stat-tile [label]="'procurement.maintenance.in_progress'" [value]="summaryValue('in_progress')" iconName="inProgress" accent="procurement" />
@@ -126,7 +126,7 @@ export class MaintenanceListPage {
         icon: 'trash',
         label: 'common.delete',
         severity: 'danger',
-        visible: this.auth.can('is_manager'),
+        visible: this.auth.can('may_manage_procurement'),
         handler: () => { this.openDelete(row); },
       },
     ];

@@ -19,6 +19,7 @@ import type { ActionResponse, ItemResponse } from '@shared/models/api.models';
 import { ActionButtonComponent } from '@shared/ui/actions/action-button.component';
 import { Router } from '@angular/router';
 import { ValidSubmitDirective } from '@shared/ui/form/valid-submit.directive';
+import { UnsavedChangesDirective } from '@shared/ui/form/unsaved-changes.directive';
 
 interface UserCustody {
   id: number;
@@ -35,14 +36,14 @@ interface UserCustody {
 @Component({
   selector: 'app-transfer-form',
   standalone: true,
-  imports: [ValidSubmitDirective, TranslatePipe, FormsModule, ButtonModule, SelectModule, InputNumberModule, TextareaModule, PageHeaderComponent, FormSectionComponent, FieldComponent, MoneyPipe, ActionButtonComponent],
+  imports: [UnsavedChangesDirective, ValidSubmitDirective, TranslatePipe, FormsModule, ButtonModule, SelectModule, InputNumberModule, TextareaModule, PageHeaderComponent, FormSectionComponent, FieldComponent, MoneyPipe, ActionButtonComponent],
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
     <app-page-header [title]="'transfer.create.title' | translate" accent="custodies" iconName="arrows-exchange" />
-    <form (ngSubmit)="vs.validate() && submit()" #f="ngForm" appValidSubmit #vs="appValidSubmit">
+    <form (ngSubmit)="vs.validate() && submit()" #f="ngForm" appValidSubmit appUnsavedChanges #vs="appValidSubmit">
       <app-form-section>
         <app-field label="transfer.create.custody" controlId="custody" [required]="true" hint="common.hint_choose_custody" [error]="serverFieldError(error(), 'custody_id')">
-          <p-select appendTo="body" inputId="custody" [options]="custodyOptions()" optionLabel="reason" optionValue="id"
+          <p-select [ariaLabelledBy]="'custody-label'" appendTo="body" inputId="custody" [options]="custodyOptions()" optionLabel="reason" optionValue="id"
                     [(ngModel)]="custodyId" name="custody" required styleClass="u-full" />
           @if (selected(); as c) {
             <span class="field__hint u-bidi">{{ 'transfer.create.available' | translate }}: {{ c.remaining | money }}</span>
@@ -51,14 +52,14 @@ interface UserCustody {
           }
         </app-field>
         <app-field label="transfer.create.receiver" controlId="receiver" [required]="true" [error]="serverFieldError(error(), 'to_agent_id')">
-          <p-select appendTo="body" inputId="receiver" [options]="agentOptions()" optionLabel="name" optionValue="id"
+          <p-select [ariaLabelledBy]="'receiver-label'" appendTo="body" inputId="receiver" [options]="agentOptions()" optionLabel="name" optionValue="id"
                     [(ngModel)]="receiverId" name="receiver" required styleClass="u-full" />
         </app-field>
         <app-field
           label="transfer.create.amount" controlId="amount" [required]="true"
           [error]="maxTransferable() <= 0 ? ('transfer.create.over_limit' | translate) : serverFieldError(error(), 'amount')"
         >
-          <p-inputnumber inputId="amount" name="amount" [(ngModel)]="amount" mode="decimal"
+          <p-inputnumber [locale]="'en-US'" inputId="amount" name="amount" [(ngModel)]="amount" mode="decimal"
                          [minFractionDigits]="2" [min]="0.01" [max]="maxTransferable()" required styleClass="u-full" />
         </app-field>
         <app-field label="transfer.create.notes" controlId="notes" [error]="serverFieldError(error(), 'notes')">
@@ -79,12 +80,8 @@ export class TransferFormPage {
   private router = inject(Router);
   private toast = inject(ToastService);
 
-  /** UX-6.4: dirty template form → the unsaved-changes guard warns on leave */
-  private formRef = viewChild<NgForm>('f');
-  hasUnsavedChanges(): boolean {
-    const form = this.formRef();
-    return form?.dirty === true && !this.sending?.();
-  }
+  /** W6 (round 6): the form reports its unsaved input itself (`appUnsavedChanges`); a save that was answered clears it */
+  private readonly unsaved = viewChild(UnsavedChangesDirective);
 
 
   custodyId = signal<number | null>(null);
@@ -142,6 +139,7 @@ export class TransferFormPage {
       }),
     ).then((res) => {
       this.sending.set(false);
+      this.unsaved()?.markSaved();
       this.toast.success(res.message);
       void this.router.navigateByUrl('/transfers');
     }).catch((err: unknown) => {

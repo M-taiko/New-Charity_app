@@ -3,7 +3,7 @@
 // calculation_method and notes (amount/description belong to the allowance
 // form, not here). Blocked for paid salaries by the server.
 // T4-23: app-form-section + app-field; T4-26: back-to-list in the header.
-import { ChangeDetectionStrategy, Component, inject, input, signal } from '@angular/core';
+import { ChangeDetectionStrategy, Component, inject, input, signal, viewChild } from '@angular/core';
 import type { OnInit } from '@angular/core';
 import { RouterLink } from '@angular/router';
 import { FormsModule } from '@angular/forms';
@@ -23,11 +23,12 @@ import { FieldComponent } from '@shared/ui/field/field.component';
 import { serverFieldError } from '@shared/lib/server-field-errors';
 import { FormSectionComponent } from '@shared/ui/form-section/form-section.component';
 import { ValidSubmitDirective } from '@shared/ui/form/valid-submit.directive';
+import { UnsavedChangesDirective } from '@shared/ui/form/unsaved-changes.directive';
 
 @Component({
   selector: 'app-salary-edit',
   standalone: true,
-  imports: [ValidSubmitDirective, TranslatePipe, RouterLink, FormsModule, ButtonModule, InputNumberModule, TextareaModule, SelectModule, PageHeaderComponent, FieldComponent, FormSectionComponent, AsyncPageComponent],
+  imports: [UnsavedChangesDirective, ValidSubmitDirective, TranslatePipe, RouterLink, FormsModule, ButtonModule, InputNumberModule, TextareaModule, SelectModule, PageHeaderComponent, FieldComponent, FormSectionComponent, AsyncPageComponent],
   template: `
     <app-page-header [title]="'hr.salaries.edit_title' | translate" accent="hr" iconName="briefcase">
       <div actions>
@@ -37,25 +38,25 @@ import { ValidSubmitDirective } from '@shared/ui/form/valid-submit.directive';
     <!-- T5-07: a failed load shows the error state with retry instead of a blank
          form that could be saved over the real salary -->
     <app-async-page [resource]="pageState" variant="form" [backLink]="['/hr/salaries']">
-      <form (ngSubmit)="vs.validate() && save()" #f="ngForm" appValidSubmit #vs="appValidSubmit">
+      <form (ngSubmit)="vs.validate() && save()" #f="ngForm" appValidSubmit appUnsavedChanges #vs="appValidSubmit">
         <app-form-section>
           <app-field label="hr.salaries.col_base" controlId="s-base" [required]="true" [error]="serverFieldError(error(), 'base_salary')">
-            <p-inputnumber inputId="s-base" name="base" [(ngModel)]="baseSalary" required [min]="0" mode="decimal" [minFractionDigits]="2" [useGrouping]="false" styleClass="u-full" />
+            <p-inputnumber [locale]="'en-US'" inputId="s-base" name="base" [(ngModel)]="baseSalary" required [min]="0" mode="decimal" [minFractionDigits]="2" [useGrouping]="false" styleClass="u-full" />
           </app-field>
           <app-field label="hr.salaries.method" controlId="s-method" [required]="true" [error]="serverFieldError(error(), 'calculation_method')">
-            <p-select inputId="s-method" appendTo="body" [options]="methodOptions" optionLabel="label" optionValue="value" [(ngModel)]="calculationMethod" name="calculation_method" required styleClass="u-full" />
+            <p-select [ariaLabelledBy]="'s-method-label'" inputId="s-method" appendTo="body" [options]="methodOptions" optionLabel="label" optionValue="value" [(ngModel)]="calculationMethod" name="calculation_method" required styleClass="u-full" />
           </app-field>
           <app-field label="hr.salaries.col_attendance" controlId="s-att" [required]="true" [error]="serverFieldError(error(), 'attendance_days')">
-            <p-inputnumber inputId="s-att" name="att" [(ngModel)]="attendanceDays" required [min]="0" [max]="31" styleClass="u-full" />
+            <p-inputnumber [locale]="'en-US'" inputId="s-att" name="att" [(ngModel)]="attendanceDays" required [min]="0" [max]="31" styleClass="u-full" />
           </app-field>
           <app-field label="hr.salaries.col_absence" controlId="s-abs" [required]="true" [error]="serverFieldError(error(), 'absence_days')">
-            <p-inputnumber inputId="s-abs" name="abs" [(ngModel)]="absenceDays" required [min]="0" [max]="31" styleClass="u-full" />
+            <p-inputnumber [locale]="'en-US'" inputId="s-abs" name="abs" [(ngModel)]="absenceDays" required [min]="0" [max]="31" styleClass="u-full" />
           </app-field>
           <app-field label="hr.salaries.detail.late_days" controlId="s-late" [required]="true" [error]="serverFieldError(error(), 'late_days')">
-            <p-inputnumber inputId="s-late" name="late" [(ngModel)]="lateDays" required [min]="0" [max]="31" styleClass="u-full" />
+            <p-inputnumber [locale]="'en-US'" inputId="s-late" name="late" [(ngModel)]="lateDays" required [min]="0" [max]="31" styleClass="u-full" />
           </app-field>
           <app-field label="hr.salaries.detail.leave_days" controlId="s-leave" [required]="true" [error]="serverFieldError(error(), 'leave_days')">
-            <p-inputnumber inputId="s-leave" name="leave" [(ngModel)]="leaveDays" required [min]="0" [max]="31" styleClass="u-full" />
+            <p-inputnumber [locale]="'en-US'" inputId="s-leave" name="leave" [(ngModel)]="leaveDays" required [min]="0" [max]="31" styleClass="u-full" />
           </app-field>
         </app-form-section>
         <app-form-section>
@@ -73,6 +74,8 @@ import { ValidSubmitDirective } from '@shared/ui/form/valid-submit.directive';
   changeDetection: ChangeDetectionStrategy.OnPush,
 })
 export class SalaryEditPage implements OnInit {
+  /** W6 (round 6): the form reports its unsaved input itself (`appUnsavedChanges`); a save that was answered clears it */
+  private readonly unsaved = viewChild(UnsavedChangesDirective);
   private api = inject(ApiClient);
   private toast = inject(ToastService);
   private translate = inject(TranslateService);
@@ -157,6 +160,7 @@ export class SalaryEditPage implements OnInit {
     )
       .then((res) => {
         this.sending.set(false);
+        this.unsaved()?.markSaved();
         this.toast.success(res.message);
         history.back();
       })

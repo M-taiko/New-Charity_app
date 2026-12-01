@@ -5,6 +5,7 @@
 // amount, description. T4-20: async-page states; T4-23: app-field in the
 // allowance dialog.
 import { computed, ChangeDetectionStrategy, Component, inject, input, resource, signal } from '@angular/core';
+import { CanDirective } from '@core/permissions/permissions';
 import { FormsModule } from '@angular/forms';
 import { TranslatePipe, TranslateService } from '@ngx-translate/core';
 import type { HttpErrorResponse } from '@angular/common/http';
@@ -64,7 +65,7 @@ interface SalaryDetail {
 @Component({
   selector: 'app-salary-detail',
   standalone: true,
-  imports: [MenuModule, TranslatePipe, FormsModule, ButtonModule, TextareaModule, SelectModule, InputNumberModule, InputTextModule, PageHeaderComponent, AsyncPageComponent, KeyValueListComponent, StatusStampComponent, PrintSheetComponent, FormDialogComponent, FieldComponent, MoneyPipe, ActionButtonComponent],
+  imports: [CanDirective, MenuModule, TranslatePipe, FormsModule, ButtonModule, TextareaModule, SelectModule, InputNumberModule, InputTextModule, PageHeaderComponent, AsyncPageComponent, KeyValueListComponent, StatusStampComponent, PrintSheetComponent, FormDialogComponent, FieldComponent, MoneyPipe, ActionButtonComponent],
   changeDetection: ChangeDetectionStrategy.OnPush,
   styles: `
     .allowance-list {
@@ -82,10 +83,10 @@ interface SalaryDetail {
           @if (item.status === 'calculated' || item.status === 'approved') {
             <div class="sticky-actions u-flex u-gap-2 u-flex-wrap">
               @if (item.status === 'calculated') {
-                <app-action-button kind="approve" label="hr.salaries.detail.approve" size="small" (action)="act('approve')" [loading]="sending()" />
+                <app-action-button kind="approve" label="hr.salaries.detail.approve" size="small" [appCan]="'may_manage_hr'" (action)="act('approve')" [loading]="sending()" />
               }
               @if (item.status === 'approved') {
-                <app-action-button kind="recordExpense" label="hr.salaries.detail.record_expense" size="small" (action)="act('record-expense')" [loading]="sending()" />
+                <app-action-button kind="recordExpense" label="hr.salaries.detail.record_expense" size="small" [appCan]="'may_manage_hr'" (action)="act('record-expense')" [loading]="sending()" />
               }
             </div>
           }
@@ -134,13 +135,13 @@ interface SalaryDetail {
                 <p class="field__error" role="alert">{{ 'common.required_field' | translate }}</p>
               }
               <app-field label="hr.salaries.detail.type" controlId="allowance-type" [required]="true">
-                <p-select inputId="allowance-type" appendTo="body" [options]="allowanceTypeOptions" optionLabel="label" optionValue="value" [(ngModel)]="allowanceForm.type" name="type" styleClass="u-full" />
+                <p-select [ariaLabelledBy]="'allowance-type-label'" inputId="allowance-type" appendTo="body" [options]="allowanceTypeOptions" optionLabel="label" optionValue="value" [(ngModel)]="allowanceForm.type" name="type" styleClass="u-full" required />
               </app-field>
               <app-field label="hr.salaries.detail.description" controlId="allowance-name" [required]="true">
-                <input pInputText id="allowance-name" type="text" [(ngModel)]="allowanceForm.name" name="name" [maxlength]="255" class="u-full" />
+                <input pInputText id="allowance-name" type="text" [(ngModel)]="allowanceForm.name" name="name" [maxlength]="255" class="u-full" required />
               </app-field>
               <app-field label="hr.salaries.detail.amount" controlId="allowance-amount" [required]="true">
-                <p-inputnumber inputId="allowance-amount" [(ngModel)]="allowanceForm.amount" name="amount" [min]="0" mode="decimal" [minFractionDigits]="2" [useGrouping]="false" styleClass="u-full" />
+                <p-inputnumber [locale]="'en-US'" inputId="allowance-amount" [(ngModel)]="allowanceForm.amount" name="amount" [min]="0" mode="decimal" [minFractionDigits]="2" [useGrouping]="false" styleClass="u-full" required />
               </app-field>
               <app-field label="common.description" controlId="allowance-desc">
                 <textarea pInputTextarea id="allowance-desc" rows="2" [(ngModel)]="allowanceForm.description" name="allowance_description" [maxlength]="500" class="u-full"></textarea>
@@ -199,7 +200,7 @@ export class SalaryDetailPage {
     loader: ({ params }) => firstValueFrom(this.api.get<SalaryDetail>('/hr/salaries/' + params.id)),
   });
 
-  /** data.value() throws on an errored resource (e.g. 404) — null keeps the template alive */
+  /** (data.hasValue() ? data.value() : null) throws on an errored resource (e.g. 404) — null keeps the template alive */
   readonly safeValue = computed(() => {
     try {
       return this.data.value() ?? null;

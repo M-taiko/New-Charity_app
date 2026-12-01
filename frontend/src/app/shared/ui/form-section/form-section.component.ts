@@ -23,6 +23,8 @@ export type FormSectionColumns = 'auto' | '2' | '3';
       </div>
     </section>
   `,
+  // W11 (round 6): a static title attribute on the host showed the translation key as a tooltip
+  host: { '[attr.title]': 'null' },
   changeDetection: ChangeDetectionStrategy.OnPush,
 })
 export class FormSectionComponent {

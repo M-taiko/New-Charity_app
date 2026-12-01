@@ -23,6 +23,7 @@ import { StatTileComponent } from '@shared/ui/stat-tile/stat-tile.component';
 import { DataTableComponent, TableCellDirective } from '@shared/ui/data-table/data-table.component';
 import type { BulkAction } from '@shared/ui/data-table/data-table.component';
 import { sumDecimals } from '@shared/lib/money-sum';
+import { isoToDate, toIsoDate as toIso } from '@shared/lib/date';
 import { bulkFailure, bulkToastText, isBulkAnswer, type BulkAnswer } from '@shared/lib/bulk-result';
 import type { TableColumn } from '@shared/ui/data-table/data-table.component';
 import { EmptyStateComponent } from '@shared/ui/empty-state/empty-state.component';
@@ -162,15 +163,15 @@ const AMOUNT_DEBOUNCE_MS = 500;
         <!-- P-05/D-03: primary create + one secondary quick-expense;
              edit-requests moved into the "⋯" menu -->
         @if (canQuickExpense()) {
-          <app-action-button kind="quickExpense" label="expense.list.quick" (action)="quickOpen.set(true)" />
+          <app-action-button kind="quickExpense" label="expense.list.quick" size="small" (action)="quickOpen.set(true)" />
         }
         <!-- N-08: the same rule as the empty state's call to action (and as the
              server's): a role that may not record an expense gets no button.
              It used to be shown to everyone and answered with a refusal -->
         @if (canCreate()) {
-          <app-action-button kind="create" label="expense.list.create" [route]="['/expenses', 'new']" />
+          <app-action-button kind="create" label="expense.list.create" size="small" [route]="['/expenses', 'new']" />
         }
-        <app-action-button kind="more" [ariaLabel]="'common.more_actions' | translate" (action)="moreMenu.toggle($event)" />
+        <app-action-button kind="more" size="small" [ariaLabel]="'common.more_actions' | translate" (action)="moreMenu.toggle($event)" />
         <p-menu #moreMenu [model]="moreMenuItems" popup="true" appendTo="body" />
       </div>
     </app-page-header>
@@ -178,7 +179,7 @@ const AMOUNT_DEBOUNCE_MS = 500;
 <!-- N-08: "no data at all" is this page's empty slot; "no results for these
      filters" keeps the table (toolbar, filters, and its own way back) -->
 <app-async-page [resource]="data" variant="list" [empty]="isFirstRun">
-      @if (data.value(); as page) {
+      @if ((data.hasValue() ? data.value() : null); as page) {
         <!-- P-05/D-04: the ONE view row — segmented links to the sibling
              expense kinds (the duplicated tab row + section-nav are gone) -->
         <nav class="segmented-links" [attr.aria-label]="'expense.list.title' | translate">
@@ -228,7 +229,6 @@ const AMOUNT_DEBOUNCE_MS = 500;
         [sortableKeys]="page.meta.sortable ?? null"
         [filters]="filterDefs()"
         listUrl="/expenses"
-        (pageChange)="onPage($event)"
         (queryChange)="onQuery($event)"
       >
         <!-- T6-30: the direction cascade rides the table's custom filter hook -->
@@ -438,7 +438,7 @@ const AMOUNT_DEBOUNCE_MS = 500;
     >
       <div class="u-column u-gap-3">
         <app-field label="expense.form.custody" controlId="qe-custody" [required]="true">
-          <p-select appendTo="body" inputId="qe-custody" [options]="custodies.value() ?? []" optionLabel="reason" optionValue="id"
+          <p-select [ariaLabelledBy]="'qe-custody-label'" appendTo="body" inputId="qe-custody" [options]="(custodies.hasValue() ? custodies.value() : null) ?? []" optionLabel="reason" optionValue="id"
             [(ngModel)]="quick.custody_id" name="custody_id" required styleClass="u-full" />
           @if (selectedQuickCustody(); as c) {
             <span class="field__hint u-bidi">
@@ -448,10 +448,10 @@ const AMOUNT_DEBOUNCE_MS = 500;
           }
         </app-field>
         <app-field label="expense.form.date" controlId="qe-date" [required]="true">
-          <p-datepicker appendTo="body" inputId="qe-date" name="date" [(ngModel)]="quick.expense_date" dateFormat="yy-mm-dd" [showIcon]="true" required styleClass="u-full" />
+          <p-datepicker appendTo="body" inputId="qe-date" name="date" [(ngModel)]="quick.expense_date" [showIcon]="true" required styleClass="u-full" />
         </app-field>
         <app-field label="expense.form.amount" controlId="qe-amount" [required]="true">
-          <p-inputnumber inputId="qe-amount" [(ngModel)]="quick.amount" name="amount" mode="decimal" [minFractionDigits]="2" [min]="0.01" required styleClass="u-full" />
+          <p-inputnumber [locale]="'en-US'" inputId="qe-amount" [(ngModel)]="quick.amount" name="amount" mode="decimal" [minFractionDigits]="2" [min]="0.01" required styleClass="u-full" />
         </app-field>
         <app-field label="expense.form.description" controlId="qe-desc" [required]="true">
           <textarea pTextarea id="qe-desc" rows="2" [(ngModel)]="quick.description" name="description" required class="u-full"></textarea>
@@ -585,7 +585,7 @@ export class ExpenseListPage {
       ...p,
       page: query.page,
       per_page: query.perPage,
-      sort: query.sort !== '' ? query.sort : p.sort,
+      sort: query.sort,
       q: query.q,
       type: (f.type as string) ?? 'all',
       reviewed: reviewed === undefined || reviewed === null || reviewed === '' ? 'all' : String(reviewed),
@@ -707,6 +707,9 @@ export class ExpenseListPage {
   private moneyPipe = new MoneyPipe();
   private datePipe = new DatetimePipe();
 
+  protected readonly isoToDate = isoToDate;
+
+
   constructor() {
     // N-06: the reload brought the server's rows — the optimistic ones retire with them
     effect(() => {
@@ -730,7 +733,7 @@ export class ExpenseListPage {
     amount: null as number | null,
     description: '',
     line_items: '',
-    expense_date: new Date().toISOString().slice(0, 10),
+    expense_date: new Date() as Date | null,
   };
 
   /** an errored resource throws on value() — the error state wins over the empty test */
@@ -1071,7 +1074,7 @@ export class ExpenseListPage {
           expense_type: 'general',
           amount: row.amount,
           description: row.description ?? '',
-          expense_date: (row.expense_date ?? row.created_at ?? '').slice(0, 10),
+          expense_date: isoToDate((row.expense_date ?? row.created_at ?? '').slice(0, 10)),
           expense_category_id: pick.category_id,
           ...(pick.item_id !== null ? { expense_item_id: pick.item_id } : {}),
         }),
@@ -1196,7 +1199,7 @@ export class ExpenseListPage {
       custody_id: this.quick.custody_id,
       amount: this.quick.amount,
       description: this.quick.description,
-      expense_date: this.quick.expense_date,
+      expense_date: toIso(this.quick.expense_date),
       is_quick_expense: true,
     };
     if (this.quick.line_items.trim() !== '') {
@@ -1231,15 +1234,6 @@ export class ExpenseListPage {
     return c.agent ? `${reason} — ${c.agent}` : reason;
   }
 
-  onPage(event: { page: number; per_page: number; sort?: string }): void {
-    const current = this.params();
-    const sort = event.sort ?? '';
-    if (current.page === event.page && current.per_page === event.per_page && current.sort === sort) {
-      return;
-    }
-    this.params.update((p) => ({ ...p, page: event.page, per_page: event.per_page, sort: event.sort ?? '' }));
-    reloadList(this.data);
-  }
 }
 
 function cleanParams(params: object): Record<string, string> {

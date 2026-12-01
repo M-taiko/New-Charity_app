@@ -195,7 +195,6 @@ export interface ChartLegendItem {
                     [class.is-hidden]="item.hidden"
                     [title]="item.label"
                     [attr.aria-pressed]="!item.hidden"
-                    [attr.aria-label]="item.label + ' — ' + (item.value | money: false)"
                     (click)="toggleSeries(item.index, $event)"
                   >
                     <span class="chart-ranked__label">{{ item.label }}</span>
@@ -209,7 +208,7 @@ export interface ChartLegendItem {
               }
             </ul>
             @if (hiddenRankedCount() > 0) {
-              <button type="button" class="chart-card__more u-bidi" (click)="asTable.set(true)">
+              <button type="button" class="chart-card__more" (click)="asTable.set(true)">
                 {{ 'chart.show_all' | translate: { count: hiddenRankedCount() } }}
               </button>
             }
@@ -223,7 +222,6 @@ export interface ChartLegendItem {
                     [class.is-hidden]="item.hidden"
                     [title]="item.label"
                     [attr.aria-pressed]="!item.hidden"
-                    [attr.aria-label]="item.label + ' — ' + (item.value | money: false)"
                     (click)="toggleSeries(item.index, $event)"
                   >
                     <span class="chart-legend__chip" [style.background]="item.color"></span>
@@ -239,6 +237,8 @@ export interface ChartLegendItem {
       </div>
     </div>
   `,
+  // W11 (round 6): a static title attribute on the host showed the translation key as a tooltip
+  host: { '[attr.title]': 'null' },
   changeDetection: ChangeDetectionStrategy.OnPush,
 })
 export class ChartCardComponent implements OnDestroy {

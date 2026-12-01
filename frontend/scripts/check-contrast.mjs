@@ -7,8 +7,8 @@
 //          surface (--color-surface) the way the browser composites it.
 // The bright --status-<t>-fg hues are intentionally NOT checked here: they
 // are reserved for icons/dots/borders where 3:1 graphical contrast applies.
-import { readFileSync } from 'node:fs';
-import { resolve, dirname } from 'node:path';
+import { readFileSync, readdirSync } from 'node:fs';
+import { join, relative, resolve, dirname } from 'node:path';
 import { fileURLToPath } from 'node:url';
 
 const here = dirname(fileURLToPath(import.meta.url));
@@ -86,6 +86,28 @@ for (const theme of ['light', 'dark']) {
       failures.push(`${theme} --status-${tone}-text (${fgRaw}) on ${bgRaw} = ${ratio.toFixed(2)}:1 — must be >= 4.5:1`);
     }
   }
+}
+
+// W13 (round 6): the *-fg hues and the semantic --color-* hues are decorative fills, not text
+// colours — a color: that uses one in the block styles is the defect the audit measured.
+const BLOCKS = resolve(here, '../src/styles/03-blocks');
+const NOT_TEXT = [
+  /^\s*color:\s*var\(--status-(active|info|warning|danger|neutral)-fg\)/,
+  /^\s*color:\s*var\(--color-(success|danger|warning|info)\)/,
+];
+for (const entry of readdirSync(BLOCKS)) {
+  if (!entry.endsWith('.scss')) continue;
+  const file = join(BLOCKS, entry);
+  const scss = readFileSync(file, 'utf8');
+  scss.split('\n').forEach((line, i) => {
+    const comment = line.trim().startsWith('//') || line.trim().startsWith('*') || line.trim().startsWith('/*');
+    if (comment) return;
+    for (const pattern of NOT_TEXT) {
+      if (pattern.test(line)) {
+        failures.push(`${relative(resolve(here, '../..'), file)}:${i + 1} a decorative token used as a text colour: ${line.trim()}`);
+      }
+    }
+  });
 }
 
 console.log(rows.join('\n'));

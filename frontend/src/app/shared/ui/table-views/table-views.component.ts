@@ -156,12 +156,11 @@ export interface ViewColumn {
       flex-wrap: wrap;
       min-width: 0;
     }
-    .table-views__label {
-      font-size: var(--text-xs);
-    }
     .table-views__toggle {
       display: inline-flex;
     }
+    /* W15 (round 6): no scoped font size on the label — the small button's own
+       12px (from _polish.scss) is the one size; the old override measured 32.1px. */
     .table-views__chip {
       display: inline-flex;
       align-items: center;

@@ -221,7 +221,7 @@ export class ExpenseDetailPage {
       firstValueFrom(this.http.get<ItemResponse<ExpenseDetail>>(`/expenses/${params.id}`)).then((r) => r.data),
   });
 
-  /** data.value() throws on an errored resource (e.g. 404) — null keeps the template alive */
+  /** (data.hasValue() ? data.value() : null) throws on an errored resource (e.g. 404) — null keeps the template alive */
   readonly safeValue = computed(() => {
     try {
       return this.data.value() ?? null;
@@ -330,15 +330,15 @@ export class ExpenseDetailPage {
     ];
   }
 
-  reviewFacts(e: ExpenseDetail): { label: string; value: string }[] {
+  reviewFacts(e: ExpenseDetail): KeyValueItem[] {
     return [
       {
         label: 'expense.detail.review_state',
         value: this.enumLabel(e.reviewed ? 'reviewed' : 'not_reviewed', 'review_state'),
       },
       { label: 'expense.detail.reviewed_by', value: e.reviewed_by ?? '—' },
-      { label: 'expense.detail.reviewed_at', value: e.reviewed_at ? this.dateTime.transform(e.reviewed_at) : '—' },
-      { label: 'expense.detail.created_at', value: e.created_at ? this.dateTime.transform(e.created_at) : '—' },
+      { label: 'expense.detail.reviewed_at', value: e.reviewed_at ? this.dateTime.transform(e.reviewed_at) : '—', ltr: true },
+      { label: 'expense.detail.created_at', value: e.created_at ? this.dateTime.transform(e.created_at) : '—', ltr: true },
     ];
   }
 

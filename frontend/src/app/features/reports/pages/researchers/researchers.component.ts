@@ -35,7 +35,7 @@ interface ResearchersData {
       </app-page-header>
 
       <app-async-page [resource]="data" variant="report" [empty]="isEmpty" [backLink]="['/reports']">
-        @if (data.value(); as d) {
+        @if ((data.hasValue() ? data.value() : null); as d) {
           <div class="kpi-grid">
             <app-stat-tile [label]="'report.researchers.researchers_count'" [value]="d.summary.researchers_count" accent="reports" iconName="report-analytics" />
             <app-stat-tile [label]="'report.researchers.total_cases'" [value]="d.summary.total_cases" iconName="case" accent="reports" />

@@ -2,6 +2,7 @@ import { ChangeDetectionStrategy, Component, computed, input, output, signal } f
 import { FormsModule } from '@angular/forms';
 import { TranslatePipe } from '@ngx-translate/core';
 import { DialogModule } from 'primeng/dialog';
+import { DialogFocusRestoreDirective } from '@core/primeng/dialog-focus-restore.directive';
 import { SharedModule } from 'primeng/api';
 import { ButtonModule } from 'primeng/button';
 import { TextareaModule } from 'primeng/textarea';
@@ -20,9 +21,11 @@ import { KeyValueListComponent, type KeyValueItem } from '@shared/ui/key-value-l
 @Component({
   selector: 'app-reason-dialog',
   standalone: true,
-  imports: [ SharedModule,TranslatePipe, DialogModule, ButtonModule, FormsModule, TextareaModule, KeyValueListComponent],
+  imports: [ SharedModule,TranslatePipe, DialogModule, DialogFocusRestoreDirective, ButtonModule, FormsModule, TextareaModule, KeyValueListComponent],
   template: `
     <p-dialog appendTo="body"
+      appDialogFocusRestore
+      [closeAriaLabel]="'common.close' | translate"
       [visible]="visible()"
       (visibleChange)="onVisibleChange($event)"
       [header]="header() | translate"

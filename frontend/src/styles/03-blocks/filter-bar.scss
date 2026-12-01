@@ -86,3 +86,11 @@
 .case-code:hover {
   text-decoration: underline;
 }
+
+/* W22 (round 6, F-175): under 640 the chips row cannot hold the title beside the chips */
+@media (max-width: 640px) {
+  .filter-chips__title {
+    flex-basis: 100%;
+    margin-inline-end: 0;
+  }
+}

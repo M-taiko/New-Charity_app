@@ -33,30 +33,32 @@ export interface LineItem {
             [placeholder]="'expense.form.line_items.description' | translate"
             [attr.aria-label]="'expense.form.line_items.description' | translate"
           />
-          <p-inputnumber
+          <p-inputnumber [locale]="'en-US'"
             [(ngModel)]="item.quantity" [name]="'li-qty-' + i"
             (ngModelChange)="change()"
             [min]="1"
             [showButtons]="true"
-            [attr.aria-label]="'expense.form.line_items.quantity' | translate"
-            size="small"
+            [ariaLabel]="'expense.form.line_items.quantity' | translate"
           />
           <div class="line-items__cell-price">
-            <p-inputnumber
+            <p-inputnumber [locale]="'en-US'"
               [(ngModel)]="item.unit_price" [name]="'li-price-' + i"
               (ngModelChange)="change()"
               [minFractionDigits]="2"
               [maxFractionDigits]="2"
               [min]="0"
               mode="decimal"
-              [attr.aria-label]="'expense.form.line_items.unit_price' | translate"
-              size="small"
+              [ariaLabel]="'expense.form.line_items.unit_price' | translate"
             />
           </div>
           <p-button severity="danger" [text]="true" (onClick)="removeRow(i)" [ariaLabel]="'common.remove' | translate">
             <ng-template pTemplate="icon"><app-icon name="trash" [size]="14" /></ng-template>
           </p-button>
         </div>
+      }
+      @if (items().length === 0) {
+        <!-- W5 (round 6): the list may be emptied (OWNER-7) — and then it says so, instead of showing nothing -->
+        <p class="u-small u-muted u-m-0" role="status">{{ 'expense.form.line_items.empty' | translate }}</p>
       }
       <div>
         <p-button [label]="'expense.form.line_items.add' | translate" size="small" [outlined]="true" (onClick)="addRow()" />
@@ -98,15 +100,16 @@ export class LineItemsEditorComponent {
     this.change();
   }
 
+  /** W5 (round 6): the last row may go too — the page then sends the empty list; before, «إزالة» on the only row did nothing */
   removeRow(index: number): void {
     this.items.update((rows) => rows.filter((_, i) => i !== index));
     this.change();
   }
 
-  preset(rows: LineItem[] | null): void {
-    if (rows && rows.length) {
-      this.items.set(rows.map((r) => ({ ...r })));
-    }
+  /** the rows an expense already has (an edit request starts from them); an empty or missing list empties the editor */
+  preset(rows: LineItem[] | null | undefined): void {
+    const stored = Array.isArray(rows) ? rows : [];
+    this.items.set(stored.length > 0 ? stored.map((r) => ({ ...r })) : []);
   }
 
   change(): void {

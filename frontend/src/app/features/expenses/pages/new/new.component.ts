@@ -18,6 +18,7 @@ import { AsyncPageComponent } from '@shared/ui/async-page/async-page.component';
 import { FormSectionComponent } from '@shared/ui/form-section/form-section.component';
 import { FieldComponent } from '@shared/ui/field/field.component';
 import { serverFieldError } from '@shared/lib/server-field-errors';
+import { isoToDate, toIsoDate } from '@shared/lib/date';
 import { DirectionPickerComponent } from '@shared/ui/direction-picker/direction-picker.component';
 import { LineItemsEditorComponent } from '@shared/ui/line-items-editor/line-items-editor.component';
 import { AttachmentFieldComponent } from '@shared/ui/attachment-field/attachment-field.component';
@@ -27,6 +28,8 @@ import type { ActionResponse, DirectionNode, ItemResponse} from '@shared/models/
 import type { ListResponse } from '@shared/models/api.models';
 import { ActionButtonComponent } from '@shared/ui/actions/action-button.component';
 import { ValidSubmitDirective } from '@shared/ui/form/valid-submit.directive';
+import { CanDirective } from '@core/permissions/permissions';
+import { UnsavedChangesDirective } from '@shared/ui/form/unsaved-changes.directive';
 
 interface UserCustody { id: number; reason: string; remaining: string; total_available: string }
 interface ApprovedCase { id: number; name: string }
@@ -41,7 +44,7 @@ interface ApprovedCase { id: number; name: string }
 @Component({
   selector: 'app-expense-form',
   standalone: true,
-  imports: [ValidSubmitDirective, TranslatePipe, RouterLink, FormsModule, ButtonModule, InputNumberModule, InputTextModule, TextareaModule, SelectModule, DatePickerModule, PageHeaderComponent, AsyncPageComponent, FormSectionComponent, FieldComponent, DirectionPickerComponent, LineItemsEditorComponent, AttachmentFieldComponent, MoneyPipe, DatetimePipe, ActionButtonComponent],
+  imports: [UnsavedChangesDirective, ValidSubmitDirective, CanDirective, TranslatePipe, RouterLink, FormsModule, ButtonModule, InputNumberModule, InputTextModule, TextareaModule, SelectModule, DatePickerModule, PageHeaderComponent, AsyncPageComponent, FormSectionComponent, FieldComponent, DirectionPickerComponent, LineItemsEditorComponent, AttachmentFieldComponent, MoneyPipe, DatetimePipe, ActionButtonComponent],
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
     @if (isEdit() && safeExisting(); as e) {
@@ -60,15 +63,15 @@ interface ApprovedCase { id: number; name: string }
       </div>
     </app-page-header>
     <app-async-page [resource]="existing" variant="form" [backLink]="['/expenses']">
-      <form (ngSubmit)="vs.validate() && submit()" #f="ngForm" appValidSubmit #vs="appValidSubmit">
-        <app-form-section title="expense.form.section_basics">
+      <form (ngSubmit)="vs.validate() && submit()" #f="ngForm" appValidSubmit appUnsavedChanges #vs="appValidSubmit">
+        <app-form-section [title]="'expense.form.section_basics'">
           @if (!isEdit()) {
             <app-field label="expense.form.source" controlId="source">
-              <p-select appendTo="body" inputId="source" [options]="sourceOptions" optionLabel="label" optionValue="value" [(ngModel)]="source" name="source" styleClass="u-full" (ngModelChange)="onSource()" />
+              <p-select [ariaLabelledBy]="'source-label'" appendTo="body" inputId="source" [options]="sourceOptions" optionLabel="label" optionValue="value" [(ngModel)]="source" name="source" styleClass="u-full" (ngModelChange)="onSource()" />
             </app-field>
             @if (source() === 'custody') {
               <app-field label="expense.form.custody" controlId="custody" [required]="true" hint="common.hint_choose_custody" [error]="serverFieldError(error(), 'custody_id')">
-                <p-select appendTo="body" inputId="custody" [options]="custodyOptions()" optionLabel="reason" optionValue="id" [(ngModel)]="custodyId" name="custody" required styleClass="u-full" />
+                <p-select [ariaLabelledBy]="'custody-label'" appendTo="body" inputId="custody" [options]="custodyOptions()" optionLabel="reason" optionValue="id" [(ngModel)]="custodyId" name="custody" required styleClass="u-full" />
                 @if (selectedCustody(); as c) {
                   <span class="field__hint u-bidi">
                     {{ 'expense.form.selected_balance' | translate }}: {{ c.remaining | money }} —
@@ -79,7 +82,7 @@ interface ApprovedCase { id: number; name: string }
               </app-field>
             } @else {
               <app-field label="expense.form.treasury" controlId="treasury" [required]="true" hint="common.hint_treasury_balance" [error]="serverFieldError(error(), 'treasury_id')">
-                <p-select appendTo="body" inputId="treasury" [options]="treasuryOptions()" optionLabel="name" optionValue="id" [(ngModel)]="treasuryId" name="treasury" [required]="source() === 'treasury'" styleClass="u-full">
+                <p-select [ariaLabelledBy]="'treasury-label'" appendTo="body" inputId="treasury" [options]="treasuryOptions()" optionLabel="name" optionValue="id" [(ngModel)]="treasuryId" name="treasury" [required]="source() === 'treasury'" styleClass="u-full">
                 <!-- T7-11: the available balance rides every option's text -->
                 <ng-template let-option #item>
                   <div class="u-flex-between">
@@ -92,25 +95,25 @@ interface ApprovedCase { id: number; name: string }
             }
           }
           <app-field label="expense.form.type" controlId="type" [required]="true" [error]="serverFieldError(error(), 'expense_type')">
-            <p-select appendTo="body" inputId="type" [options]="expenseTypeOptions" optionLabel="label" optionValue="value" [(ngModel)]="expenseType" name="type" required styleClass="u-full" (ngModelChange)="onExpenseType()" />
+            <p-select [ariaLabelledBy]="'type-label'" appendTo="body" inputId="type" [options]="expenseTypeOptions" optionLabel="label" optionValue="value" [(ngModel)]="expenseType" name="type" required styleClass="u-full" (ngModelChange)="onExpenseType()" />
           </app-field>
           @if (expenseType() === 'social_case') {
             <app-field
               label="expense.form.case" controlId="social-case" [required]="true"
               [error]="caseError() ? ('expense.form.case_required' | translate) : serverFieldError(error(), 'social_case_id')"
             >
-              <p-select appendTo="body" inputId="social-case" [options]="caseOptions()" optionLabel="name" optionValue="id" [(ngModel)]="socialCaseId" name="social_case_id" [filter]="true" required styleClass="u-full" [placeholder]="'expense.form.case_placeholder' | translate" />
+              <p-select [ariaLabelledBy]="'social-case-label'" appendTo="body" inputId="social-case" [options]="caseOptions()" optionLabel="name" optionValue="id" [(ngModel)]="socialCaseId" name="social_case_id" [filter]="true" required styleClass="u-full" [placeholder]="'expense.form.case_placeholder' | translate" />
             </app-field>
           }
           <app-field label="expense.form.date" controlId="date" [required]="true" [error]="serverFieldError(error(), 'expense_date')">
-            <p-datepicker appendTo="body" inputId="date" name="date" [(ngModel)]="expenseDate" dateFormat="yy-mm-dd" [showIcon]="true" required styleClass="u-full" />
+            <p-datepicker appendTo="body" inputId="date" name="date" [(ngModel)]="expenseDate" [showIcon]="true" required styleClass="u-full" />
           </app-field>
           <app-field label="expense.form.amount" controlId="amount" [required]="true" hint="common.hint_max_amount" [error]="serverFieldError(error(), 'amount')">
-            <p-inputnumber inputId="amount" name="amount" [(ngModel)]="amount" mode="decimal" [minFractionDigits]="2" [min]="0.01" required styleClass="u-full" />
+            <p-inputnumber [locale]="'en-US'" inputId="amount" name="amount" [(ngModel)]="amount" mode="decimal" [minFractionDigits]="2" [min]="0.01" required styleClass="u-full" />
           </app-field>
         </app-form-section>
 
-        <app-form-section title="expense.form.section_direction" class="u-mt-4">
+        <app-form-section [title]="'expense.form.section_direction'" class="u-mt-4">
           <app-field
             label="expense.form.direction" [required]="true" hint="common.hint_direction_full"
             [error]="directionError() ? ('direction.picker.incomplete' | translate) : null"
@@ -121,7 +124,7 @@ interface ApprovedCase { id: number; name: string }
           </app-field>
         </app-form-section>
 
-        <app-form-section title="expense.form.section_details" class="u-mt-4">
+        <app-form-section [title]="'expense.form.section_details'" class="u-mt-4">
           <app-field label="expense.form.description" controlId="description" [required]="true" [error]="serverFieldError(error(), 'description')">
             <textarea pTextarea id="description" name="description" rows="2" [(ngModel)]="description" required class="u-full"></textarea>
           </app-field>
@@ -130,11 +133,11 @@ interface ApprovedCase { id: number; name: string }
           </app-field>
         </app-form-section>
 
-        <app-form-section title="expense.form.section_items" class="u-mt-4">
-          <app-line-items-editor #lineItems [amount]="amount() ?? 0" (itemsChange)="items = $event" />
+        <app-form-section [title]="'expense.form.section_items'" class="u-mt-4">
+          <app-line-items-editor #lineItems [amount]="amount() ?? 0" (itemsChange)="onItemsChange($event)" />
         </app-form-section>
 
-        <app-form-section title="expense.form.section_attachment" class="u-mt-4">
+        <app-form-section [title]="'expense.form.section_attachment'" class="u-mt-4">
           <app-attachment-field
             #attachmentField
             [current]="currentAttachmentName()"
@@ -147,7 +150,7 @@ interface ApprovedCase { id: number; name: string }
         @if (alert(); as msg) { <div class="dialog__alert" role="alert">{{ msg }}</div> }
         <div class="sticky-actions">
           <app-action-button kind="back" label="common.back" [route]="['/expenses']" />
-          <p-button type="submit" [label]="'expense.form.submit' | translate" [loading]="sending()" [disabled]="sending()" />
+          <p-button type="submit" [appCan]="['may_spend', 'owns_custody']" [label]="'expense.form.submit' | translate" [loading]="sending()" [disabled]="sending()" />
         </div>
       </form>
     </app-async-page>
@@ -160,12 +163,8 @@ export class ExpenseFormPage {
   private auth = inject(AuthService);
   private translate = inject(TranslateService);
 
-  /** UX-6.4: dirty template form → the unsaved-changes guard warns on leave */
-  private formRef = viewChild<NgForm>('f');
-  hasUnsavedChanges(): boolean {
-    const form = this.formRef();
-    return form?.dirty === true && !this.sending?.();
-  }
+  /** W6 (round 6): the form reports its unsaved input itself (`appUnsavedChanges`); a save that was answered clears it */
+  private readonly unsaved = viewChild(UnsavedChangesDirective);
 
 
   id = input<number | undefined>(undefined);
@@ -177,7 +176,7 @@ export class ExpenseFormPage {
   expenseType = signal<'general' | 'social_case'>('general');
   socialCaseId = signal<number | null>(null);
   amount = signal<number | null>(null);
-  expenseDate = signal(new Date().toISOString().slice(0, 10));
+  expenseDate = signal<Date | null>(new Date());
   description = signal('');
   location = signal('');
   categoryId = signal<number | null>(null);
@@ -187,6 +186,13 @@ export class ExpenseFormPage {
   caseError = signal(false);
   file: File | null = null;
   items: { description: string; quantity: number; unit_price: number }[] = [];
+  /** W5 (round 6): true once the user touched the list — an emptied list is sent too ('[]') */
+  private itemsEdited = false;
+
+  onItemsChange(items: { description: string; quantity: number; unit_price: number }[]): void {
+    this.items = items;
+    this.itemsEdited = true;
+  }
   sending = signal(false);
   error = signal<HttpErrorResponse | null>(null);
   /** exposed to the template — templates see class members, not module imports */
@@ -225,7 +231,7 @@ export class ExpenseFormPage {
         : firstValueFrom(this.http.get<ItemResponse<ExistingExpense>>(`/expenses/${params.id}`)).then((r) => r.data),
   });
 
-  /** existing.value() throws on an errored resource (e.g. 404) — null keeps the header alive */
+  /** existing.value() throws on an errored resource (e.g. 404) — the hasValue() guard keeps the header alive */
   readonly safeExisting = computed(() => {
     try {
       return this.existing.value() ?? null;
@@ -238,6 +244,10 @@ export class ExpenseFormPage {
   private attachmentField = viewChild(AttachmentFieldComponent);
   private seeded = false;
 
+  protected readonly toIsoDate = toIsoDate;
+  protected readonly isoToDate = isoToDate;
+
+
   constructor() {
     // prefill once both the expense and the direction tree are available
     effect(() => {
@@ -249,7 +259,7 @@ export class ExpenseFormPage {
       this.seeded = true;
       this.expenseType.set(e.type === 'social_case' ? 'social_case' : 'general');
       this.amount.set(Number(e.amount) || null);
-      this.expenseDate.set(e.expense_date ? e.expense_date.slice(0, 10) : new Date().toISOString().slice(0, 10));
+      this.expenseDate.set(e.expense_date ? new Date(e.expense_date) : new Date());
       this.description.set(e.description ?? '');
       this.location.set(e.location ?? '');
       this.source.set(e.source === 'treasury' ? 'treasury' : 'custody');
@@ -363,7 +373,7 @@ export class ExpenseFormPage {
     this.error.set(null);
     const body = new FormData();
     body.append('amount', String(this.amount()));
-    body.append('expense_date', this.expenseDate());
+    body.append('expense_date', toIsoDate(this.expenseDate()) ?? '');
     body.append('description', this.description());
     if (this.location()) {
       body.append('location', this.location());
@@ -384,7 +394,8 @@ export class ExpenseFormPage {
     if (this.source() === 'treasury' && this.treasuryId() !== null) {
       body.append('treasury_id', String(this.treasuryId()));
     }
-    if (this.items.length) {
+    // W5 (round 6): a list the user emptied is sent as well — the server drops blank rows itself
+    if (this.itemsEdited || this.items.some((item) => item.description.trim() !== '')) {
       body.append('line_items', JSON.stringify(this.items));
     }
     if (this.file) {
@@ -399,6 +410,7 @@ export class ExpenseFormPage {
     void firstValueFrom(request$)
       .then((res) => {
         this.sending.set(false);
+        this.unsaved()?.markSaved();
         this.toast.success(res.message);
         void this.router.navigateByUrl(id ? `/expenses/${id}` : '/expenses/mine');
       })

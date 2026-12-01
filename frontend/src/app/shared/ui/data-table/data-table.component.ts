@@ -1,6 +1,7 @@
 import {
   ChangeDetectionStrategy,
   Component,
+  ElementRef,
   DestroyRef,
   Directive,
   contentChildren,
@@ -10,19 +11,21 @@ import {
   effect,
   inject,
   input,
+  OnInit,
   output,
   signal,
   untracked,
   viewChild,
 } from '@angular/core';
 import { NgTemplateOutlet } from '@angular/common';
+import { outputFromObservable } from '@angular/core/rxjs-interop';
 import { FormsModule } from '@angular/forms';
 import { TranslatePipe, TranslateService } from '@ngx-translate/core';
 import { ActivatedRoute, Router } from '@angular/router';
 import { TableModule, Table } from 'primeng/table';
 import { MenuModule } from 'primeng/menu';
 import type { MenuItem } from 'primeng/api';
-import { firstValueFrom } from 'rxjs';
+import { firstValueFrom, Subject } from 'rxjs';
 import { InputTextModule } from 'primeng/inputtext';
 import { ButtonModule } from 'primeng/button';
 import { LocalStorageService } from '@core/storage/local-storage.service';
@@ -56,6 +59,8 @@ import {
   filterRows,
   fieldValue,
   isFilterActive,
+  readListAddress,
+  rebuildListParams,
   type TableFilterDef,
   type TableFilterValue,
   type TableQuery,
@@ -103,6 +108,15 @@ export function rowIdKey(row: unknown): string | number {
 
 /** the only two export formats — Excel and PDF (CSV was a duplicate of Excel) */
 export type ExportFormat = 'xlsx' | 'pdf';
+
+/** W1 (round 6): a header sort in server mode, kept back until the page's load answered */
+interface PendingSort {
+  readonly field: string;
+  readonly dir: number;
+  /** the sort before the click — the header goes back to it when the request fails */
+  readonly previous: string;
+  readonly rows: number;
+}
 
 /** Per-user table state persisted in localStorage (plan 19.4, 21.2). */
 interface TableState {
@@ -207,7 +221,7 @@ export class TableFooterCellDirective {
                reset that used to wear a confusing funnel icon all live here -->
           <button
             type="button"
-            class="topbar__icon-btn"
+            class="ledger-table__icon-btn"
             (click)="settingsMenu.toggle($event)"
             [attr.aria-label]="'common.more_actions' | translate"
             [title]="'common.more_actions' | translate"
@@ -246,9 +260,11 @@ export class TableFooterCellDirective {
         (onLazyLoad)="onLazyLoad($event)"
         (onColReorder)="onColReorder($event)"
         (onColResize)="onColResize($event)"
-        [rows]="perPage()"
+        [rows]="pageSize()"
         [totalRecords]="mode() === 'static' ? staticSorted().length : total()"
-        [paginator]="true"
+        [paginator]="showPager()"
+        [paginatorLocale]="'en-US'"
+        [pt]="tablePt()"
         [rowsPerPageOptions]="pageSizeOptions()"
         [paginatorDropdownAppendTo]="'body'"
         [showCurrentPageReport]="true"
@@ -333,10 +349,10 @@ export class TableFooterCellDirective {
             <!-- N-03: an activatable row is focusable; a click on it (not on a link or a button
                  inside) or Enter / Space on it opens the page's quick view -->
             <tr
-              [class.ledger-table__row--activatable]="rowActivatable()"
+              [class.ledger-table__row--activatable]="rowTakesFocus()"
               [class.ledger-table__row--selected]="selectable() && selection().has(rowKey()(row))"
-              [tabindex]="rowActivatable() ? 0 : null"
-              [attr.aria-haspopup]="rowActivatable() ? 'dialog' : null"
+              [attr.tabindex]="rowTakesFocus() ? 0 : null"
+              [attr.aria-haspopup]="rowTakesFocus() ? 'dialog' : null"
               [attr.aria-selected]="selectable() ? selection().has(rowKey()(row)) : null"
               (click)="onRowClick($event, row)"
               (keydown)="onRowKeydown($event, row)"
@@ -375,26 +391,36 @@ export class TableFooterCellDirective {
 
         <ng-template pTemplate="emptymessage">
           <tr>
+            <!-- W18 (round 6, F-045/F-060): the empty state must sit in the CARD's
+                 width, not the over-wide table's — the wrapper sticks to the card
+                 (the ledger-table card is a size container) -->
             <td [colSpan]="tableColumnCount()">
-              <!-- N-08: two different states. "No results for this filter"
-                   keeps the toolbar and offers one way back — clearing what
-                   filtered everything out. "No data at all" is the page's own
-                   onboarding (the empty slot), with its call to action -->
-              @if (noResultsForFilter()) {
-                <app-empty-state
-                  [compact]="true"
-                  [title]="'common.no_results_for_filter'"
-                  [hint]="'common.no_results_hint'"
-                  [actionLabel]="'common.clear_filters'"
-                  actionKind="reset"
-                  (action)="clearAllFilters()"
-                />
-              } @else {
-                <ng-content select="[empty]" />
-                @if (emptyLabel() !== '') {
-                  <span class="u-muted">{{ emptyLabel() | translate }}</span>
+              <div class="ledger-table__empty-wrap">
+                <!-- N-08: two different states. "No results for this filter"
+                     keeps the toolbar and offers one way back — clearing what
+                     filtered everything out. "No data at all" is the page's own
+                     onboarding (the empty slot), with its call to action -->
+                @if (noResultsForFilter()) {
+                  <app-empty-state
+                    [compact]="true"
+                    [title]="'common.no_results_for_filter'"
+                    [hint]="'common.no_results_hint'"
+                    [actionLabel]="'common.clear_filters'"
+                    actionKind="reset"
+                    (action)="clearAllFilters()"
+                  />
+                } @else {
+                  <ng-content select="[empty]" />
+                  @if (emptyLabel() !== '') {
+                    <span class="u-muted">{{ emptyLabel() | translate }}</span>
+                  }
+                  <!-- W18 (round 6, F-030): tables with neither a slot nor a label
+                       rendered NOTHING at all — one default "no data" state -->
+                  @if (emptyLabel() === '' && !hasProjectedEmpty()) {
+                    <app-empty-state [compact]="true" [title]="'common.no_data'" />
+                  }
                 }
-              }
+              </div>
             </td>
           </tr>
         </ng-template>
@@ -450,8 +476,9 @@ export class TableFooterCellDirective {
   `,
   changeDetection: ChangeDetectionStrategy.OnPush,
 })
-export class DataTableComponent {
+export class DataTableComponent implements OnInit {
   private storage = inject(LocalStorageService);
+  private host = inject<ElementRef<HTMLElement>>(ElementRef);
   private api = inject(ApiClient);
   private toast = inject(ToastService);
   private translate = inject(TranslateService);
@@ -536,6 +563,23 @@ export class DataTableComponent {
   autoFilters = input(false);
   /** static mode: optional client-side pagination toggle (default on) */
   staticPaginated = input(true);
+  /**
+   * W4 (round 6): false = no pager at all — the whole list on one page (a tree, where collapsing is
+   * the way to shorten it). `staticPaginated` only hands the paging to PrimeNG, which then pages
+   * `rows` at a time all the same.
+   */
+  paginate = input(true);
+  /**
+   * W18 (round 6, F-155): the pager only when there is anything to page — an empty
+   * or short list («1 إلى 5 من 5») shows no pager; the smallest page size stays
+   * reachable through the rows-per-page menu once it appears (total > 10).
+   */
+  protected readonly showPager = computed(() => this.paginate() && this.recordCount() > 10);
+  private readonly recordCount = computed(() => (this.mode() === 'static' ? this.staticSorted().length : this.total()));
+  /** W18 (round 6, F-030): a table with neither an [empty] slot nor an emptyLabel gets a default "no data" state */
+  protected hasProjectedEmpty(): boolean {
+    return !!this.host?.nativeElement?.querySelector('[empty]');
+  }
   /** T6-71: API export path, e.g. '/expenses/export' - shows the Export menu (xlsx/pdf/csv) */
   exportPath = input('');
   /**
@@ -571,8 +615,19 @@ export class DataTableComponent {
    * focusable. Off by default; a page opts in.
    */
   rowActivatable = input(false);
+  private readonly rowActivateSubject = new Subject<{ row: unknown; element: HTMLElement | null }>();
   /** N-03: `element` is the row, for the quick view to bring the focus back to */
-  rowActivate = output<{ row: unknown; element: HTMLElement | null }>();
+  rowActivate = outputFromObservable(this.rowActivateSubject);
+
+  /** W10 (round 6, F-168): a row takes the Tab order only when a page opens something on it — `(rowActivate)` is bound */
+  protected rowTakesFocus(): boolean {
+    return this.rowActivatable() && this.rowActivateSubject.observed;
+  }
+
+  /** W10 (round 6, F-152): the pager's first-page button has no disabled state of its own — it leaves the Tab order on the first page */
+  protected readonly tablePt = computed<Record<string, Record<string, Record<string, number>>>>(() => ({
+    pcPaginator: { first: { tabindex: this.pageOffset() === 0 ? -1 : 0 } },
+  }));
 
   /**
    * N-04: the rows can be selected — a checkbox a row, a select-all for the
@@ -591,8 +646,14 @@ export class DataTableComponent {
   readonly phone = signal(typeof window !== 'undefined' && window.matchMedia('(max-width: 767px)').matches);
 
   pageChange = output<TablePageEvent>();
-  /** T6-30: the full query in server mode — page forwards it to the API as page/per_page/sort/q/filter[key] */
-  queryChange = output<TableQuery>();
+  /**
+   * T6-30: the full query in server mode — page forwards it to the API as page/per_page/sort/q/filter[key].
+   * W1 (round 6): an observable output, so the table can tell whether a page listens
+   * (`querySubject.observed`): a page that does gets ONE event per change; a page that only
+   * turns pages or sorts (the treasury detail) keeps `pageChange`.
+   */
+  private readonly querySubject = new Subject<TableQuery>();
+  queryChange = outputFromObservable(this.querySubject);
   /**
    * N-08: the table's "no results for this filter" action was used — it has
    * already cleared its own filters and search; this is for the filters a
@@ -632,7 +693,40 @@ export class DataTableComponent {
    * constant after init. Re-binding them on every save made PrimeNG toggle
    * its internal order twice (input feedback), so descending never fired.
    */
-  readonly initialState = this.readSavedState();
+  initialState: TableState = {};
+
+  /**
+   * W1 / W2 (round 6): the list starts from its address and its saved state. The address wins (a
+   * shared link shows what it says): search, filters, page, page size and sort; then what a visit
+   * saved (sort and page size); then the page's own default. In the constructor the table key is not
+   * there yet, so the saved state is read here — before, the sort a visit had saved was looked up
+   * under another key, never found, and the grid's own first announcement wrote "no sort" over it.
+   * The grid's first announcement then carries all of it to the page.
+   */
+  ngOnInit(): void {
+    const address = readListAddress(this.router.parseUrl(this.router.url).queryParams);
+    const saved = this.readSavedState();
+    // the page's own page size, as the visit starts. Read once: a page hands the size the table
+    // announced back through [perPage], and that echo is no default.
+    this.defaultPerPage = this.perPage();
+    const savedSort = typeof saved.sortField === 'string' && saved.sortField !== '' ? (saved.sortDir === -1 ? '-' : '') + saved.sortField : '';
+    const savedRows = typeof saved.rows === 'number' && saved.rows > 0 ? saved.rows : this.perPage();
+    const sort = address.sort !== '' ? address.sort : savedSort;
+    const rows = address.perPage ?? savedRows;
+    const offset = (address.page - 1) * rows;
+
+    this.initialState = {
+      ...saved,
+      sortField: sort.replace(/^-/, ''),
+      sortDir: sort === '' ? 0 : sort.startsWith('-') ? -1 : 1,
+    };
+    this.currentSort.set(sort);
+    this.pageSize.set(rows);
+    this.pageOffset.set(offset);
+    this.primeFirst.set(offset);
+    this.searchQuery.set(address.q);
+    this.restoreFilters(this.effectiveFilters());
+  }
 
   constructor() {
     // R5-03: follow the viewport across the phone boundary (rotation, resize).
@@ -651,18 +745,35 @@ export class DataTableComponent {
       const key = this.storageKey();
       const saved = this.storage.get<TableState>(`table.state.${key}`, {});
       this.state.set(saved);
-
-        // seed the first data fetch with the saved sort so header and rows agree
-        const savedSortField = typeof saved.sortField === 'string' ? saved.sortField : '';
-        if (savedSortField !== '') {
-          this.pageChange.emit({
-            page: 1,
-            per_page: saved.rows ?? 25,
-            sort: (saved.sortDir === -1 ? '-' : '') + String(saved.sortField),
-          });
+    });
+    // W1: a page that changes its [perPage] binding from outside is followed (the page size it reports
+    // after a query is the one the table already has, so nothing moves then). The first run only
+    // records the page's value: in the constructor the input is not set yet.
+    let perPageSeen: number | null = null;
+    effect(() => {
+      const wanted = this.perPage();
+      if (perPageSeen === null) {
+        perPageSeen = wanted;
+        return;
+      }
+      if (wanted !== perPageSeen) {
+        perPageSeen = wanted;
+        if (wanted !== this.pageSize()) {
+          this.pageSize.set(wanted);
         }
-      });
-      // N-04: the rows changed (another page came, or the list was reloaded): a row that left is no longer selected
+      }
+    });
+    // W1: the sort of a header click (server mode) is kept back until the page's load answered:
+    // new rows keep it; a request that ended over the old rows failed, and the header goes back
+    effect(() => {
+      if (this.pendingSort() === null) {
+        return;
+      }
+      void this.loading();
+      void this.rows();
+      this.settlePendingSort(false);
+    });
+    // N-04: the rows changed (another page came, or the list was reloaded): a row that left is no longer selected
       effect(() => {
         const keys = new Set(this.pageKeys());
         this.selection.update((current) => {
@@ -717,6 +828,8 @@ export class DataTableComponent {
       });
       inject(DestroyRef).onDestroy(() => {
         this.cancelGiveUp();
+        this.cancelSortGiveUp();
+        this.cancelAddressSync();
       });
       // a page may send the table to other rows through the public `[first]` input: the pager
       // follows it. Only THAT is followed here — read on the pager's own page changes, this
@@ -781,8 +894,14 @@ export class DataTableComponent {
     );
   });
 
-  /** T6-20 static mode: client-side sort + pagination over filteredRows */
-  staticPage = signal(0);
+  /**
+   * W1 (round 6): the page offset and the page size the pager shows — one source for both modes.
+   * The query's `page` / `perPage` come from them (before, the offset was written in static mode only,
+   * so a server-mode query always said page 1), and the static pager slices with them (before, it sliced
+   * with the page's `[perPage]` input, so 50 / 100 changed the pager's text only).
+   */
+  private readonly pageOffset = signal(0);
+  protected readonly pageSize = signal(this.perPage());
   currentSort = signal('');
 
   staticSorted = computed(() => {
@@ -812,19 +931,33 @@ export class DataTableComponent {
       dropdown always shows the active value */
   pageSizeOptions = computed<number[]>(() => {
     const steps = [10, 25, 50, 100];
-    const current = Math.max(this.perPage(), 1);
+    const current = Math.max(this.pageSize(), 1);
     return [...new Set(current > 100 ? [...steps, current] : steps)].sort((a, b) => a - b);
   });
 
-  /** what p-table renders: the current static page, or the server-provided rows */
+  /** what p-table renders: the server-provided rows, or the current static page */
   displayRows = computed(() => {
-    if (this.mode() !== 'static' || !this.staticPaginated() || this.printingAllRows()) {
+    if (this.mode() !== 'static') {
+      // W2 (round 6): where the page asks the server with the table's query, the server narrowed this
+      // page — its rows stand as they came. The static engine used to run a second time over them:
+      // a filter nothing on the page matched emptied the page under "1 إلى 25 من 48", and a search
+      // cut the rows away while the answer was on its way. A table whose page only turns pages and
+      // sorts (it does not listen to the query) has no server to narrow for it: that one keeps the
+      // engine, on the page it was given.
+      return this.serverNarrows() ? this.pageRows() : this.staticSorted();
+    }
+    if (!this.staticPaginated() || this.printingAllRows()) {
       return this.staticSorted();
     }
-    const start = this.staticPage();
-    const size = Math.max(this.perPage(), 1);
+    const start = this.pageOffset();
+    const size = Math.max(this.pageSize(), 1);
     return this.staticSorted().slice(start, start + size);
   });
+
+  /** the page listens to the table's query: the search and the filters reach the server */
+  private serverNarrows(): boolean {
+    return this.querySubject.observed;
+  }
 
   /** one cell's value in every form the interface might display it */
   private cellMatches(value: unknown, q: string, qPlain: string): boolean {
@@ -967,10 +1100,12 @@ export class DataTableComponent {
   ariaSort(field: string): 'ascending' | 'descending' | 'none' {
     const column = this.columns().find((col) => col.field === field);
     const key = column === undefined ? field : this.sortFieldOf(column);
-    if (this.state().sortField !== key) {
+    // W1: the sort the table shows now (the saved one follows once its request answered — see `pendingSort`)
+    const sort = this.currentSort();
+    if (sort === '' || sort.replace(/^-/, '') !== key) {
       return 'none';
     }
-    return this.state().sortDir === -1 ? 'descending' : 'ascending';
+    return sort.startsWith('-') ? 'descending' : 'ascending';
   }
 
   columnWidth(field: string): string | null {
@@ -1118,7 +1253,7 @@ export class DataTableComponent {
 
   /** back to the first page: this table's offset and PrimeNG's — the pager is PrimeNG's */
   private firstPage(): void {
-    this.staticPage.set(0);
+    this.pageOffset.set(0);
     this.primeFirst.set(0);
   }
 
@@ -1128,6 +1263,11 @@ export class DataTableComponent {
     if (this.mode() !== 'static') {
       this.emitQuery();
     }
+    this.cancelAddressSync();
+    this.addressTimer = setTimeout(() => {
+      this.addressTimer = null;
+      this.syncAddress();
+    }, DataTableComponent.ADDRESS_AFTER_SEARCH_MS);
   }
 
   // ── T6-30: table-driven filters ────────────────────────────────
@@ -1148,17 +1288,33 @@ export class DataTableComponent {
   /** N-02: the filters came from ?filter[…] in the address — a shared link wins over the default view */
   private filtersFromUrl = false;
 
+  /**
+   * The filters of a visit start from the address (?filter[…] — links and refresh reproduce the
+   * view) or from their definitions' defaults. With no definitions yet there is nothing to restore:
+   * they may come with the data (meta.filters), and the effect below restores then.
+   */
+  private restoreFilters(defs: TableFilterDef[]): void {
+    if (defs.length === 0) {
+      return;
+    }
+    this.filtersInitialised = true;
+    const restored = this.readFiltersFromUrl(defs);
+    this.filtersFromUrl = restored !== null;
+    this.filterValues.set(restored ?? defaultFilterValues(defs));
+    this.filtersReady.set(true);
+  }
+
   private readonly filterDefsEffect = effect(() => {
     const defs = this.effectiveFilters();
     if (defs.length === 0 || this.filtersInitialised) {
       return;
     }
-    this.filtersInitialised = true;
-    // restore from ?filter[...]=… — links and refresh reproduce the view
-    const restored = this.readFiltersFromUrl(defs);
-    this.filtersFromUrl = restored !== null;
-    this.filterValues.set(restored ?? defaultFilterValues(defs));
-    this.filtersReady.set(true);
+    this.restoreFilters(defs);
+    // W2: the table already announced its start without these filters, so the ones the address
+    // carries were never asked for. They are announced once, and the server narrows the list.
+    if (this.filtersFromUrl && this.mode() !== 'static') {
+      this.emitQuery();
+    }
   });
 
   private readFiltersFromUrl(defs: TableFilterDef[]): Record<string, TableFilterValue | undefined> | null {
@@ -1199,6 +1355,22 @@ export class DataTableComponent {
   onFiltersApplied(values: Record<string, TableFilterValue | undefined>): void {
     this.filterValues.set(values);
     this.firstPage();
+    this.syncAddress();
+    if (this.mode() !== 'static') {
+      this.emitQuery();
+    }
+  }
+
+  /**
+   * W3 (round 6): a filter set from outside the panel — a page's status chips. It writes the table's
+   * own value, so the chips, the panel, the address, the saved views and the request share one value
+   * (the custodies chips kept a second state the panel knew nothing of). Back to the first page; the
+   * address follows; the query is announced once. `undefined` clears the filter.
+   */
+  setFilter(key: string, value: TableFilterValue | undefined): void {
+    this.filterValues.update((current) => ({ ...current, [key]: value ?? undefined }));
+    this.firstPage();
+    this.syncAddress();
     if (this.mode() !== 'static') {
       this.emitQuery();
     }
@@ -1268,14 +1440,49 @@ export class DataTableComponent {
   clearAllFilters(): void {
     const panel = this.filtersPanel();
     if (panel && this.ownFiltersChanged()) {
-      // values + `applied` + the ?filter[…] URL params, in one place
-      panel.clearAll();
+      // the panel's values and chips go; ONE announcement follows (the panel's own "clear all" announces itself)
+      panel.clearValues();
     }
     this.searchQuery.set('');
     this.firstPage();
     this.clearFilters.emit();
+    this.syncAddress();
     if (this.mode() !== 'static') {
       this.emitQuery();
+    }
+  }
+
+  /**
+   * W2 (round 6): the address says what the table shows. The search, the page, the page size, the
+   * sort and the filters are rebuilt as a whole (`rebuildListParams`), so a key that no longer
+   * applies LEAVES the address — before, the new params were merged into the old ones and a reload
+   * brought a cleared search or filter back. Nothing is written when the address is already right.
+   */
+  syncAddress(): void {
+    const current = this.router.parseUrl(this.router.url).queryParams;
+    const next = rebuildListParams(current, {
+      q: this.searchQuery(),
+      page: Math.floor(this.pageOffset() / Math.max(this.pageSize(), 1)) + 1,
+      perPage: this.pageSize(),
+      defaultPerPage: this.defaultPerPage,
+      sort: this.currentSort(),
+      filters: this.filterValues(),
+    });
+    const same = Object.keys(next).length === Object.keys(current).length && Object.entries(next).every(([key, value]) => String(current[key]) === value);
+    if (same) {
+      return;
+    }
+    void this.router.navigate([], { queryParams: next, replaceUrl: true });
+  }
+
+  /** the search follows the address a moment after the last keystroke, not with every letter */
+  private addressTimer: ReturnType<typeof setTimeout> | null = null;
+  private static readonly ADDRESS_AFTER_SEARCH_MS = 400;
+
+  private cancelAddressSync(): void {
+    if (this.addressTimer !== null) {
+      clearTimeout(this.addressTimer);
+      this.addressTimer = null;
     }
   }
 
@@ -1287,13 +1494,104 @@ export class DataTableComponent {
         filters[key] = value;
       }
     }
-    this.queryChange.emit({
-      page: this.staticPage() / Math.max(this.perPage(), 1) + 1,
-      perPage: this.perPage(),
+    this.querySubject.next({
+      page: Math.floor(this.pageOffset() / Math.max(this.pageSize(), 1)) + 1,
+      perPage: this.pageSize(),
       sort: this.currentSort(),
       q: this.searchQuery(),
       filters,
     });
+  }
+
+  /**
+   * W1: ONE event per change. A page that listens to `queryChange` gets the page, the page size, the
+   * sort, the search and the filters from it alone; a page that only turns pages or sorts (the
+   * treasury detail) keeps `pageChange`. Before, both went out and pages that listened to both
+   * took `query.page` — which was always 1.
+   */
+  private announcePage(page: number, perPage: number, sort: string): void {
+    if (this.querySubject.observed) {
+      this.emitQuery();
+      return;
+    }
+    this.pageChange.emit({ page, per_page: perPage, sort });
+  }
+
+  /**
+   * W1: a header click in server mode is kept back until the page's load answered — the sort is
+   * written to the saved state only then, and a request that ends over the old rows (it failed)
+   * puts the header back to the sort before the click. `rowsAtSort` is the rows as they were;
+   * `sortRequestLive` says a request was seen in flight since.
+   */
+  private readonly pendingSort = signal<PendingSort | null>(null);
+  private rowsAtSort: unknown[] | null = null;
+  /** a request was seen in flight since the click was kept back */
+  private sortRequestLive = false;
+
+  /**
+   * How long the end of a request is given to be followed by the page asking again. A click that
+   * lands while an older request is in flight is asked only after that one settled (`reloadList`
+   * re-asks within 30 ms) — that end is not a failure.
+   */
+  private static readonly SORT_GIVE_UP_MS = 200;
+  private sortGiveUpTimer: ReturnType<typeof setTimeout> | null = null;
+
+  private cancelSortGiveUp(): void {
+    if (this.sortGiveUpTimer !== null) {
+      clearTimeout(this.sortGiveUpTimer);
+      this.sortGiveUpTimer = null;
+    }
+  }
+
+  /** a pending sort dropped without a word (a view or a newer click replaced it) */
+  private dropPendingSort(): void {
+    this.cancelSortGiveUp();
+    this.pendingSort.set(null);
+  }
+
+  /**
+   * Decides a kept-back sort from what the page shows: new rows keep it, a request that ended
+   * over the old rows failed. Called for every change while one is pending, and once more
+   * (`final`) when the moment after the end of a request has passed.
+   */
+  private settlePendingSort(final: boolean): void {
+    const pending = this.pendingSort();
+    if (pending === null) {
+      return;
+    }
+    if (this.loading()) {
+      // a request is in flight: its end is waited for
+      this.sortRequestLive = true;
+      this.cancelSortGiveUp();
+      return;
+    }
+    if (this.rows() !== this.rowsAtSort) {
+      this.commitSort(pending);
+      return;
+    }
+    if (!this.sortRequestLive) {
+      // the page has not asked for the new sort yet
+      return;
+    }
+    if (!final) {
+      this.sortGiveUpTimer ??= setTimeout(() => {
+        this.sortGiveUpTimer = null;
+        this.settlePendingSort(true);
+      }, DataTableComponent.SORT_GIVE_UP_MS);
+      return;
+    }
+    this.rollbackSort(pending);
+  }
+
+  private commitSort(pending: PendingSort): void {
+    this.dropPendingSort();
+    this.saveState({ sortField: pending.field, sortDir: pending.dir, rows: pending.rows });
+  }
+
+  private rollbackSort(pending: PendingSort): void {
+    this.dropPendingSort();
+    this.currentSort.set(pending.previous);
+    this.setTableSort(pending.previous);
   }
 
   toggleDensity(): void {
@@ -1347,34 +1645,58 @@ export class DataTableComponent {
     sortOrder?: number | null;
   }): void {
     const first = event.first ?? 0;
-    const rows = event.rows ?? 25;
+    const rows = event.rows ?? this.pageSize();
     const rawField = Array.isArray(event.sortField) ? event.sortField[0] : event.sortField;
     let sort = '';
     if (rawField) {
       sort = (event.sortOrder === -1 ? '-' : '') + rawField;
     }
 
-    // persist sort + page size
-    this.saveState({
-      sortField: rawField ?? '',
-      sortDir: event.sortOrder ?? 0,
-      rows,
-    });
-
+    this.pageOffset.set(first);
+    this.pageSize.set(rows);
     if (this.mode() === 'static') {
       // T6-20: client-side sort + pagination — nothing to ask the server for
-      this.staticPage.set(first);
       this.currentSort.set(sort);
+      this.saveState({ sortField: rawField ?? '', sortDir: event.sortOrder ?? 0, rows });
+      this.followAddress();
       return;
     }
 
-    this.pageChange.emit({
-      page: Math.floor(first / Math.max(rows, 1)) + 1,
-      per_page: rows,
-      sort,
-    });
+    if (sort !== this.currentSort()) {
+      // an older click still waiting is replaced; what the header goes back to is the sort before both
+      const previousSort = this.pendingSort()?.previous ?? this.currentSort();
+      this.dropPendingSort();
+      this.pendingSort.set({ field: rawField ?? '', dir: event.sortOrder ?? 0, previous: previousSort, rows });
+      this.rowsAtSort = this.rows();
+      this.sortRequestLive = false;
+    } else {
+      // the page size is kept at once; only a sort waits for its answer
+      this.saveState({ rows });
+    }
     this.currentSort.set(sort);
-    this.emitQuery();
+    this.followAddress();
+    this.announcePage(Math.floor(first / Math.max(rows, 1)) + 1, rows, sort);
+  }
+
+  /** false until the grid made its first announcement (the visit's start, not a change) */
+  private started = false;
+
+  /** the page size the page starts with — `per_page` is written to the address only when the table differs from it */
+  private defaultPerPage = 25;
+
+  /**
+   * W2: the address follows the page, the page size and the sort. The grid's own first announcement
+   * comes while the page's navigation is still running — that one follows a moment later.
+   */
+  private followAddress(): void {
+    if (this.started) {
+      this.syncAddress();
+      return;
+    }
+    this.started = true;
+    setTimeout(() => {
+      this.syncAddress();
+    }, 0);
   }
 
   private saveState(partial: Partial<TableState>): void {
@@ -1424,31 +1746,6 @@ export class DataTableComponent {
    * shows what it says). Repeated for a new key: the user may sign in after
    * the table was built.
    */
-  private urlSearchApplied = false;
-
-  /**
-   * N-01: the list was opened with ?q=… (the palette's "see all results") —
-   * the search box starts from it, and a server list asks with it. Once,
-   * after the filters were restored: the address is read, not written.
-   */
-  private readonly urlSearchEffect = effect(() => {
-    if (this.urlSearchApplied) {
-      return;
-    }
-    // wait for the filters the same address may carry
-    if (this.effectiveFilters().length > 0 && !this.filtersReady()) {
-      return;
-    }
-    this.urlSearchApplied = true;
-    const q = this.router.parseUrl(this.router.url).queryParams.q;
-    if (typeof q !== 'string' || q.trim() === '') {
-      return;
-    }
-    this.searchQuery.set(q.trim());
-    if (this.mode() !== 'static') {
-      this.emitQuery();
-    }
-  });
 
   private readonly viewsStartEffect = effect(() => {
     if (!this.savedViews()) {
@@ -1502,12 +1799,11 @@ export class DataTableComponent {
     this.saveState({ hiddenColumns: [...view.hiddenColumns] });
     this.viewsState.set(setActiveView(this.viewsState(), id));
     this.persistViews();
-    // the address follows, so a refresh reproduces the view
-    this.filtersPanel()?.syncUrl({ ...view.filters });
+    // the address follows (W2: search, filters, page, page size and sort in one go), so a refresh reproduces the view
+    this.syncAddress();
     if (this.mode() !== 'static') {
-      // the same two announcements a header click makes: pages take the sort from the first, the rest from the second
-      this.pageChange.emit({ page: 1, per_page: this.perPage(), sort: view.sort });
-      this.emitQuery();
+      // ONE announcement: the sort travels in it (pages take the sort from the query; the treasury detail from pageChange)
+      this.announcePage(1, this.pageSize(), view.sort);
     }
   }
 
@@ -1517,15 +1813,22 @@ export class DataTableComponent {
    * follows; the request is left to the caller.
    */
   private applySort(sort: string): void {
-    const field = sort.replace(/^-/, '');
-    const descending = sort.startsWith('-');
+    // the view's sort stands as given: a header click still waiting for its answer does not survive it
+    this.dropPendingSort();
     this.currentSort.set(sort);
-    this.saveState({ sortField: field, sortDir: field === '' ? 0 : descending ? -1 : 1 });
+    const field = sort.replace(/^-/, '');
+    this.saveState({ sortField: field, sortDir: field === '' ? 0 : sort.startsWith('-') ? -1 : 1 });
+    this.setTableSort(sort);
+  }
+
+  /** PrimeNG's sort state set directly — the header arrow follows; no request is made */
+  private setTableSort(sort: string): void {
     const table = this.tableRef();
-    if (table !== undefined && this.mode() !== 'static') {
-      table.sortField = field;
-      table.sortOrder = descending ? -1 : 1;
+    if (table === undefined || this.mode() === 'static') {
+      return;
     }
+    table.sortField = sort.replace(/^-/, '');
+    table.sortOrder = sort.startsWith('-') ? -1 : 1;
   }
 
   /** N-02: the table as it is, saved under a name (the control has already checked the name) */
@@ -1599,7 +1902,7 @@ export class DataTableComponent {
     }
     // the row takes the focus: the quick view brings it back here when it closes
     rowElement.focus();
-    this.rowActivate.emit({ row, element: rowElement });
+    this.rowActivateSubject.next({ row, element: rowElement });
   }
 
   // ── N-04: selection ───────────────────────────────────────────────────────
@@ -1678,12 +1981,13 @@ export class DataTableComponent {
     }
     // Space would scroll the page
     event.preventDefault();
-    this.rowActivate.emit({ row, element: event.currentTarget as HTMLElement | null });
+    this.rowActivateSubject.next({ row, element: event.currentTarget as HTMLElement | null });
   }
 }
 
 /** enum namespaces used across the app — for search label matching */
 const ENUM_NAMESPACES = [
+  'activity_event',
   'custody_status', 'transfer_status', 'return_request', 'review_state', 'social_case',
   'purchase_request', 'maintenance_request', 'task', 'salary', 'edit_request',
   'broadcast', 'transaction_type', 'expense_type', 'priority',

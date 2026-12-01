@@ -26,7 +26,7 @@ import type { ActionResponse, ItemResponse, ListResponse } from '@shared/models/
 import { ActionButtonComponent } from '@shared/ui/actions/action-button.component';
 import { SplitActionButtonComponent } from '@shared/ui/actions/split-action-button.component';
 import { ProgressCellComponent } from '@shared/ui/data-table/progress-cell.component';
-import type { TableFilterDef, TableQuery } from '@shared/lib/table-filters';
+import { filterParams, type TableFilterDef, type TableQuery } from '@shared/lib/table-filters';
 import { reloadList } from '@shared/lib/list-state';
 import { QuickViewComponent } from '@shared/ui/quick-view/quick-view.component';
 import { DatetimePipe } from '@shared/pipes/datetime.pipe';
@@ -62,13 +62,12 @@ interface Row {
   created_at: string | null;
 }
 
+/** paging, search and sort; the filters ride the request as filter[…] (T6-30) and are kept apart */
 interface CustodyListParams {
   page: number;
   per_page: number;
   q: string;
   sort?: string;
-  status: string;
-  agent_id?: number | null;
 }
 
 /**
@@ -97,28 +96,30 @@ interface CustodyListParams {
             kind="create"
             [label]="isOffice() ? 'custody.list.create_for_user' : 'custody.list.create'"
             [menu]="createMenuItems()"
+            size="small"
             (action)="router.navigateByUrl(isOffice() ? '/custodies/new?for=agent' : '/custodies/new')"
           />
         } @else if (isAgent()) {
-          <app-action-button kind="requestCustody" label="custody.list.agent_request" [route]="['/custodies', 'new']" />
+          <app-action-button kind="requestCustody" label="custody.list.agent_request" size="small" [route]="['/custodies', 'new']" />
         }
-        <app-action-button kind="more" [ariaLabel]="'common.more_actions' | translate" (action)="moreMenu.toggle($event)" />
+        <app-action-button kind="more" size="small" [ariaLabel]="'common.more_actions' | translate" (action)="moreMenu.toggle($event)" />
         <p-menu #moreMenu [model]="moreMenuItems()" popup="true" appendTo="body" />
       </div>
     </app-page-header>
 
     <app-async-page [resource]="data" variant="list">
-      @if (data.value(); as page) {
+      @if ((data.hasValue() ? data.value() : null); as page) {
         <!-- P-02: status quick-filter chips with live counts (they filter;
-             the numbers were shown twice as KPI cards before) -->
+             the numbers were shown twice as KPI cards before). W3: each chip IS the table's status
+             filter — one value for the chips, the panel, the address and the request -->
         <div class="filter-chips" role="group" [attr.aria-label]="'common.status' | translate">
           @for (chip of statusChips; track chip.value) {
             <button
               type="button"
               class="filter-chips__chip"
-              [class.filter-chips__chip--active]="params().status === chip.value"
-              [attr.aria-pressed]="params().status === chip.value"
-              (click)="setParam('status', chip.value)"
+              [class.filter-chips__chip--active]="statusFilter() === chip.filter"
+              [attr.aria-pressed]="statusFilter() === chip.filter"
+              (click)="setStatusChip(chip.filter)"
             >
               {{ chip.label | translate }} <span class="u-bidi">({{ summaryValue(chip.countKey) }})</span>
             </button>
@@ -137,11 +138,9 @@ interface CustodyListParams {
         [sortableKeys]="page.meta.sortable ?? null"
         [filters]="filterDefs()"
         [filtered]="pageFiltered"
-        (clearFilters)="clearPageFilters()"
         listUrl="/custodies"
         [perPage]="params().per_page"
         [loading]="data.isLoading()"
-        (pageChange)="onPage($event)"
         (queryChange)="onQuery($event)"
       >
         <div toolbar class="u-flex u-gap-2 u-flex-wrap"></div>
@@ -331,16 +330,13 @@ export class CustodyListPage {
     { value: 'rejected' },
   ];
 
-  /** status select options with translated labels (Arabic-only UI) */
-  readonly statusOptions = computed(() =>
-    this.statusTabs.map((t) => ({
-      value: t.value,
-      label:
-        t.value === 'all'
-          ? this.translate.instant('custody.list.tab_all')
-          : this.translate.instant(`enums.custody_status.${t.value}`),
-    })),
-  );
+  /** status select options with translated labels (Arabic-only UI) — the chip «المغلقة / الملغاة» is a choice too */
+  readonly statusOptions = computed(() => [
+    ...this.statusTabs
+      .filter((t) => t.value !== 'all')
+      .map((t) => ({ value: t.value, label: this.translate.instant(`enums.custody_status.${t.value}`) })),
+    { value: 'closed,cancelled', label: this.translate.instant('custody.list.closed_or_cancelled') },
+  ]);
 
   /** agent filter choices from the shared lookups */
   readonly agentOptions = signal<{ id: number; name: string }[]>([]);
@@ -355,14 +351,20 @@ export class CustodyListPage {
     const query = cleanParams(this.params());
     delete query.page;
     delete query.per_page;
-    return query;
+    return { ...query, ...filterParams(this.filters()) };
   }
 
-  params = signal<CustodyListParams>({ page: 1, per_page: 25, q: '', status: 'all' });
+  params = signal<CustodyListParams>({ page: 1, per_page: 25, q: '' });
+
+  /** W3: the table's filters as last announced — they reach the server as filter[…] (T6-30) */
+  private readonly filters = signal<Record<string, unknown>>({});
+
+  /** the table: its one filter value is what the chips write and show */
+  private readonly table = viewChild(DataTableComponent);
 
   data = resource<ListResponse<Row>, unknown>({
     loader: () =>
-      firstValueFrom(this.http.get<ListResponse<Row>>('/custodies', { params: cleanParams(this.params()) })),
+      firstValueFrom(this.http.get<ListResponse<Row>>('/custodies', { params: { ...cleanParams(this.params()), ...filterParams(this.filters()) } })),
   });
 
   canCreate = computed(() => this.auth.can('may_create_custody'));
@@ -387,33 +389,39 @@ export class CustodyListPage {
   /** N-08: where the empty state's call to action goes — the same page as the header's create button */
   readonly firstCustodyRoute: readonly unknown[] = ['/custodies', 'new'];
 
-  /** N-08: the status chips filter outside the table — the table must know, to say "no results" and not "no data" */
-  pageFiltered = (): boolean => this.params().status !== 'all';
+  /** N-08: a filter narrows the list (a chip or the panel) — the table must know, to say "no results" and not "no data" */
+  pageFiltered = (): boolean => Object.keys(filterParams(this.filters())).length > 0;
 
-  /** N-08: the table's "clear the filters" clears the chips too */
-  clearPageFilters(): void {
-    if (this.params().status === 'all') {
-      return;
-    }
-    this.params.update((p) => ({ ...p, status: 'all', page: 1 }));
-    reloadList(this.data);
+  /** the table's status filter as it is now — what marks the active chip */
+  readonly statusFilter = computed(() => {
+    const value = this.table()?.filterValues().status;
+    return typeof value === 'string' ? value : '';
+  });
+
+  /** W3: a chip is the table's status filter (`` = no filter); the table announces it */
+  setStatusChip(filter: string): void {
+    this.table()?.setFilter('status', filter === '' ? undefined : filter);
   }
 
-  /** P-02: the status quick-filter chips — live counts from meta.summary */
-  readonly statusChips: { value: string; label: string; countKey: string }[] = [
-    { value: 'all', label: 'custody.list.tab_all', countKey: 'total' },
-    { value: 'pending', label: 'enums.custody_status.pending', countKey: 'pending' },
-    { value: 'accepted', label: 'enums.custody_status.accepted', countKey: 'accepted' },
-    { value: 'active', label: 'enums.custody_status.active', countKey: 'active' },
-    { value: 'rejected', label: 'enums.custody_status.rejected', countKey: 'rejected' },
-    { value: 'closed', label: 'custody.list.closed_or_cancelled', countKey: 'closed_or_cancelled' },
+  /**
+   * P-02: the status quick-filter chips — live counts from meta.summary. Each `filter` brings what
+   * its count counts (W3, round 6): the server's "accepted" count is accepted + active, and
+   * «المغلقة / الملغاة» are two statuses — a comma list names both.
+   */
+  readonly statusChips: { value: string; filter: string; label: string; countKey: string }[] = [
+    { value: 'all', filter: '', label: 'custody.list.tab_all', countKey: 'total' },
+    { value: 'pending', filter: 'pending', label: 'enums.custody_status.pending', countKey: 'pending' },
+    { value: 'accepted', filter: 'accepted,active', label: 'enums.custody_status.accepted', countKey: 'accepted' },
+    { value: 'active', filter: 'active', label: 'enums.custody_status.active', countKey: 'active' },
+    { value: 'rejected', filter: 'rejected', label: 'enums.custody_status.rejected', countKey: 'rejected' },
+    { value: 'closed', filter: 'closed,cancelled', label: 'custody.list.closed_or_cancelled', countKey: 'closed_or_cancelled' },
   ];
 
   // ── T6-30: table-driven filter definitions (agent, status) ────────────
   readonly filterDefs = computed<TableFilterDef[]>(() => [
     {
       key: 'status', label: 'common.status', type: 'select', order: 1,
-      options: this.statusOptions().filter((o) => o.value !== 'all'),
+      options: this.statusOptions(),
     },
     {
       key: 'agent_id', label: 'custody.list.col_agent', type: 'select', order: 2,
@@ -421,17 +429,19 @@ export class CustodyListPage {
     },
   ]);
 
-  /** the table emits the full query — filters reach the server (T6-30) */
+  /**
+   * The table announces the whole query — the filters reach the server as filter[status] and
+   * filter[agent_id], the keys `CustodyController` declares. (W3, round 6: they used to be copied
+   * into flat `status=` / `agent_id=` params, which the server drops silently — never filtered.)
+   */
   onQuery(query: TableQuery): void {
-    const f = query.filters;
+    this.filters.set(query.filters);
     this.params.update((p) => ({
       ...p,
       page: query.page,
       per_page: query.perPage,
-      sort: query.sort !== '' ? query.sort : p.sort,
+      sort: query.sort,
       q: query.q,
-      status: (f.status as string) ?? 'all',
-      agent_id: (f.agent_id as number) ?? null,
     }));
     reloadList(this.data);
   }
@@ -446,13 +456,6 @@ export class CustodyListPage {
     const value = this.data.value()?.meta.summary?.[key];
     return typeof value === 'number' || typeof value === 'string' ? String(value) : '0';
   }
-
-  setParam(key: string, value: string | number | null): void {
-    this.params.update((p) => ({ ...p, [key]: value, page: 1 }));
-    reloadList(this.data);
-  }
-
-  onSearch(term: string): void { this.setParam('q', term); }
 
   /** row actions per status/role (actions.blade.php) — view/accept/return link to the detail, reject opens the reason dialog */
   actionsFor(row: Row): RowActionItem[] {
@@ -525,15 +528,6 @@ export class CustodyListPage {
       });
   }
 
-  onPage(event: { page: number; per_page: number; sort?: string }): void {
-    const current = this.params();
-    const sort = event.sort ?? '';
-    if (current.page === event.page && current.per_page === event.per_page && current.sort === sort) {
-      return;
-    }
-    this.params.update((p) => ({ ...p, page: event.page, per_page: event.per_page, sort }));
-    reloadList(this.data);
-  }
 }
 
 function cleanParams(params: object): Record<string, string> {

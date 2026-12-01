@@ -47,6 +47,7 @@ const PROTECTED = [
   /^errors\.codes\./, // toasts keyed by backend error code
   /^filter\./, // meta.filters labels built server-side (ApiList::filterDefs, T7-07)
   /\.(one|other|zero|two|few|many)$/, // plural.ts variants
+  /^primeng\./, // PrimeNG's own strings — the whole object is handed over at run time (primeng-i18n.ts)
 ];
 
 const ARABIC = /[\u0600-\u06FF]/;

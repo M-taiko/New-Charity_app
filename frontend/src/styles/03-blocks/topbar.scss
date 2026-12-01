@@ -32,6 +32,19 @@
 .topbar__crumb--current {
   color: var(--color-text);
   font-weight: 600;
+  /* W17 (round 6, F-032): the current page keeps its name — the trail was the
+     only shrinking item and ellipsized it to ~12px on phones */
+  flex-shrink: 0;
+  overflow: visible;
+}
+
+/* W17 (round 6, F-032): under 640 the older crumbs and separators step aside
+   instead; the search takes what is left */
+@media (max-width: 640px) {
+  .topbar__crumb:not(.topbar__crumb--current),
+  .topbar__crumb-sep {
+    display: none;
+  }
 }
 
 .topbar__crumb-sep {
@@ -122,7 +135,9 @@
   font: inherit;
   font-size: var(--text-sm);
   cursor: pointer;
-  flex-shrink: 0;
+  /* W17 (round 6, F-032): the search yields before the current crumb does */
+  flex-shrink: 1;
+  min-inline-size: 0;
   transition: border-color var(--dur-fast) var(--ease-out), background-color var(--dur-fast) var(--ease-out);
 }
 

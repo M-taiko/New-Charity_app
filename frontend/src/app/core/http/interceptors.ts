@@ -6,6 +6,7 @@ import { APP_CONFIG } from '@core/config/app-config';
 import { ToastService } from '@core/errors/toast.service';
 import { isSafeToRepeat } from '@core/http/single-flight';
 import { offline, trackRequestEnd, trackRequestStart } from '@core/http/progress-state';
+import { AuthService } from '@core/auth/auth.service';
 
 /** Prefixes every request with the /api/v1 base (absolute URLs untouched). */
 export const apiUrlInterceptor: HttpInterceptorFn = (req, next) => {
@@ -32,6 +33,8 @@ const RETRY_DELAY_MS = 250;
 export const errorInterceptor: HttpInterceptorFn = (req, next) => {
   const router = inject(Router);
   const toast = inject(ToastService);
+  // W7 (round 6): read here, in the interceptor's own injection context — a 401 signs the user out
+  const auth = inject(AuthService);
 
   return next(req).pipe(
     timeout(60_000),
@@ -48,7 +51,16 @@ export const errorInterceptor: HttpInterceptorFn = (req, next) => {
         return next(req.clone({ headers: req.headers.set('X-Retry-After-419', '1') }));
       }
       if (err.status === 401 && !req.url.includes('/auth/login')) {
-        const target = router.url;
+        // W7 (round 6): the session is gone — nobody is signed in from here on
+        auth.clearUser();
+        if (req.url.includes('/me')) {
+          // the guard owns this request: it sends to /login with the address the user was going to
+          return throwError(() => err);
+        }
+        // where the user was going: read from the navigation that is running — on the first one
+        // `router.url` is still `/` and the address became `?returnUrl=%2F`
+        const navigation = router.currentNavigation();
+        const target = navigation !== null ? router.serializeUrl(navigation.finalUrl ?? navigation.extractedUrl) : router.url;
         if (target !== '/login') {
           void router.navigate(['/login'], { queryParams: { returnUrl: target } });
         }

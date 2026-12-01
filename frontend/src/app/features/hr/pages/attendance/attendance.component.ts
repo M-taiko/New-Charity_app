@@ -4,6 +4,7 @@
 // is a stub with no route and is intentionally NOT implemented.
 // T4-20: async-page states; T4-23: dialog fields via app-field.
 import { ChangeDetectionStrategy, Component, inject, resource, signal } from '@angular/core';
+import { CanDirective } from '@core/permissions/permissions';
 import { FormsModule } from '@angular/forms';
 import { TranslatePipe, TranslateService } from '@ngx-translate/core';
 import { HttpClient } from '@angular/common/http';
@@ -36,7 +37,7 @@ interface Row {
 @Component({
   selector: 'app-attendance-page',
   standalone: true,
-  imports: [DatetimeCellComponent, SectionNavComponent, 
+  imports: [CanDirective, DatetimeCellComponent, SectionNavComponent, 
     TranslatePipe, FormsModule, ButtonModule, SelectModule,
     PageHeaderComponent, AsyncPageComponent, DataTableComponent, TableCellDirective, 
     EmptyStateComponent, EnumLabelPipe,
@@ -45,13 +46,13 @@ interface Row {
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
     <app-page-header [title]="'hr.attendance.title' | translate" accent="hr" iconName="briefcase">
-      <div actions><p-button [label]="'hr.attendance.add' | translate" size="small" (onClick)="dialogOpen.set(true)" /></div>
+      <div actions><p-button [appCan]="'may_manage_hr'" [label]="'hr.attendance.add' | translate" size="small" (onClick)="dialogOpen.set(true)" /></div>
     </app-page-header>
 
     <app-section-nav module="hr" />
 
     <app-async-page [resource]="data" variant="list">
-      @if (data.value(); as page) {
+      @if ((data.hasValue() ? data.value() : null); as page) {
         <app-data-table [phoneFirst]="['employee', 'status']"
         [exportQuery]="tableExportQuery()" listUrl="/hr/attendance"
           [tableKey]="tableKey"
@@ -64,10 +65,10 @@ interface Row {
         >
           <div toolbar class="u-flex u-gap-2 u-flex-wrap">
             <app-field label="hr.attendance.month" controlId="att-filter-month" class="u-m-0">
-              <p-select inputId="att-filter-month" appendTo="body" [options]="monthOptions" optionLabel="label" optionValue="value" [ngModel]="params().month" name="month" (ngModelChange)="setParam('month', $event)" styleClass="u-full" />
+              <p-select [ariaLabelledBy]="'att-filter-month-label'" inputId="att-filter-month" appendTo="body" [options]="monthOptions" optionLabel="label" optionValue="value" [ngModel]="params().month" name="month" (ngModelChange)="setParam('month', $event)" styleClass="u-full" />
             </app-field>
             <app-field label="hr.attendance.year" controlId="att-filter-year" class="u-m-0">
-              <p-select inputId="att-filter-year" appendTo="body" [options]="yearOptions" optionLabel="label" optionValue="value" [ngModel]="params().year" name="year" (ngModelChange)="setParam('year', $event)" styleClass="u-full" />
+              <p-select [ariaLabelledBy]="'att-filter-year-label'" inputId="att-filter-year" appendTo="body" [options]="yearOptions" optionLabel="label" optionValue="value" [ngModel]="params().year" name="year" (ngModelChange)="setParam('year', $event)" styleClass="u-full" />
             </app-field>
           </div>
           <ng-template appCell="employee" let-row>{{ row.employee ?? '—' }}</ng-template>
@@ -85,10 +86,10 @@ interface Row {
     <app-form-dialog [header]="'hr.attendance.add' | translate" [submitLabel]="'common.save' | translate" [(visible)]="dialogOpen" [sending]="sending()" (submit)="submit()">
       <div class="u-column u-gap-3">
         <app-field label="hr.employees.user" controlId="att-emp" [required]="true">
-          <p-select appendTo="body" inputId="att-emp" [options]="employees" optionLabel="name" optionValue="id" [(ngModel)]="form.employee_id" name="employee_id" styleClass="u-full" />
+          <p-select [ariaLabelledBy]="'att-emp-label'" appendTo="body" inputId="att-emp" [options]="employees" optionLabel="name" optionValue="id" [(ngModel)]="form.employee_id" name="employee_id" styleClass="u-full" required />
         </app-field>
         <app-field label="hr.attendance.status" controlId="att-status" [required]="true">
-          <p-select appendTo="body" inputId="att-status" [options]="statusOptions" optionLabel="label" optionValue="value" [(ngModel)]="form.status" name="status" styleClass="u-full" />
+          <p-select [ariaLabelledBy]="'att-status-label'" appendTo="body" inputId="att-status" [options]="statusOptions" optionLabel="label" optionValue="value" [(ngModel)]="form.status" name="status" styleClass="u-full" required />
         </app-field>
       </div>
     </app-form-dialog>

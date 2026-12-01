@@ -92,13 +92,13 @@ interface CustodyMovements {
     <app-page-header [title]="'custody.tracking.title' | translate">
       <div actions class="u-flex u-gap-2">
         @if (canCreateCustody()) {
-          <app-action-button kind="create" label="custody.list.create" [route]="['/custodies', 'new']" />
+          <app-action-button kind="create" label="custody.list.create" size="small" [route]="['/custodies', 'new']" />
         }
       </div>
     </app-page-header>
 
     <app-async-page [resource]="data" variant="list">
-      @if (data.value(); as page) {
+      @if ((data.hasValue() ? data.value() : null); as page) {
         <!-- P-03 (Stitch _6): FOUR status summary cards — the 11-card wall and
              the agents tab are gone (agents live in the agents-balance report) -->
         <div class="kpi-grid">

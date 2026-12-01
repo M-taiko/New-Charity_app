@@ -32,7 +32,8 @@
   margin-block: var(--space-1);
 }
 
-@media (max-width: 1023px) {
+/* OWNER-1 (round 6): the default the plan carries — phones only, under 640 */
+@media (max-width: 640px) {
   .bottom-nav {
     display: flex;
   }

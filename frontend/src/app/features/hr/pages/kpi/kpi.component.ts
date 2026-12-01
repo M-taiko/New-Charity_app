@@ -1,6 +1,7 @@
 // hr.kpi.title (plan 20). T4-20: async-page states; T4-23: dialog fields via
 // app-field.
 import { ChangeDetectionStrategy, Component, inject, resource, signal } from '@angular/core';
+import { CanDirective } from '@core/permissions/permissions';
 import { FormsModule } from '@angular/forms';
 import { TranslatePipe } from '@ngx-translate/core';
 import { HttpClient } from '@angular/common/http';
@@ -35,7 +36,7 @@ interface Row {
 @Component({
   selector: 'app-kpi-page',
   standalone: true,
-  imports: [SectionNavComponent, 
+  imports: [CanDirective, SectionNavComponent, 
     TranslatePipe, FormsModule, ButtonModule,
     InputTextModule, SelectModule, InputNumberModule,
     PageHeaderComponent, AsyncPageComponent, DataTableComponent, TableCellDirective, 
@@ -44,13 +45,13 @@ interface Row {
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
     <app-page-header [title]="'hr.kpi.title' | translate" accent="hr" iconName="briefcase">
-      <div actions><p-button [label]="'hr.kpi.add' | translate" size="small" (onClick)="dialogOpen.set(true)" /></div>
+      <div actions><p-button [appCan]="'may_manage_hr'" [label]="'hr.kpi.add' | translate" size="small" (onClick)="dialogOpen.set(true)" /></div>
     </app-page-header>
 
     <app-section-nav module="hr" />
 
     <app-async-page [resource]="data" variant="list">
-      @if (data.value(); as page) {
+      @if ((data.hasValue() ? data.value() : null); as page) {
         <app-data-table
         [exportQuery]="tableExportQuery()" listUrl="/hr/kpi"
         [phoneFirst]="['employee', 'name', 'target']"
@@ -78,16 +79,16 @@ interface Row {
     <app-form-dialog [header]="'hr.kpi.add' | translate" [submitLabel]="'common.save' | translate" [(visible)]="dialogOpen" [sending]="sending()" (submit)="submit()">
       <div class="u-column u-gap-3">
         <app-field label="hr.employees.user" controlId="kpi-emp" [required]="true">
-          <p-select appendTo="body" inputId="kpi-emp" [options]="employees" optionLabel="name" optionValue="id" [(ngModel)]="form.employee_id" name="employee_id" styleClass="u-full" />
+          <p-select [ariaLabelledBy]="'kpi-emp-label'" appendTo="body" inputId="kpi-emp" [options]="employees" optionLabel="name" optionValue="id" [(ngModel)]="form.employee_id" name="employee_id" styleClass="u-full" required />
         </app-field>
         <app-field label="hr.kpi.name" controlId="kpi-name" [required]="true">
-          <input pInputText id="kpi-name" [(ngModel)]="form.metric_name" name="metric_name" class="u-full" />
+          <input pInputText id="kpi-name" [(ngModel)]="form.metric_name" name="metric_name" class="u-full" required />
         </app-field>
         <app-field label="hr.kpi.target" controlId="kpi-target" [required]="true">
-          <p-inputnumber inputId="kpi-target" [(ngModel)]="form.target_value" name="target_value" mode="decimal" styleClass="u-full" />
+          <p-inputnumber [locale]="'en-US'" inputId="kpi-target" [(ngModel)]="form.target_value" name="target_value" mode="decimal" styleClass="u-full" required />
         </app-field>
         <app-field label="hr.kpi.actual" controlId="kpi-actual" [required]="true">
-          <p-inputnumber inputId="kpi-actual" [(ngModel)]="form.actual_value" name="actual_value" mode="decimal" styleClass="u-full" />
+          <p-inputnumber [locale]="'en-US'" inputId="kpi-actual" [(ngModel)]="form.actual_value" name="actual_value" mode="decimal" styleClass="u-full" required />
         </app-field>
       </div>
     </app-form-dialog>

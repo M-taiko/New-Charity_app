@@ -1,4 +1,4 @@
-import { ChangeDetectionStrategy, Component, computed, input, output } from '@angular/core';
+import { ChangeDetectionStrategy, Component, DestroyRef, computed, inject, input, output } from '@angular/core';
 import { TranslatePipe } from '@ngx-translate/core';
 import { SplitButtonModule } from 'primeng/splitbutton';
 import type { MenuItem } from 'primeng/api';
@@ -25,6 +25,8 @@ import { ActionIconComponent } from './action-button.component';
       [styleClass]="style().variant === 'soft' ? 'p-button-soft' : ''"
       [size]="size()"
       [model]="menu()"
+      [expandAriaLabel]="'nav.expand' | translate"
+      (onDropdownClick)="onDropdownClick($event)"
       (onClick)="action.emit($event)"
     >
       @if (style().icon) {
@@ -45,5 +47,38 @@ export class SplitActionButtonComponent {
 
   action = output<MouseEvent>();
 
+  private readonly destroyRef = inject(DestroyRef);
+
   style = computed(() => actionStyle(this.kind()));
+
+  /**
+   * W8 (round 6): PrimeNG's menu gives the focus back to the split button's HOST when it closes — and
+   * that host cannot take the focus, so it dropped to `<body>`. The arrow button takes it back instead,
+   * as soon as the menu is gone (Escape, outside click, a chosen item).
+   */
+  onDropdownClick(event: MouseEvent): void {
+    const arrow = event.currentTarget;
+    const menuId = arrow instanceof HTMLElement ? arrow.getAttribute('aria-controls') : null;
+    if (!(arrow instanceof HTMLElement) || menuId === null) {
+      return;
+    }
+    let shown = false;
+    const observer = new MutationObserver(() => {
+      if (document.getElementById(menuId) !== null) {
+        shown = true;
+        return;
+      }
+      if (!shown) {
+        return;
+      }
+      observer.disconnect();
+      if (arrow.isConnected) {
+        arrow.focus();
+      }
+    });
+    observer.observe(document.body, { childList: true });
+    this.destroyRef.onDestroy(() => {
+      observer.disconnect();
+    });
+  }
 }

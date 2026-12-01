@@ -58,7 +58,7 @@ interface MovementsParams {
       </app-page-header>
 
       <app-async-page [resource]="data" variant="list">
-        @if (data.value(); as page) {
+        @if ((data.hasValue() ? data.value() : null); as page) {
         <div class="kpi-grid">
           <app-stat-tile [label]="'custody.movements.received'" [value]="summaryValue('received')" [money]="true" accent="custodies" iconName="wallet" />
           <app-stat-tile [label]="'custody.movements.returned'" [value]="summaryValue('returned')" [money]="true" iconName="return" accent="custodies" />
@@ -77,7 +77,6 @@ interface MovementsParams {
           [total]="page.meta.total"
           [perPage]="params().per_page"
           [loading]="data.isLoading()"
-          (pageChange)="onPage($event)"
         >
           <div toolbar class="u-flex u-gap-2 u-flex-wrap"></div>
           <ng-template appCell="date" let-row><app-datetime-cell [value]="row.date" /></ng-template>
@@ -142,7 +141,7 @@ export class MovementsPage {
       ...p,
       page: query.page,
       per_page: query.perPage,
-      sort: query.sort !== '' ? query.sort : p.sort,
+      sort: query.sort,
       q: query.q,
     }));
     this.data.reload();
@@ -158,15 +157,6 @@ export class MovementsPage {
     return typeof value === 'number' || typeof value === 'string' ? String(value) : '0';
   }
 
-  onPage(event: { page: number; per_page: number; sort?: string }): void {
-    const current = this.params();
-    const sort = event.sort ?? '';
-    if (current.page === event.page && current.per_page === event.per_page && current.sort === sort) {
-      return;
-    }
-    this.params.update((p) => ({ ...p, page: event.page, per_page: event.per_page, sort }));
-    this.data.reload();
-  }
 
   printPage(): void {
     window.print();

@@ -1,4 +1,4 @@
-import { ChangeDetectionStrategy, Component, computed, inject, resource, signal } from '@angular/core';
+import { ChangeDetectionStrategy, Component, computed, inject, resource, signal, viewChild } from '@angular/core';
 import { RouterLink } from '@angular/router';
 import { FormsModule } from '@angular/forms';
 import { TranslatePipe } from '@ngx-translate/core';
@@ -18,6 +18,7 @@ import { MoneyPipe } from '@shared/pipes/money.pipe';
 import type { ActionResponse} from '@shared/models/api.models';
 import { ActionButtonComponent } from '@shared/ui/actions/action-button.component';
 import { ValidSubmitDirective } from '@shared/ui/form/valid-submit.directive';
+import { UnsavedChangesDirective } from '@shared/ui/form/unsaved-changes.directive';
 
 interface TreasuryOption {
   id: number;
@@ -29,7 +30,7 @@ interface TreasuryOption {
 @Component({
   selector: 'app-treasury-transfer',
   standalone: true,
-  imports: [ValidSubmitDirective, TranslatePipe, RouterLink, FormsModule, ButtonModule, SelectModule, InputNumberModule,
+  imports: [UnsavedChangesDirective, ValidSubmitDirective, TranslatePipe, RouterLink, FormsModule, ButtonModule, SelectModule, InputNumberModule,
     TextareaModule, PageHeaderComponent, FieldComponent, FormSectionComponent, MoneyPipe, ActionButtonComponent,
   ],
   template: `
@@ -38,10 +39,10 @@ interface TreasuryOption {
         <p-button [label]="'common.back_to_list' | translate" size="small" [text]="true" routerLink="/treasury" />
       </div>
     </app-page-header>
-    <form (ngSubmit)="vs.validate() && submit()" #f="ngForm" appValidSubmit #vs="appValidSubmit">
+    <form (ngSubmit)="vs.validate() && submit()" #f="ngForm" appValidSubmit appUnsavedChanges #vs="appValidSubmit">
       <app-form-section [title]="'treasury.transfer.details' | translate" columns="3">
         <app-field label="treasury.transfer.from" controlId="transfer-from" [required]="true" hint="common.hint_treasury_balance" [error]="serverFieldError(error(), 'from_treasury_id')">
-          <p-select appendTo="body"
+          <p-select [ariaLabelledBy]="'transfer-from-label'" appendTo="body"
             inputId="transfer-from"
             [options]="treasuryOptions()"
             optionLabel="name"
@@ -63,7 +64,7 @@ interface TreasuryOption {
           }
         </app-field>
         <app-field label="treasury.transfer.to" controlId="transfer-to" [required]="true" [error]="serverFieldError(error(), 'to_treasury_id')">
-          <p-select appendTo="body"
+          <p-select [ariaLabelledBy]="'transfer-to-label'" appendTo="body"
             inputId="transfer-to"
             [options]="treasuryOptions()"
             optionLabel="name"
@@ -82,7 +83,7 @@ interface TreasuryOption {
           </p-select>
         </app-field>
         <app-field label="treasury.transfer.amount" controlId="transfer-amount" [required]="true" hint="common.hint_max_amount" [error]="overBalance() ? ('treasury.transfer.over_balance' | translate) : serverFieldError(error(), 'amount')">
-          <p-inputnumber inputId="transfer-amount" name="amount" [(ngModel)]="amount" mode="decimal" [minFractionDigits]="2" [min]="0.01" required styleClass="u-full" />
+          <p-inputnumber [locale]="'en-US'" inputId="transfer-amount" name="amount" [(ngModel)]="amount" mode="decimal" [minFractionDigits]="2" [min]="0.01" required styleClass="u-full" />
         </app-field>
         <app-field class="u-grid-span-all" label="treasury.transfer.notes" controlId="transfer-desc" [required]="true" [error]="serverFieldError(error(), 'description')">
           <textarea pTextarea id="transfer-desc" name="desc" rows="2" class="u-full" [(ngModel)]="description" required></textarea>
@@ -105,6 +106,8 @@ interface TreasuryOption {
   changeDetection: ChangeDetectionStrategy.OnPush,
 })
 export class TreasuryTransferPage {
+  /** W6 (round 6): the form reports its unsaved input itself (`appUnsavedChanges`); a save that was answered clears it */
+  private readonly unsaved = viewChild(UnsavedChangesDirective);
   private http = inject(HttpClient);
   private api = inject(ApiClient);
   private toast = inject(ToastService);
@@ -168,6 +171,7 @@ export class TreasuryTransferPage {
     )
       .then((res) => {
         this.sending.set(false);
+        this.unsaved()?.markSaved();
         this.toast.success(res.message);
       })
       .catch((err: unknown) => {

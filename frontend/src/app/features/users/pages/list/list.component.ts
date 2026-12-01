@@ -46,7 +46,7 @@ const MAX_ROLE_PILLS = 2;
     </app-page-header>
 
     <app-async-page [resource]="pageResource" variant="list" [empty]="isEmpty">
-      @if (data.value(); as page) {
+      @if ((data.hasValue() ? data.value() : null); as page) {
         <div class="kpi-grid">
           <app-stat-tile [label]="'user.list.total'" [value]="summaryValue('total')" iconName="users" />
           <app-stat-tile [label]="'user.list.active'" [value]="summaryValue('active')" iconName="activeUser" />

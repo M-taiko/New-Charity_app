@@ -21,6 +21,7 @@ import type { KeyValueItem } from '@shared/ui/key-value-list/key-value-list.comp
 import { reloadList } from '@shared/lib/list-state';
 import { apiFailure } from '@shared/lib/server-field-errors';
 import { ActionButtonComponent } from '@shared/ui/actions/action-button.component';
+import { CanDirective } from '@core/permissions/permissions';
 import { LocalStorageService } from '@core/storage/local-storage.service';
 import { ApiClient } from '@core/http/api-client';
 import { ToastService } from '@core/errors/toast.service';
@@ -165,6 +166,7 @@ function sameWidgetOrder(a: readonly string[], b: readonly string[]): boolean {
     DatePipe,
     RouterLink,
     ActionButtonComponent,
+    CanDirective,
     SelectModule,
     MenuModule,
     PopoverModule,
@@ -213,7 +215,7 @@ function sameWidgetOrder(a: readonly string[], b: readonly string[]): boolean {
     </div>
 
     <app-async-page [resource]="data" variant="list" [hold]="!layoutSettled()">
-      @if (data.value(); as d) {
+      @if ((data.hasValue() ? data.value() : null); as d) {
         <!-- N-09: laid out once — only when the widget order can no longer change under it -->
         @if (layoutSettled()) {
         <div class="bento">
@@ -253,22 +255,22 @@ function sameWidgetOrder(a: readonly string[], b: readonly string[]): boolean {
                   <div>
                     <div class="u-flex u-gap-2 u-flex-wrap u-center-y">
                       <h3 class="dash-rank__title u-flex-1">{{ 'dashboard.agent.pending_transfers' | translate }}</h3>
-                      <app-action-button kind="quickAdd" label="dashboard.agent.quick_expense" size="small" [route]="['/expenses/new']" />
+                      <app-action-button kind="quickAdd" label="dashboard.agent.quick_expense" size="small" [route]="['/expenses/new']" [appCan]="['may_spend', 'owns_custody']" />
                     </div>
-                    @if (mine.value(); as m) {
+                    @if ((mine.hasValue() ? mine.value() : null); as m) {
                       <ul class="dash-bars">
                         @for (t of pendingTransfers(m, 'received'); track t.id) {
                           <li>
                             <span class="dash-bars__label u-bidi">{{ t.amount | money: false }}</span>
                             <span class="u-small u-muted dash-bars__notes">{{ t.notes ?? '—' }}</span>
-                            <app-action-button kind="accept" label="dashboard.agent.accept_transfer" size="small" [loading]="transferBusy() === t.id" (action)="askAccept(t)" />
+                            <app-action-button kind="accept" label="dashboard.agent.accept_transfer" size="small" [loading]="transferBusy() === t.id" (action)="askAccept(t)" [appCan]="'is_agent'" />
                           </li>
                         }
                         @for (t of pendingTransfers(m, 'sent'); track t.id) {
                           <li>
                             <span class="dash-bars__label u-bidi">{{ t.amount | money: false }}</span>
                             <span class="u-small u-muted dash-bars__notes">{{ t.notes ?? '—' }}</span>
-                            <app-action-button kind="cancel" label="dashboard.agent.cancel_transfer" size="small" [loading]="transferBusy() === t.id" (action)="askCancel(t)" />
+                            <app-action-button kind="cancel" label="dashboard.agent.cancel_transfer" size="small" [loading]="transferBusy() === t.id" (action)="askCancel(t)" [appCan]="'is_agent'" />
                           </li>
                         } @empty {
                           @if (pendingTransfers(m, 'received').length === 0) {
@@ -364,7 +366,7 @@ function sameWidgetOrder(a: readonly string[], b: readonly string[]): boolean {
               <summary class="dash-extra__summary">
                 <span class="chart-card__title">{{ 'dashboard.insights.extra' | translate }}</span>
               </summary>
-              @if (perf.value(); as p) {
+              @if ((perf.hasValue() ? perf.value() : null); as p) {
               <div class="dash-insight-cols">
                 <div>
                   <h3 class="dash-rank__title">{{ 'dashboard.insights.aging' | translate }}</h3>
@@ -469,12 +471,13 @@ function sameWidgetOrder(a: readonly string[], b: readonly string[]): boolean {
                     </li>
                   }
                 </ul>
-              } @else if (activityFeed.value(); as feed) {
+              } @else if ((activityFeed.hasValue() ? activityFeed.value() : null); as feed) {
                 <!-- T7-08: the real activity feed from the lazy endpoint -->
                 <ul class="dash-activity">
                   @for (item of feed.slice(0, 8); track item.id) {
                     <li>
-                      <span class="dash-activity__text">{{ item.description }}</span>
+                      <!-- W11 (round 6, F-139): the line is ellipsized on purpose — its full text travels with it -->
+                    <span class="dash-activity__text" [attr.title]="item.description">{{ item.description }}</span>
                       <span class="u-small u-muted u-bidi">{{ item.created_at | datetime: false }}</span>
                     </li>
                   } @empty {
@@ -809,30 +812,32 @@ export class DashboardPage {
     [...(this.data.value()?.researchers_evaluation ?? [])].sort((a, b) => b.approval_rate - a.approval_rate).slice(0, 6),
   );
 
-  /** the compact quick-action chips per role (T6-60.2) */
-  quickActions(view: string): { route: string; icon: string; accent: 'custodies' | 'expenses' | 'treasury' | 'cases' | 'hr' | 'tasks'; label: string }[] {
-    if (view === 'agent') {
-      return [
-        { route: '/expenses/new', icon: 'receipt', accent: 'expenses', label: 'dashboard.agent.quick_expense' },
+  /**
+   * The compact quick-action chips per role (T6-60.2). W9 (round 6): a chip that leads to a write
+   * page names the ability key that page needs, and is left out for a user without it.
+   */
+  quickActions(view: string): { route: string; icon: string; accent: 'custodies' | 'expenses' | 'treasury' | 'cases' | 'hr' | 'tasks'; label: string; ability?: readonly string[] }[] {
+    const chips: { route: string; icon: string; accent: 'custodies' | 'expenses' | 'treasury' | 'cases' | 'hr' | 'tasks'; label: string; ability?: readonly string[] }[] = view === 'agent'
+      ? [
+        { route: '/expenses/new', icon: 'receipt', accent: 'expenses', label: 'dashboard.agent.quick_expense', ability: ['may_spend', 'owns_custody'] },
         { route: '/custodies/mine', icon: 'wallet', accent: 'custodies', label: 'nav.my_custodies' },
-        { route: '/transfers/new', icon: 'arrows-exchange', accent: 'treasury', label: 'custody.list.transfer_custody' },
+        { route: '/transfers/new', icon: 'arrows-exchange', accent: 'treasury', label: 'custody.list.transfer_custody', ability: ['may_transfer_custody'] },
         { route: '/tasks', icon: 'list-check', accent: 'tasks', label: 'nav.tasks' },
-      ];
-    }
-    if (view === 'researcher') {
-      return [
-        { route: '/social-cases/new', icon: 'heart-handshake', accent: 'cases', label: 'dashboard.researcher.new_case' },
-        { route: '/social-cases/mine', icon: 'user', accent: 'cases', label: 'nav.my_cases' },
-        { route: '/tasks', icon: 'list-check', accent: 'tasks', label: 'nav.tasks' },
-      ];
-    }
-    return [
-      { route: '/custodies/new', icon: 'wallet', accent: 'custodies', label: 'custody.list.create' },
-      { route: '/expenses/new', icon: 'receipt', accent: 'expenses', label: 'expense.list.title' },
-      { route: '/treasury/transfer', icon: 'arrows-exchange', accent: 'treasury', label: 'dashboard.quick.transfer' },
-      { route: '/social-cases', icon: 'heart-handshake', accent: 'cases', label: 'nav.cases' },
-      { route: '/hr', icon: 'briefcase', accent: 'hr', label: 'nav.hr' },
-      { route: '/reports', icon: 'report-analytics', accent: 'cases', label: 'nav.reports' },
-    ];
+      ]
+      : view === 'researcher'
+        ? [
+          { route: '/social-cases/new', icon: 'heart-handshake', accent: 'cases', label: 'dashboard.researcher.new_case', ability: ['may_manage_social_cases', 'is_researcher'] },
+          { route: '/social-cases/mine', icon: 'user', accent: 'cases', label: 'nav.my_cases' },
+          { route: '/tasks', icon: 'list-check', accent: 'tasks', label: 'nav.tasks' },
+        ]
+        : [
+          { route: '/custodies/new', icon: 'wallet', accent: 'custodies', label: 'custody.list.create', ability: ['may_create_custody', 'is_agent'] },
+          { route: '/expenses/new', icon: 'receipt', accent: 'expenses', label: 'expense.list.title', ability: ['may_spend', 'owns_custody'] },
+          { route: '/treasury/transfer', icon: 'arrows-exchange', accent: 'treasury', label: 'dashboard.quick.transfer', ability: ['may_manage_treasury'] },
+          { route: '/social-cases', icon: 'heart-handshake', accent: 'cases', label: 'nav.cases' },
+          { route: '/hr', icon: 'briefcase', accent: 'hr', label: 'nav.hr' },
+          { route: '/reports', icon: 'report-analytics', accent: 'cases', label: 'nav.reports' },
+        ];
+    return chips.filter((chip) => chip.ability === undefined || chip.ability.some((key) => this.auth.can(key)));
   }
 }

@@ -48,7 +48,7 @@ interface CaseExpensesData {
       </app-page-header>
 
       <app-async-page [resource]="data" variant="report" [empty]="isEmpty" [backLink]="['/reports']">
-        @if (data.value(); as d) {
+        @if ((data.hasValue() ? data.value() : null); as d) {
           <div class="filter-bar">
             <div class="filter-bar__row">
               <app-field label="report.case_expenses.filter_case" controlId="case-exp-filter-case">

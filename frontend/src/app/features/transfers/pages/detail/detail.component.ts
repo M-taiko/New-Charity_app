@@ -48,7 +48,7 @@ interface TransferDetail {
     </app-page-header>
 
     <app-async-page [resource]="data" variant="detail" [backLink]="['/transfers']">
-      @if (data.value(); as t) {
+      @if ((data.hasValue() ? data.value() : null); as t) {
         <div class="u-mb-4"><app-status-stamp [status]="t.status" namespace="transfer_status" [large]="true" /></div>
         @if (!t.can_decide && t.status === 'pending') {
           <p class="field__hint u-mb-4">{{ 'transfer.detail.only_receiver_hint' | translate }}</p>
@@ -123,7 +123,7 @@ export class TransferDetailPage {
       firstValueFrom(this.http.get<ItemResponse<TransferDetail>>(`/custody-transfers/${params.id}`)).then((res) => res.data),
   });
 
-  /** data.value() throws on an errored resource (e.g. 404) — null keeps the header alive */
+  /** (data.hasValue() ? data.value() : null) throws on an errored resource (e.g. 404) — null keeps the header alive */
   readonly safeValue = computed(() => {
     try {
       return this.data.value() ?? null;

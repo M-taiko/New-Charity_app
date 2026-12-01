@@ -2,7 +2,7 @@
 // T4-23: app-form-section + app-field wrappers; T4-26: back-to-list in the
 // header actions. Status labels come from i18n (no Arabic literals).
 import type { OnInit } from '@angular/core';
-import { ChangeDetectionStrategy, Component, computed, inject, input, signal } from '@angular/core';
+import { ChangeDetectionStrategy, Component, computed, inject, input, signal, viewChild } from '@angular/core';
 import { Router, RouterLink } from '@angular/router';
 import { FormsModule } from '@angular/forms';
 import { TranslatePipe, TranslateService } from '@ngx-translate/core';
@@ -20,9 +20,11 @@ import { AsyncPageComponent } from '@shared/ui/async-page/async-page.component';
 import type { LoadableResource } from '@shared/ui/async-page/async-page.component';
 import { FieldComponent } from '@shared/ui/field/field.component';
 import { serverFieldError } from '@shared/lib/server-field-errors';
+import { isoToDate, toIsoDate } from '@shared/lib/date';
 import { FormSectionComponent } from '@shared/ui/form-section/form-section.component';
 import type { ActionResponse, ItemResponse } from '@shared/models/api.models';
 import { ValidSubmitDirective } from '@shared/ui/form/valid-submit.directive';
+import { UnsavedChangesDirective } from '@shared/ui/form/unsaved-changes.directive';
 
 type EmployeeForm = Record<string, string | number | boolean | null | undefined | string[]>;
 
@@ -30,7 +32,7 @@ type EmployeeForm = Record<string, string | number | boolean | null | undefined 
 @Component({
   selector: 'app-employee-form',
   standalone: true,
-  imports: [ValidSubmitDirective, ButtonModule, DatePickerModule, FormsModule, InputNumberModule, InputTextModule, PageHeaderComponent, RouterLink, SelectModule, TranslatePipe, FieldComponent, FormSectionComponent, AsyncPageComponent],
+  imports: [UnsavedChangesDirective, ValidSubmitDirective, ButtonModule, DatePickerModule, FormsModule, InputNumberModule, InputTextModule, PageHeaderComponent, RouterLink, SelectModule, TranslatePipe, FieldComponent, FormSectionComponent, AsyncPageComponent],
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
     <app-page-header [title]="isEdit() ? ('common.edit' | translate) : ('hr.employees.add' | translate)" accent="hr" iconName="briefcase">
@@ -41,7 +43,7 @@ type EmployeeForm = Record<string, string | number | boolean | null | undefined 
     <!-- T5-07: a failed edit-load shows the error state with retry instead of a
          blank form that could be saved over the real employee -->
     <app-async-page [resource]="pageState" variant="form" [backLink]="['/hr/employees']">
-        <form (ngSubmit)="vs.validate() && save()" #f="ngForm" appValidSubmit #vs="appValidSubmit">
+        <form (ngSubmit)="vs.validate() && save()" #f="ngForm" appValidSubmit appUnsavedChanges #vs="appValidSubmit">
           <app-form-section>
           <app-field label="hr.employees.user" [controlId]="fid('user_id')" [required]="true" [error]="serverFieldError(error(), 'user_id')">
             <p-select appendTo="body" [inputId]="fid('user_id')" [options]="userOptions()" optionLabel="name" optionValue="id" [filter]="true" [(ngModel)]="model.user_id" name="user_id" required styleClass="u-full" [placeholder]="'common.choose' | translate" />
@@ -53,10 +55,10 @@ type EmployeeForm = Record<string, string | number | boolean | null | undefined 
             <input pInputText [id]="fid('job_title')" name="job_title" [(ngModel)]="model.job_title" required class="u-full" />
           </app-field>
           <app-field label="hr.employees.hire_date" [controlId]="fid('hire_date')" [required]="true" [error]="serverFieldError(error(), 'hire_date')">
-            <p-datepicker appendTo="body" [inputId]="fid('hire_date')" name="hire_date" [(ngModel)]="model.hire_date" view="date" dateFormat="yy-mm-dd" [showIcon]="true" styleClass="u-full" />
+            <p-datepicker appendTo="body" [inputId]="fid('hire_date')" name="hire_date" [ngModel]="isoToDate(model.hire_date)" (ngModelChange)="model.hire_date = toIsoDate($event)" view="date" [showIcon]="true" styleClass="u-full" required />
           </app-field>
           <app-field label="hr.employees.salary" [controlId]="fid('salary')" [required]="true" [error]="serverFieldError(error(), 'salary')">
-            <p-inputnumber [inputId]="fid('salary')" [ngModel]="model.salary" name="salary" (ngModelChange)="set('salary', $event)" mode="decimal" [minFractionDigits]="2" [min]="0" required styleClass="u-full" />
+            <p-inputnumber [locale]="'en-US'" [inputId]="fid('salary')" [ngModel]="model.salary" name="salary" (ngModelChange)="set('salary', $event)" mode="decimal" [minFractionDigits]="2" [min]="0" required styleClass="u-full" />
           </app-field>
           <app-field label="common.status" [controlId]="fid('status')" [error]="serverFieldError(error(), 'status')">
             <p-select appendTo="body" [inputId]="fid('status')" [options]="statusOptions" optionLabel="label" optionValue="value" [(ngModel)]="model.status" name="status" styleClass="u-full" [placeholder]="'common.choose' | translate" />
@@ -71,6 +73,11 @@ type EmployeeForm = Record<string, string | number | boolean | null | undefined 
   `,
 })
 export class EmployeeFormPage implements OnInit {
+  /** W6 (round 6): the form reports its unsaved input itself (`appUnsavedChanges`); a save that was answered clears it */
+  private readonly unsaved = viewChild(UnsavedChangesDirective);
+  protected readonly toIsoDate = toIsoDate;
+  protected readonly isoToDate = isoToDate;
+
   private http = inject(HttpClient);
   private router = inject(Router);
   private toast = inject(ToastService);
@@ -167,6 +174,7 @@ export class EmployeeFormPage implements OnInit {
       : this.http.post<ActionResponse>('/hr/employees', this.model);
     void firstValueFrom(request$).then((res) => {
       this.sending.set(false);
+      this.unsaved()?.markSaved();
       this.toast.success(res.message);
       void this.router.navigateByUrl('/hr/employees');
     }).catch((err: unknown) => {

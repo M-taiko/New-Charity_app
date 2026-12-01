@@ -7,7 +7,13 @@
     <meta name="viewport" content="width=device-width, initial-scale=1" />
     <meta name="theme-color" id="theme-color" content="#f4f3f1" />
     <link rel="icon" type="image/svg+xml" href="assets/brand/favicon.svg" />
-    <!-- Cairo display face (RD-1.4): preload the arabic 700 subset the first paint needs -->
+    <!-- W14 (round 6): the fonts ship as their own stylesheet (kept out of the
+         bundle so a rebuild never re-serialises them) with one @font-face per
+         file + unicode-range, so only the subset a page needs is fetched. -->
+    <link rel="stylesheet" href="assets/fonts/fonts.css" />
+    <!-- Body face: the 400 arabic subset every screen's text paints in -->
+    <link rel="preload" href="assets/fonts/ibm-plex-sans-arabic-400-arabic.woff2" as="font" type="font/woff2" crossorigin />
+    <!-- Display face (RD-1.4): the Cairo 700 arabic subset the first paint needs -->
     <link rel="preload" href="assets/fonts/cairo-700-arabic.woff2" as="font" type="font/woff2" crossorigin />
     <script>
       // Apply the saved theme before first paint (plan 13.3) — no flash.

@@ -273,12 +273,12 @@ type DonationType = 'external_donation' | 'expense_refund';
               <h3 class="form-section__title">{{ 'custody.mine.return_dialog.title' | translate }}</h3>
               <div class="form-section__grid">
                 <app-field label="custody.detail.return_amount" controlId="ret-amount" [required]="true">
-                  <p-inputnumber inputId="ret-amount" [(ngModel)]="returnAmount" name="returnAmount" mode="decimal"
-                                 [minFractionDigits]="2" [min]="0.01" [max]="parseFloat(c.remaining)" styleClass="u-full" />
+                  <p-inputnumber [locale]="'en-US'" inputId="ret-amount" [(ngModel)]="returnAmount" name="returnAmount" mode="decimal"
+                                 [minFractionDigits]="2" [min]="0.01" [max]="parseFloat(c.remaining)" styleClass="u-full" required />
                   <span class="field__hint u-bidi">{{ 'glossary.remaining' | translate }}: {{ c.remaining | money }}</span>
                 </app-field>
                 <app-field label="custody.detail.return_reason" controlId="ret-reason" [required]="true">
-                  <input pInputText id="ret-reason" [(ngModel)]="reason" name="reason" class="u-full" />
+                  <input pInputText id="ret-reason" [(ngModel)]="reason" name="reason" class="u-full" required />
                 </app-field>
               </div>
               <div class="u-flex u-justify-end">
@@ -301,8 +301,8 @@ type DonationType = 'external_donation' | 'expense_refund';
             </app-field>
           }
           <app-field label="custody.create.treasury" controlId="accept-treasury" [required]="true">
-            <p-select appendTo="body" inputId="accept-treasury" [options]="treasuryOptions()" optionLabel="name" optionValue="id"
-                      [(ngModel)]="acceptTreasuryId" name="acceptTreasuryId" styleClass="u-full">
+            <p-select [ariaLabelledBy]="'accept-treasury-label'" appendTo="body" inputId="accept-treasury" [options]="treasuryOptions()" optionLabel="name" optionValue="id"
+                      [(ngModel)]="acceptTreasuryId" name="acceptTreasuryId" styleClass="u-full" required>
               <ng-template let-option #item>
                 <div class="u-flex-between">
                   <span>{{ option.name }}</span>
@@ -358,8 +358,8 @@ type DonationType = 'external_donation' | 'expense_refund';
         <div class="u-column u-gap-3">
           @if (safeValue(); as c) {
             <app-field label="custody.detail.return_amount" controlId="rrq-amount" [required]="true">
-              <p-inputnumber inputId="rrq-amount" [(ngModel)]="reqReturnAmount" name="reqReturnAmount" mode="decimal"
-                             [minFractionDigits]="2" [min]="0.01" [max]="parseFloat(c.remaining)" styleClass="u-full" />
+              <p-inputnumber [locale]="'en-US'" inputId="rrq-amount" [(ngModel)]="reqReturnAmount" name="reqReturnAmount" mode="decimal"
+                             [minFractionDigits]="2" [min]="0.01" [max]="parseFloat(c.remaining)" styleClass="u-full" required />
               <span class="field__hint u-bidi">{{ 'glossary.remaining' | translate }}: {{ c.remaining | money }}</span>
             </app-field>
             <app-field label="common.reason" controlId="rrq-reason">
@@ -382,8 +382,8 @@ type DonationType = 'external_donation' | 'expense_refund';
             </app-field>
           }
           <app-field label="custody.create.treasury" controlId="rr-treasury" [required]="true">
-            <p-select appendTo="body" inputId="rr-treasury" [options]="treasuryOptions()" optionLabel="name" optionValue="id"
-                      [(ngModel)]="rrTreasuryId" name="rrTreasuryId" styleClass="u-full">
+            <p-select [ariaLabelledBy]="'rr-treasury-label'" appendTo="body" inputId="rr-treasury" [options]="treasuryOptions()" optionLabel="name" optionValue="id"
+                      [(ngModel)]="rrTreasuryId" name="rrTreasuryId" styleClass="u-full" required>
               <ng-template let-option #item>
                 <div class="u-flex-between">
                   <span>{{ option.name }}</span>
@@ -415,15 +415,15 @@ type DonationType = 'external_donation' | 'expense_refund';
                        (submit)="submitDonation()">
         <div class="u-column u-gap-3">
           <app-field label="custody.detail.donation_type" controlId="don-type" [required]="true">
-            <p-select appendTo="body" inputId="don-type" [options]="donationTypeOptions" optionLabel="label" optionValue="value"
-                      [(ngModel)]="donationType" name="donationType" styleClass="u-full" />
+            <p-select [ariaLabelledBy]="'don-type-label'" appendTo="body" inputId="don-type" [options]="donationTypeOptions" optionLabel="label" optionValue="value"
+                      [(ngModel)]="donationType" name="donationType" styleClass="u-full" required />
           </app-field>
           <app-field label="common.amount" controlId="don-amount" [required]="true">
-            <p-inputnumber inputId="don-amount" [(ngModel)]="donationAmount" name="donationAmount" mode="decimal"
-                           [minFractionDigits]="2" [min]="0.01" styleClass="u-full" />
+            <p-inputnumber [locale]="'en-US'" inputId="don-amount" [(ngModel)]="donationAmount" name="donationAmount" mode="decimal"
+                           [minFractionDigits]="2" [min]="0.01" styleClass="u-full" required />
           </app-field>
           <app-field label="common.description" controlId="don-desc" [required]="true">
-            <input pInputText id="don-desc" [(ngModel)]="donationDescription" name="donationDescription" class="u-full" />
+            <input pInputText id="don-desc" [(ngModel)]="donationDescription" name="donationDescription" class="u-full" required />
           </app-field>
           <p class="field__hint">{{ 'custody.detail.donation_hint' | translate }}</p>
         </div>
@@ -540,7 +540,7 @@ export class CustodyDetailPage {
       firstValueFrom(this.http.get<ItemResponse<CustodyDetail>>(`/custodies/${params.id}`)).then((r) => r.data),
   });
 
-  /** data.value() throws on an errored resource (e.g. 404) — null keeps the template alive */
+  /** (data.hasValue() ? data.value() : null) throws on an errored resource (e.g. 404) — null keeps the template alive */
   readonly safeValue = computed(() => {
     try {
       return this.data.value() ?? null;
@@ -597,7 +597,7 @@ export class CustodyDetailPage {
   }
 
   canManageTreasury(): boolean {
-    return this.auth.can('manage_treasury');
+    return this.auth.can('may_manage_treasury');
   }
 
   parseFloat(v: string): number {

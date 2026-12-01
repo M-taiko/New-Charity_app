@@ -1,5 +1,5 @@
-import { ChangeDetectionStrategy, Component, computed, input } from '@angular/core';
-import { TranslatePipe } from '@ngx-translate/core';
+import { ChangeDetectionStrategy, Component, computed, inject, input } from '@angular/core';
+import { TranslatePipe, TranslateService } from '@ngx-translate/core';
 import { MoneyPipe } from '@shared/pipes/money.pipe';
 
 export interface RingSegment {
@@ -101,7 +101,10 @@ export class BalanceRingComponent {
     return SERIES_COLORS[index % SERIES_COLORS.length];
   }
 
+  private translate = inject(TranslateService);
+
+  /** W11 (round 6): the name of the ring in words — it used to return the key itself */
   ariaLabel(): string {
-    return 'custody.detail.breakdown.title';
+    return this.translate.instant('custody.detail.breakdown.title');
   }
 }

@@ -69,26 +69,26 @@
 
 /* Semantic tones (T6-40): success green, error red, info blue-teal */
 .toast-host__item--success {
-  border-inline-start-color: var(--color-success);
+  border-inline-start-color: var(--status-active-text);
 
   .toast-host__icon {
-    color: var(--color-success);
+    color: var(--status-active-text);
   }
 }
 
 .toast-host__item--error {
-  border-inline-start-color: var(--color-danger);
+  border-inline-start-color: var(--status-danger-text);
 
   .toast-host__icon {
-    color: var(--color-danger);
+    color: var(--status-danger-text);
   }
 }
 
 .toast-host__item--info {
-  border-inline-start-color: var(--color-info);
+  border-inline-start-color: var(--status-info-text);
 
   .toast-host__icon {
-    color: var(--color-info);
+    color: var(--status-info-text);
   }
 }
 

@@ -200,7 +200,9 @@ export const brandPreset = definePreset(Aura, {
       overlay: { borderRadius: '12px' },
     },
     inputtext: { root: { borderRadius: '8px' } },
-    button: { root: { borderRadius: '8px' } },
+    // W14 (round 6): Aura asks for a 500 label weight, but the system ships
+    // 400/600 only — the browser synthesised in-between strokes. Ask for 600.
+    button: { root: { borderRadius: '8px', label: { fontWeight: '600' } } },
     datatable: {
       header: { background: 'var(--p-surface-100)', borderColor: 'var(--p-surface-200)' },
     },

@@ -11,6 +11,7 @@ import { iconSymbol } from '@shared/ui/icon/icon-symbol';
 import type { NavItem } from './nav-items';
 import { NAV_GROUPS } from './nav-items';
 import { TopbarComponent } from '../topbar/topbar.component';
+import { BottomNavComponent } from '../bottom-nav/bottom-nav.component';
 import { ToastHostComponent } from '@shared/ui/toast-host/toast-host.component';
 import type { ItemResponse } from '@shared/models/api.models';
 
@@ -30,7 +31,7 @@ interface AttentionCounts {
 @Component({
   selector: 'app-shell',
   standalone: true,
-  imports: [RouterOutlet, RouterLink, TranslatePipe, TopbarComponent, ToastHostComponent],
+  imports: [RouterOutlet, RouterLink, TranslatePipe, TopbarComponent, ToastHostComponent, BottomNavComponent],
   template: `
     <div class="app-shell">
       <a class="skip-link" href="#main-content">{{ 'a11y.skip_to_content' | translate }}</a>
@@ -38,7 +39,9 @@ interface AttentionCounts {
         <div class="sidebar__brand">
           <span class="sidebar__brand-mark" aria-hidden="true">NS</span>
           <div class="sidebar__brand-text">
-            <span class="sidebar__brand-name">{{ orgName() }}</span>
+            <!-- W17 (round 6, F-142): the name is clamped in the sidebar —
+                 the full text rides along for the pointer and the tooltip -->
+            <span class="sidebar__brand-name" [attr.title]="orgName()">{{ orgName() }}</span>
             <span class="sidebar__brand-subtitle">{{ 'nav.brand_tagline' | translate }}</span>
           </div>
         </div>
@@ -65,7 +68,17 @@ interface AttentionCounts {
                         <span class="sidebar__link-label">{{ item.label | translate }}</span>
                       </a>
                     } @else {
-                      <button type="button" class="sidebar__link" (click)="toggleOpen(item)">
+                      <!-- W19 (round 6, F-132): collapsed groups carry their name and state —
+                           the label element is display:none when collapsed, so the name rides
+                           in the attributes a screen reader or a pointer can still reach -->
+                      <button
+                        type="button"
+                        class="sidebar__link"
+                        (click)="toggleOpen(item)"
+                        [attr.aria-expanded]="isOpen(item)"
+                        [attr.title]="collapsed() ? (item.label | translate) : null"
+                        [attr.aria-label]="collapsed() ? (item.label | translate) : null"
+                      >
                         <span class="sidebar__link-tile">
                           <svg class="sidebar__link-icon" aria-hidden="true">
                             <use [attr.href]="iconHref(item.icon)" />
@@ -172,6 +185,10 @@ interface AttentionCounts {
             <span class="agent-fab__label">{{ 'dashboard.agent.quick_expense' | translate }}</span>
           </a>
         }
+
+        <!-- OWNER-1 (round 6, F-131): the bottom navigation renders on phones —
+             the five role-most-used items, mobilePriority order -->
+        <app-bottom-nav [items]="bottomNavItems()" />
       </div>
     </div>
 
@@ -191,7 +208,7 @@ export class ShellComponent {
   readonly menuOpen = signal(false);
 
   /** X-06: the quick-expense FAB shows for spenders (agents) on phones */
-  readonly canQuickExpense = computed(() => this.auth.can('spend_money'));
+  readonly canQuickExpense = computed(() => this.auth.can('may_spend'));
 
   readonly collapsed = signal(this.storage.get('sidebar.collapsed', false));
   readonly me = this.auth.me;
@@ -209,6 +226,14 @@ export class ShellComponent {
     this.visibleGroups().flatMap((group) =>
       group.items.flatMap((item) => [item, ...(item.children ?? [])]),
     ),
+  );
+
+  /** OWNER-1 (round 6, F-131): the five role-most-used items for the phone bottom bar */
+  readonly bottomNavItems = computed<NavItem[]>(() =>
+    this.visibleItemsFlat()
+      .filter((item) => item.mobilePriority !== undefined && item.route !== undefined)
+      .sort((a, b) => (a.mobilePriority ?? 99) - (b.mobilePriority ?? 99))
+      .slice(0, 5),
   );
 
   readonly visibleGroups = computed(() => {

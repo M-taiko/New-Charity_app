@@ -90,7 +90,7 @@ interface QuickDetail {
     <!-- N-08: "no data at all" is this page's empty slot; "no results for this
          filter or search" keeps the table, with its way back -->
     <app-async-page [resource]="pageResource" variant="list" [empty]="isFirstRun">
-      @if (data.value(); as page) {
+      @if ((data.hasValue() ? data.value() : null); as page) {
         <div class="kpi-grid">
           <app-stat-tile [label]="'case.list.total'" [value]="summaryValue('total')" accent="cases" iconName="heart-handshake" />
           <app-stat-tile [label]="'case.list.pending'" [value]="summaryValue('pending')" iconName="pending" accent="cases" />
@@ -109,7 +109,6 @@ interface QuickDetail {
           [filters]="metaFilters()"
           (queryChange)="onQuery($event)"
 
-          (pageChange)="onPage($event)"
         >
           <div toolbar class="u-flex u-gap-2 u-flex-wrap"></div>
           <ng-template appCell="name" let-row><a [routerLink]="['/social-cases', row.id]">{{ row.name ?? '—' }}</a></ng-template>
@@ -209,7 +208,7 @@ export class MyCasesPage {
       ...p,
       page: query.page,
       per_page: query.perPage,
-      sort: query.sort !== '' ? query.sort : p.sort,
+      sort: query.sort,
       q: query.q,
     }));
     reloadList(this.data);
@@ -297,14 +296,6 @@ export class MyCasesPage {
     return typeof value === 'number' || typeof value === 'string' ? String(value) : '0';
   }
 
-  onPage(event: { page: number; per_page: number; sort?: string }): void {
-    const current = this.params();
-    if (current.page === event.page && current.per_page === event.per_page && (current as { sort?: string }).sort === (event.sort ?? '')) {
-      return;
-    }
-    this.params.update((p) => ({ ...p, page: event.page, per_page: event.per_page, sort: event.sort ?? '' }));
-    reloadList(this.data);
-  }
 
   /** localized enum label with the raw-code fallback (never blank) */
   label(key: string): string {

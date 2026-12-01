@@ -16,11 +16,14 @@ import { AuthService } from '@core/auth/auth.service';
 import { PageHeaderComponent } from '@shared/ui/page-header/page-header.component';
 import { FieldComponent } from '@shared/ui/field/field.component';
 import { serverFieldError } from '@shared/lib/server-field-errors';
+import { isoToDate, toIsoDate } from '@shared/lib/date';
 import { FormSectionComponent } from '@shared/ui/form-section/form-section.component';
 import { MoneyPipe } from '@shared/pipes/money.pipe';
 import { ActionButtonComponent } from '@shared/ui/actions/action-button.component';
 import type { ActionResponse, ItemResponse, Lookups } from '@shared/models/api.models';
 import { ValidSubmitDirective } from '@shared/ui/form/valid-submit.directive';
+import { CanDirective } from '@core/permissions/permissions';
+import { UnsavedChangesDirective } from '@shared/ui/form/unsaved-changes.directive';
 
 type Variant = 'agent' | 'for-agent' | 'personal';
 
@@ -34,7 +37,7 @@ type Variant = 'agent' | 'for-agent' | 'personal';
 @Component({
   selector: 'app-custody-form',
   standalone: true,
-  imports: [ValidSubmitDirective, TranslatePipe, RouterLink, FormsModule, ButtonModule, InputNumberModule, TextareaModule, SelectModule, DatePickerModule, PageHeaderComponent, FieldComponent, FormSectionComponent, MoneyPipe, ActionButtonComponent],
+  imports: [UnsavedChangesDirective, ValidSubmitDirective, CanDirective, TranslatePipe, RouterLink, FormsModule, ButtonModule, InputNumberModule, TextareaModule, SelectModule, DatePickerModule, PageHeaderComponent, FieldComponent, FormSectionComponent, MoneyPipe, ActionButtonComponent],
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
     <app-page-header [title]="title() | translate" [subtitle]="subtitle() | translate" accent="custodies" iconName="wallet">
@@ -44,15 +47,15 @@ type Variant = 'agent' | 'for-agent' | 'personal';
     </app-page-header>
 
     <div class="detail-grid">
-      <form (ngSubmit)="vs.validate() && submit()" #f="ngForm" appValidSubmit #vs="appValidSubmit">
+      <form (ngSubmit)="vs.validate() && submit()" #f="ngForm" appValidSubmit appUnsavedChanges #vs="appValidSubmit">
         <app-form-section>
           @if (variant() === 'for-agent') {
             <app-field label="custody.create.agent" controlId="agent" [required]="true" [error]="serverFieldError(error(), 'agent_id')">
-              <p-select appendTo="body" inputId="agent" [options]="users()" optionLabel="name" optionValue="id"
+              <p-select [ariaLabelledBy]="'agent-label'" appendTo="body" inputId="agent" [options]="users()" optionLabel="name" optionValue="id"
                 [filter]="true" [(ngModel)]="agentId" name="agent" required styleClass="u-full" [autofocus]="false" />
             </app-field>
             <app-field label="custody.create.treasury" controlId="treasury" [required]="true" hint="common.hint_treasury_balance" [error]="serverFieldError(error(), 'treasury_id')">
-              <p-select appendTo="body" inputId="treasury" [options]="treasuries()" optionLabel="name" optionValue="id"
+              <p-select [ariaLabelledBy]="'treasury-label'" appendTo="body" inputId="treasury" [options]="treasuries()" optionLabel="name" optionValue="id"
                 [(ngModel)]="treasuryId" name="treasury" required (ngModelChange)="onTreasury()" styleClass="u-full" [autofocus]="false" >
               <!-- T7-11: the available balance rides every option's text -->
               <ng-template let-option #item>
@@ -63,25 +66,25 @@ type Variant = 'agent' | 'for-agent' | 'personal';
               </ng-template>
             </p-select>
               @if (selectedTreasury(); as t) {
-                <span class="field__hint u-bidi">
-                  {{ 'custody.create.treasury_balance' | translate }}: {{ t.balance | money }} —
-                  {{ 'custody.create.balance_after' | translate }}: {{ balanceAfter() | money }}
+                <span class="field__hint">
+                  {{ 'custody.create.treasury_balance' | translate }}: <span class="u-bidi">{{ t.balance | money }}</span> —
+                  {{ 'custody.create.balance_after' | translate }}: <span class="u-bidi">{{ balanceAfter() | money }}</span>
                 </span>
               }
             </app-field>
           }
           <app-field label="custody.create.amount" controlId="amount" [required]="true" hint="common.hint_max_amount" [error]="serverFieldError(error(), 'amount')">
-            <p-inputnumber inputId="amount" name="amount" [(ngModel)]="amount" mode="decimal" [minFractionDigits]="2"
+            <p-inputnumber [locale]="'en-US'" inputId="amount" name="amount" [(ngModel)]="amount" mode="decimal" [minFractionDigits]="2"
               [min]="0.01" [max]="maxAmount()" required styleClass="u-full" />
             @if (maxAmount() !== null) {
-              <span class="field__hint u-bidi">{{ 'custody.create.max_amount' | translate }}: {{ maxAmount() | money }}</span>
+              <span class="field__hint">{{ 'custody.create.max_amount' | translate }}: <span class="u-bidi">{{ maxAmount() | money }}</span></span>
             }
           </app-field>
           <app-field [label]="dateLabel()" controlId="issued" [required]="true" [error]="serverFieldError(error(), 'issued_date')">
             <p-datepicker appendTo="body" inputId="issued" name="issued" [(ngModel)]="issuedDate" dateFormat="yy-mm-dd"
               [showIcon]="true" required styleClass="u-full" />
             @if (variant() === 'agent') {
-              <span class="field__hint u-bidi">{{ 'custody.create.request_date' | translate }}: {{ today }}</span>
+              <span class="field__hint">{{ 'custody.create.request_date' | translate }}: <span class="u-bidi">{{ today }}</span></span>
             }
           </app-field>
           <app-field label="common.notes" controlId="notes" [error]="serverFieldError(error(), 'notes')">
@@ -91,7 +94,7 @@ type Variant = 'agent' | 'for-agent' | 'personal';
         @if (alert(); as msg) { <div class="dialog__alert" role="alert">{{ msg }}</div> }
         <div class="sticky-actions">
           <app-action-button kind="back" label="common.back" [route]="['/custodies']" />
-          <p-button type="submit" [label]="submitLabel() | translate" [loading]="sending()" [disabled]="sending() || overBalance()" />
+          <p-button type="submit" [appCan]="['may_create_custody', 'is_agent']" [label]="submitLabel() | translate" [loading]="sending()" [disabled]="sending() || overBalance()" />
         </div>
       </form>
 
@@ -114,17 +117,16 @@ type Variant = 'agent' | 'for-agent' | 'personal';
   `,
 })
 export class CustodyFormPage implements OnInit {
+  protected readonly toIsoDate = toIsoDate;
+  protected readonly isoToDate = isoToDate;
+
   private http = inject(HttpClient);
   private router = inject(Router);
   private toast = inject(ToastService);
   private auth = inject(AuthService);
 
-  /** UX-6.4: dirty template form → the unsaved-changes guard warns on leave */
-  private formRef = viewChild<NgForm>('f');
-  hasUnsavedChanges(): boolean {
-    const form = this.formRef();
-    return form?.dirty === true && !this.sending?.();
-  }
+  /** W6 (round 6): the form reports its unsaved input itself (`appUnsavedChanges`); a save that was answered clears it */
+  private readonly unsaved = viewChild(UnsavedChangesDirective);
 
 
   variant = signal<Variant>('personal');
@@ -316,6 +318,7 @@ export class CustodyFormPage implements OnInit {
     void firstValueFrom(this.http.post<ActionResponse>('/custodies', body))
       .then((res) => {
         this.sending.set(false);
+        this.unsaved()?.markSaved();
         this.toast.success(res.message);
         void this.router.navigateByUrl(this.variant() === 'agent' ? '/custodies/mine/movements' : '/custodies');
       })

@@ -18,9 +18,9 @@ class SocialCaseController extends Controller
     /**
      * T34: قاعدة المحافظة — قيمة من القائمة أو القيمة المخزنة نفسها (حتى لا تمسح عند التعديل)
      */
-    private function cityRules(?SocialCase $socialCase): array
+    private function cityRules(?SocialCase $socialCase, bool $required = false): array
     {
-        return ['nullable', 'string', 'max:100', function ($attribute, $value, $fail) use ($socialCase) {
+        return [$required ? 'required' : 'nullable', 'string', 'max:100', function ($attribute, $value, $fail) use ($socialCase) {
             if ($value === null || $value === '') {
                 return;
             }
@@ -45,16 +45,25 @@ class SocialCaseController extends Controller
 
     public function store(Request $request)
     {
-        // Full data entry - accept all fields
+        // OWNER-3 (round 6): one required set, agreed with the owner — the client and the
+        // imports used to disagree (client ~16, server 3). nationality/national_id stay
+        // conditional (Egyptians carry a 14-digit ID); affiliated_to, requested_amount and
+        // the health/disability text stay optional — they arrive at review time.
         $request->validate([
             'name' => 'required|string|max:200',
-            'phone' => 'nullable|string|max:20',
-            'national_id' => 'nullable|string|max:20',
+            'phone' => 'required|string|max:20',
+            'national_id' => 'required_if:nationality,egyptian|string|max:20',
+            'nationality' => 'required|in:egyptian,other',
+            'case_intake_status' => 'required|in:searched_by_phone,completed_externally,needs_research',
+            'house_type' => 'required|in:owned,rented,borrowed,shelter',
+            'house_condition' => 'required|in:excellent,good,fair,poor',
+            'address' => 'required|string|max:500',
+            'monthly_income' => 'required|numeric|min:0',
             'assistance_type' => 'required|string|max:100',
             'researcher_id' => 'required|exists:users,id',
             'description' => 'nullable|string|max:1000',
-            'city' => $this->cityRules(null),
-            'family_members_count' => 'nullable|integer|min:0|max:20',
+            'city' => $this->cityRules(null, true),
+            'family_members_count' => 'required|integer|min:0|max:20',
             'family_members' => 'nullable|array',
             'family_members.*.name' => 'required_with:family_members|string|max:100',
             'family_members.*.relationship' => 'required_with:family_members|string|max:50',
@@ -64,10 +73,8 @@ class SocialCaseController extends Controller
         ]);
 
         DB::transaction(function() use ($request) {
-            // Determine phase based on whether all fields are filled
-            $allFieldsFilled = $request->filled('nationality') && $request->filled('address') &&
-                             $request->filled('monthly_income') && $request->filled('assistance_type');
-            $phase = $allFieldsFilled ? 2 : 1;
+            // with the OWNER-3 required set every stored case is complete — phase 2
+            $phase = 2;
 
             $case = SocialCase::create(array_merge(
                 [

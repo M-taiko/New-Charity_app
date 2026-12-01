@@ -75,7 +75,7 @@ interface DrillExpense {
       </app-page-header>
 
       <app-async-page [resource]="data" variant="report" [empty]="isEmpty" [backLink]="['/reports']">
-        @if (data.value(); as d) {
+        @if ((data.hasValue() ? data.value() : null); as d) {
           <div class="filter-bar">
             <div class="filter-bar__row">
               <app-field label="report.filters.range" controlId="directions-filter-date">
@@ -135,7 +135,7 @@ interface DrillExpense {
     </app-print-sheet>
 
     <!-- Drill-down: the row's expenses (GET /category-item-expenses) -->
-    @if (data.value()) {
+    @if ((data.hasValue() ? data.value() : null)) {
       <app-content-dialog [visible]="drillVisible()" (visibleChange)="drillVisible.set($event)"
         [header]="'report.directions.expenses_dialog'"
         [width]="'min(720px, 94vw)'">

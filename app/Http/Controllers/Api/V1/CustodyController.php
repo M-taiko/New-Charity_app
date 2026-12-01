@@ -10,7 +10,6 @@ use App\Models\CustodyReturnRequest;
 use App\Models\TreasuryTransaction;
 use App\Models\User;
 use App\Services\TreasuryService;
-use App\Services\ExportService;
 use App\Support\Api\ApiList;
 use App\Support\Api\ListExport;
 use Illuminate\Http\JsonResponse;
@@ -19,7 +18,52 @@ use Illuminate\Http\Request;
 
 final class CustodyController extends Controller
 {
-    public function __construct(private TreasuryService $service, private readonly ExportService $exports) {}
+    public function __construct(private TreasuryService $service) {}
+
+    /**
+     * T6-30 / W3 (round 6): what the list accepts — declared ONCE, the export replays exactly this.
+     * Before, the export read the flat `status=` / `agent_id=` keys while the SPA sends `filter[…]`,
+     * so a filtered list and its file could differ.
+     *
+     * @return array<string, array{type: string, column?: string, options?: callable, apply?: callable}>
+     */
+    private function listFilters(): array
+    {
+        return [
+            'status' => [
+                'type' => 'select', 'column' => 'status', 'options' => fn () => [
+                    ['value' => 'pending', 'label' => 'معلقة'],
+                    ['value' => 'accepted', 'label' => 'مقبولة'],
+                    ['value' => 'active', 'label' => 'نشطة'],
+                    ['value' => 'partially_returned', 'label' => 'مرتجع جزئياً'],
+                    ['value' => 'closed', 'label' => 'مغلقة'],
+                    ['value' => 'cancelled', 'label' => 'ملغاة'],
+                    ['value' => 'rejected', 'label' => 'مرفوضة'],
+                    ['value' => 'closed,cancelled', 'label' => 'مغلقة / ملغاة'],
+                ],
+                // a chip can stand for two statuses (the SPA's «المغلقة / الملغاة» counts both, and its
+                // "accepted" count is accepted + active): a comma list brings every status it names
+                'apply' => fn ($q, $v) => $q->whereIn('status', array_values(array_filter(
+                    array_map('trim', explode(',', (string) $v)),
+                    static fn (string $status): bool => $status !== '',
+                ))),
+            ],
+            'agent_id' => ['type' => 'lookup', 'column' => 'agent_id'],
+        ];
+    }
+
+    /** @return array<string, string> */
+    private function listSortable(): array
+    {
+        return ['amount' => 'amount', 'created_at' => 'created_at', 'date' => 'created_at', 'agent' => 'agent_id', 'transferred_in' => 'transferred_in', 'spent' => 'spent', 'status' => 'status', 'remaining' => 'raw:(amount + transferred_in - spent - returned - pending_return)', 'spent_percent' => 'raw:ROUND(((spent + returned) / NULLIF(amount + transferred_in, 0)) * 100, 1)'];
+    }
+
+    /** the search of the list and of its export: the agent's name or the notes */
+    private function listSearch(): callable
+    {
+        return fn ($q, string $term) => $q->whereHas('agent', fn ($a) => $a->where('name', 'like', "%{$term}%"))
+            ->orWhere('notes', 'like', "%{$term}%");
+    }
 
     /** GET /api/v1/custodies — management list (T9 cards add up to the total) */
     public function index(Request $request): JsonResponse
@@ -29,22 +73,10 @@ final class CustodyController extends Controller
         $paginator = ApiList::paginate(
             Custody::with(['agent', 'accountant', 'treasury']),
             $request,
-            sortable: ['amount' => 'amount', 'created_at' => 'created_at', 'date' => 'created_at', 'agent' => 'agent_id', 'transferred_in' => 'transferred_in', 'spent' => 'spent', 'status' => 'status', 'remaining' => 'raw:(amount + transferred_in - spent - returned - pending_return)', 'spent_percent' => 'raw:ROUND(((spent + returned) / NULLIF(amount + transferred_in, 0)) * 100, 1)'],
-            search: fn ($q, $term) => $q->whereHas('agent', fn ($a) => $a->where('name', 'like', "%{$term}%"))
-                ->orWhere('notes', 'like', "%{$term}%"),
-            filterable: [
-                // T6-30: the declared allowlist — meta.filters drives the table UI
-                'status' => ['type' => 'select', 'column' => 'status', 'options' => fn () => [
-                    ['value' => 'pending', 'label' => 'معلقة'],
-                    ['value' => 'accepted', 'label' => 'مقبولة'],
-                    ['value' => 'active', 'label' => 'نشطة'],
-                    ['value' => 'partially_returned', 'label' => 'مرتجع جزئياً'],
-                    ['value' => 'closed', 'label' => 'مغلقة'],
-                    ['value' => 'cancelled', 'label' => 'ملغاة'],
-                    ['value' => 'rejected', 'label' => 'مرفوضة'],
-                ]],
-                'agent_id' => ['type' => 'lookup', 'column' => 'agent_id'],
-            ],
+            sortable: $this->listSortable(),
+            search: $this->listSearch(),
+            // T6-30: the declared allowlist — meta.filters drives the table UI
+            filterable: $this->listFilters(),
         );
 
         // list contract: agent/accountant/treasury are NAME strings, not the
@@ -150,21 +182,15 @@ final class CustodyController extends Controller
         // name, never a Laravel permission, so this always answered 403
         $this->authorize('manage_treasury');
 
-        $query = Custody::with(['agent', 'treasury'])->orderBy('created_at', 'desc');
-        if ($request->filled('status') && $request->status !== 'all') {
-            $query->where('status', $request->status);
-        }
-        if ($request->filled('agent_id')) {
-            $query->where('agent_id', (int) $request->agent_id);
-        }
-        if ($request->filled('q')) {
-            $term = (string) $request->q;
-            $query->whereHas('agent', fn ($a) => $a->where('name', 'like', "%{$term}%"))
-                ->orWhere('notes', 'like', "%{$term}%");
-        }
-
-        $rows = $query->limit(ExportService::MAX_ROWS + 1)->get()
-            ->map(fn (Custody $c) => [
+        // W3 (round 6): the list's own query — filter[…] allowlist, search and sort — so the file is the table
+        $rows = ListExport::rows(
+            $request,
+            Custody::with(['agent', 'treasury']),
+            $this->listSortable(),
+            $this->listFilters(),
+            [],
+            $this->listSearch(),
+            fn (Custody $c) => [
                 'id' => $c->id,
                 'agent' => $c->agent?->name,
                 'treasury' => $c->treasury?->name,
@@ -174,9 +200,10 @@ final class CustodyController extends Controller
                 'remaining' => (float) $c->getRemainingBalance(),
                 'status' => $c->status,
                 'created_at' => optional($c->created_at)->format('Y-m-d'),
-            ]);
+            ],
+        );
 
-        return $this->exports->export($request, $rows, [
+        return ListExport::stream($request, $rows, [
             ['key' => 'id', 'label' => '#'],
             ['key' => 'agent', 'label' => 'المندوب'],
             ['key' => 'treasury', 'label' => 'الخزينة'],

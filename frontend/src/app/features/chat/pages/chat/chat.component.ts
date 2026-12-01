@@ -2,6 +2,7 @@
 // from inline styles into colocated component styles; T4-23: app-field for
 // the poll dialog's question.
 import { ChangeDetectionStrategy, Component, computed, inject, signal } from '@angular/core';
+import { CanDirective } from '@core/permissions/permissions';
 import { viewChild } from '@angular/core';
 import type { OnDestroy } from '@angular/core';
 import { FormsModule } from '@angular/forms';
@@ -101,7 +102,7 @@ interface PollFeedMsg {
 @Component({
   selector: 'app-chat-page',
   standalone: true,
-  imports: [
+  imports: [CanDirective, 
     TranslatePipe, FormsModule, ButtonModule, InputTextModule, TextareaModule,
     PageHeaderComponent, IconComponent, ConfirmDeleteComponent, FormDialogComponent, DatetimePipe,
     FieldComponent, RowActionsComponent, ActionButtonComponent,
@@ -124,7 +125,7 @@ interface PollFeedMsg {
   template: `
     <app-page-header [title]="'chat.title' | translate">
       <div actions>
-        <p-button [label]="'chat.poll.create' | translate" size="small" [text]="true" (onClick)="openPollDialog()">
+        <p-button [appCan]="'may_broadcast'" [label]="'chat.poll.create' | translate" size="small" [text]="true" (onClick)="openPollDialog()">
           <ng-template pTemplate="icon"><app-icon name="list-check" [size]="16" /></ng-template>
         </p-button>
       </div>
@@ -188,11 +189,14 @@ interface PollFeedMsg {
             class="chat-composer-input"
             [(ngModel)]="draft"
             name="draft"
+            [attr.aria-label]="'chat.placeholder' | translate"
             [placeholder]="'chat.placeholder' | translate"
             (keydown.enter)="$event.preventDefault(); send()"
           ></textarea>
         </app-field>
-        <p-button (onClick)="send()" [loading]="sendingMsg()" [ariaLabel]="'chat.send' | translate">
+        <!-- W22 (round 6, F-171): nothing to send — the button stays disabled until
+             the draft has text (the send() guard already refused it) -->
+        <p-button (onClick)="send()" [disabled]="!draft().trim() || sendingMsg()" [loading]="sendingMsg()" [ariaLabel]="'chat.send' | translate">
           <ng-template pTemplate="icon"><app-icon name="send" [size]="16" /></ng-template>
         </p-button>
       </div>
@@ -217,7 +221,7 @@ interface PollFeedMsg {
             class="u-full"
             [(ngModel)]="pollQuestion"
             name="question"
-          ></textarea>
+           required></textarea>
         </app-field>
         <div class="u-column u-gap-2">
           @for (opt of pollOptions(); track $index) {

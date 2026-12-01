@@ -38,7 +38,7 @@ interface Row {
     <app-page-header [title]="'expense.edit_requests.title' | translate" accent="expenses" iconName="receipt-2" />
 
     <app-async-page [resource]="data" variant="list" [empty]="isEmpty">
-      @if (data.value(); as page) {
+      @if ((data.hasValue() ? data.value() : null); as page) {
         <div class="kpi-grid">
         <app-stat-tile [label]="'expense.edit_requests.pending'" [value]="summaryValue('pending')" accent="expenses" iconName="receipt-2" />
         <app-stat-tile [label]="'expense.edit_requests.approved'" [value]="summaryValue('approved')" iconName="approved" accent="expenses" />
@@ -57,7 +57,6 @@ interface Row {
         [filters]="metaFilters()"
         (queryChange)="onQuery($event)"
 
-        (pageChange)="onPage($event)"
       >
         <div toolbar class="u-flex u-gap-2 u-flex-wrap"></div>
         <ng-template appCell="expense_id" let-row>{{ row.expense_id ?? '—' }}</ng-template>
@@ -113,7 +112,7 @@ export class EditRequestsPage {
       ...p,
       page: query.page,
       per_page: query.perPage,
-      sort: query.sort !== '' ? query.sort : p.sort,
+      sort: query.sort,
       q: query.q,
     }));
     this.data.reload();
@@ -145,14 +144,6 @@ export class EditRequestsPage {
 
   onSearch(term: string): void { this.setParam('q', term); }
 
-  onPage(event: { page: number; per_page: number; sort?: string }): void {
-    const current = this.params();
-    if (current.page === event.page && current.per_page === event.per_page && (current as { sort?: string }).sort === (event.sort ?? '')) {
-      return;
-    }
-    this.params.update((p) => ({ ...p, page: event.page, per_page: event.per_page , sort: event.sort ?? ''}));
-    this.data.reload();
-  }
 }
 
 function cleanParams(params: Record<string, unknown>): Record<string, string> {

@@ -308,7 +308,9 @@
   display: grid;
   grid-template-columns: minmax(0, 2fr) minmax(0, 1fr);
   gap: var(--space-4);
-  align-items: start;
+  /* W17 (round 6, F-084): both cards fill the row — `start` left the shorter
+     one visually detached from its twin */
+  align-items: stretch;
 }
 
 /* ── The primary-band facts card (RD-4.10, the "بيانات العهدة" pattern):
@@ -375,7 +377,9 @@
 
 @media (max-width: 900px) {
   .detail-grid {
-    grid-template-columns: 1fr;
+    /* W15 (round 6, known item 1): a plain 1fr track still lets a wide child
+       blow the grid out sideways — minmax(0, 1fr) can shrink below content */
+    grid-template-columns: minmax(0, 1fr);
   }
 }
 
@@ -417,7 +421,8 @@
   appearance: none;
   background: none;
   border: 0;
-  padding: var(--space-1) 0 0;
+  /* W11 (round 6, F-020): a clear 12px step above — it sat tight under the list */
+  padding: var(--space-3) 0 0;
   font: inherit;
   font-size: var(--text-2xs);
   color: var(--color-text-muted);

@@ -3,7 +3,9 @@
    genuinely needs it. */
 .key-value-list {
   display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(300px, 1fr));
+  /* W17 (round 6, F-083): a 300px minimum track overflowed sideways at 1024 —
+     the track may collapse to the container when there is no room for 300 */
+  grid-template-columns: repeat(auto-fit, minmax(min(300px, 100%), 1fr));
   gap: var(--space-2) var(--space-6);
 }
 

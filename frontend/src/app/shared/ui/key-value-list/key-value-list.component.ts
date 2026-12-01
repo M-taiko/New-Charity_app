@@ -5,6 +5,8 @@ import { TranslatePipe } from '@ngx-translate/core';
 export interface KeyValueItem {
   readonly label: string;
   readonly value: string;
+  /** W11 (round 6): true for a date, a money amount or an id — it reads left-to-right inside the Arabic sentence */
+  readonly ltr?: boolean;
 }
 
 /** Label/value pairs for detail pages (plan 16.2). */
@@ -17,7 +19,7 @@ export interface KeyValueItem {
       @for (item of items(); track $index) {
         <div class="key-value-list__item">
           <dt class="key-value-list__key">{{ item.label | translate }}</dt>
-          <dd class="key-value-list__value">{{ item.value }}</dd>
+          <dd class="key-value-list__value">{{ item.ltr === true ? '' : item.value }}@if (item.ltr === true) {<span class="u-bidi">{{ item.value }}</span>}</dd>
         </div>
       }
     </dl>

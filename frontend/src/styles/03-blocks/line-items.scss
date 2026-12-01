@@ -35,10 +35,16 @@
   border: 1.5px dashed var(--color-control-border);
   border-radius: var(--radius-m);
   padding: var(--space-2);
-  margin-block-start: var(--space-2);
+  /* W22 (round 6, F-179): the column gap carries the spacing */
   display: flex;
   gap: var(--space-1);
   align-items: center;
+}
+
+/* W15 (round 6, F-180): the warning's svg is a flex item in a narrow row —
+   it measured 12.16×14, squeezed out of square */
+.line-items__warning svg {
+  flex-shrink: 0;
 }
 
 @media (max-width: 576px) {
@@ -46,7 +52,16 @@
     grid-template-columns: 1fr 80px 40px;
   }
 
+  /* W17 (round 6, F-162/F-163): four cells into three tracks left the remove
+     button auto-placed on a row of its own — it takes the third track of the
+     first row, the price cell the full second row */
+  .line-items__row > p-button {
+    grid-column: 3;
+    grid-row: 1;
+  }
+
   .line-items__cell-price {
     grid-column: 1 / -1;
+    grid-row: 2;
   }
 }

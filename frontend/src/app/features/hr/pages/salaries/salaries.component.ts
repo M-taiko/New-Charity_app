@@ -58,7 +58,7 @@ interface Row {
     <app-section-nav module="hr" />
 
     <app-async-page [resource]="data" variant="list">
-      @if (data.value(); as page) {
+      @if ((data.hasValue() ? data.value() : null); as page) {
         <div class="kpi-grid">
           <app-stat-tile [label]="'hr.salaries.detail.title'" [value]="summaryValue('total_final')" [money]="true" accent="hr" iconName="briefcase" />
         </div>
@@ -75,10 +75,10 @@ interface Row {
         >
           <div toolbar class="u-flex u-gap-2 u-flex-wrap">
             <app-field label="hr.salaries.month" controlId="sal-filter-month" class="u-m-0">
-              <p-select inputId="sal-filter-month" appendTo="body" [options]="monthOptions" optionLabel="label" optionValue="value" [ngModel]="params().month" name="month" (ngModelChange)="setParam('month', $event)" styleClass="u-full" />
+              <p-select [ariaLabelledBy]="'sal-filter-month-label'" inputId="sal-filter-month" appendTo="body" [options]="monthOptions" optionLabel="label" optionValue="value" [ngModel]="params().month" name="month" (ngModelChange)="setParam('month', $event)" styleClass="u-full" />
             </app-field>
             <app-field label="hr.salaries.year" controlId="sal-filter-year" class="u-m-0">
-              <p-select inputId="sal-filter-year" appendTo="body" [options]="yearOptions" optionLabel="label" optionValue="value" [ngModel]="params().year" name="year" (ngModelChange)="setParam('year', $event)" styleClass="u-full" />
+              <p-select [ariaLabelledBy]="'sal-filter-year-label'" inputId="sal-filter-year" appendTo="body" [options]="yearOptions" optionLabel="label" optionValue="value" [ngModel]="params().year" name="year" (ngModelChange)="setParam('year', $event)" styleClass="u-full" />
             </app-field>
           </div>
           <ng-template appCell="employee" let-row>{{ row.employee ?? '—' }}</ng-template>
@@ -97,13 +97,13 @@ interface Row {
     <app-form-dialog [header]="'hr.salaries.calculate' | translate" [submitLabel]="'hr.salaries.calculate' | translate" [(visible)]="dialogOpen" [sending]="sending()" (submit)="submit()">
       <div class="u-column u-gap-3">
         <app-field label="hr.salaries.year" controlId="sal-year" [required]="true">
-          <p-inputnumber inputId="sal-year" [(ngModel)]="form.year" name="year" [useGrouping]="false" styleClass="u-full" />
+          <p-inputnumber [locale]="'en-US'" inputId="sal-year" [(ngModel)]="form.year" name="year" [useGrouping]="false" styleClass="u-full" required />
         </app-field>
         <app-field label="hr.salaries.month" controlId="sal-month" [required]="true">
-          <p-inputnumber inputId="sal-month" [(ngModel)]="form.month" name="month" [min]="1" [max]="12" [useGrouping]="false" styleClass="u-full" />
+          <p-inputnumber [locale]="'en-US'" inputId="sal-month" [(ngModel)]="form.month" name="month" [min]="1" [max]="12" [useGrouping]="false" styleClass="u-full" required />
         </app-field>
         <app-field label="hr.salaries.method" controlId="sal-method" [required]="true">
-          <p-select appendTo="body" inputId="sal-method" [options]="methodOptions" optionLabel="label" optionValue="value" [(ngModel)]="form.calculation_method" name="calculation_method" styleClass="u-full" />
+          <p-select [ariaLabelledBy]="'sal-method-label'" appendTo="body" inputId="sal-method" [options]="methodOptions" optionLabel="label" optionValue="value" [(ngModel)]="form.calculation_method" name="calculation_method" styleClass="u-full" required />
         </app-field>
       </div>
     </app-form-dialog>

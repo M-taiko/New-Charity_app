@@ -51,7 +51,10 @@
    card may embed a row: treasury detail nests its three tiles in a 278px
    side card, which must measure the CARD (→ one column), not the page. */
 main app-async-page,
-.chart-card {
+.chart-card,
+/* W17 (round 6, F-160): a dialog sits outside <main>, so its .kpi-grid found
+   no size container and kept the desktop column count in a narrow dialog */
+.p-dialog-content {
   container-type: inline-size;
 }
 

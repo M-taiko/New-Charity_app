@@ -13,6 +13,14 @@ import { actionStyle } from './action-kind';
   template: `<svg width="16" height="16" aria-hidden="true" focusable="false">
     <use [attr.href]="iconHref(name())" />
   </svg>`,
+  styles: `
+    /* W15 (round 6, F-167/F-180): a raw <svg> that is a flex item can shrink
+       below its box (12.16×14, 12.14×16 measured) — hold the square */
+    :host {
+      display: inline-flex;
+      flex-shrink: 0;
+    }
+  `,
   changeDetection: ChangeDetectionStrategy.OnPush,
 })
 export class ActionIconComponent {

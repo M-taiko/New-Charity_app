@@ -27,6 +27,8 @@ import type { RowActionItem } from '@shared/ui/row-actions/row-actions.component
 import type { ActionResponse, ItemResponse, Lookups } from '@shared/models/api.models';
 import { ActionButtonComponent } from '@shared/ui/actions/action-button.component';
 import { ValidSubmitDirective } from '@shared/ui/form/valid-submit.directive';
+import { CanDirective } from '@core/permissions/permissions';
+import { UnsavedChangesDirective } from '@shared/ui/form/unsaved-changes.directive';
 
 /** One family-members repeater row (controller: family_members[i][…]). */
 interface MemberRow {
@@ -72,6 +74,17 @@ interface CasePayload {
   description: string | null;
   researcher: string | null;
   documents: ExistingDoc[] | null;
+  /** W5 (round 6): what the show payload also carries and the edit form never mapped */
+  researcher_id?: number | null;
+  case_intake_status?: string | null;
+  family_composition?: string | null;
+  children_count?: number | null;
+  disabled_count?: number | null;
+  disability_type?: string | null;
+  health_conditions?: string | null;
+  assistance_reason?: string | null;
+  other_assistance?: string | null;
+  assistance_type?: string | null;
 }
 
 interface FamilyMembersResponse {
@@ -107,7 +120,7 @@ const MAX_DOC_SIZE = 5_000_000;
 @Component({
   selector: 'app-case-form',
   standalone: true,
-  imports: [ValidSubmitDirective, 
+  imports: [UnsavedChangesDirective, ValidSubmitDirective, CanDirective, 
     TranslatePipe, RouterLink, FormsModule, ButtonModule, InputTextModule, InputNumberModule,
     TextareaModule, SelectModule, FileUploadModule, PageHeaderComponent,
     FieldComponent, FormSectionComponent, ConfirmDeleteComponent, RowActionsComponent, AsyncPageComponent, ActionButtonComponent,
@@ -122,7 +135,7 @@ const MAX_DOC_SIZE = 5_000_000;
     <!-- T5-07: a failed edit-load shows the error state with retry instead of a
          blank form that could be saved over the real case -->
     <app-async-page [resource]="pageState" variant="form" [backLink]="['/social-cases']">
-      <form (ngSubmit)="vs.validate() && save()" #f="ngForm" appValidSubmit #vs="appValidSubmit">
+      <form (ngSubmit)="vs.validate() && save()" #f="ngForm" appValidSubmit appUnsavedChanges #vs="appValidSubmit">
         <app-form-section [title]="'case.form.section_basics'">
           <app-field label="case.form.name" controlId="c-name" [required]="true" [error]="serverFieldError(error(), 'name')">
             <input pInputText id="c-name" name="name" class="u-full" [(ngModel)]="model.name" required maxlength="200" />
@@ -130,20 +143,21 @@ const MAX_DOC_SIZE = 5_000_000;
           <app-field label="case.form.phone" controlId="c-phone" [required]="true" [error]="serverFieldError(error(), 'phone')">
             <input pInputText id="c-phone" name="phone" type="tel" class="u-full" [(ngModel)]="model.phone" required maxlength="20" />
           </app-field>
-          <app-field label="case.form.affiliated" controlId="c-affiliated" [required]="true" [error]="serverFieldError(error(), 'affiliated_to')">
-            <input pInputText id="c-affiliated" name="affiliated_to" class="u-full" [(ngModel)]="model.affiliated_to" required maxlength="255" />
+          <!-- OWNER-3: optional — walk-in cases carry no affiliation -->
+          <app-field label="case.form.affiliated" controlId="c-affiliated" [error]="serverFieldError(error(), 'affiliated_to')">
+            <input pInputText id="c-affiliated" name="affiliated_to" class="u-full" [(ngModel)]="model.affiliated_to" maxlength="255" />
           </app-field>
           <app-field label="case.form.status" controlId="c-intake" [required]="true" [error]="serverFieldError(error(), 'case_intake_status')">
-            <p-select appendTo="body" inputId="c-intake" [options]="intakeOptions" optionLabel="label" optionValue="value" [(ngModel)]="model.case_intake_status" name="case_intake_status" required styleClass="u-full" [placeholder]="'common.choose' | translate" />
+            <p-select [ariaLabelledBy]="'c-intake-label'" appendTo="body" inputId="c-intake" [options]="intakeOptions" optionLabel="label" optionValue="value" [(ngModel)]="model.case_intake_status" name="case_intake_status" required styleClass="u-full" [placeholder]="'common.choose' | translate" />
           </app-field>
           <app-field label="case.form.researcher" controlId="c-researcher" [required]="true" [hint]="researcherIsMe() ? 'case.form.researcher_auto' : ''" [error]="serverFieldError(error(), 'researcher_id')">
-            <p-select appendTo="body" inputId="c-researcher" [options]="researchers()" optionLabel="name" optionValue="id" [(ngModel)]="model.researcher_id" name="researcher_id" required styleClass="u-full" [placeholder]="'common.choose' | translate" />
+            <p-select [ariaLabelledBy]="'c-researcher-label'" appendTo="body" inputId="c-researcher" [options]="researcherOptions()" optionLabel="name" optionValue="id" [(ngModel)]="model.researcher_id" name="researcher_id" required styleClass="u-full" [placeholder]="'common.choose' | translate" />
           </app-field>
         </app-form-section>
 
         <app-form-section [title]="'case.form.section_personal'">
           <app-field label="case.form.nationality" controlId="c-nationality" [required]="true" [error]="serverFieldError(error(), 'nationality')">
-            <p-select appendTo="body" inputId="c-nationality" [options]="nationalityOptions" optionLabel="label" optionValue="value" [(ngModel)]="model.nationality" name="nationality" required styleClass="u-full" [placeholder]="'common.choose' | translate" />
+            <p-select [ariaLabelledBy]="'c-nationality-label'" appendTo="body" inputId="c-nationality" [options]="nationalityOptions" optionLabel="label" optionValue="value" [(ngModel)]="model.nationality" name="nationality" required styleClass="u-full" [placeholder]="'common.choose' | translate" />
           </app-field>
           <app-field label="case.form.national_id" controlId="c-nid" [required]="model.nationality === 'egyptian'" [hint]="model.nationality === 'egyptian' ? 'case.form.national_id_hint' : ''" [error]="serverFieldError(error(), 'national_id')">
             <input pInputText id="c-nid" name="national_id" class="u-full" [(ngModel)]="model.national_id" [maxlength]="14" [pattern]="nationalIdPattern()" [required]="model.nationality === 'egyptian'" />
@@ -151,17 +165,17 @@ const MAX_DOC_SIZE = 5_000_000;
         </app-form-section>
 
         <app-form-section [title]="'case.form.section_housing'">
-          <app-field label="case.form.governorate" controlId="c-gov" [error]="serverFieldError(error(), 'city')">
-            <p-select appendTo="body" inputId="c-gov" [options]="governorateOptions()" optionLabel="name" optionValue="name" [(ngModel)]="model.city" name="governorate" styleClass="u-full" [placeholder]="'common.choose' | translate" />
+          <app-field label="case.form.governorate" controlId="c-gov" [required]="true" [error]="serverFieldError(error(), 'city')">
+            <p-select [ariaLabelledBy]="'c-gov-label'" appendTo="body" inputId="c-gov" [options]="governorateOptions()" optionLabel="name" optionValue="name" [(ngModel)]="model.city" name="governorate" required styleClass="u-full" [placeholder]="'common.choose' | translate" />
           </app-field>
           <app-field label="case.form.district" controlId="c-district" [error]="serverFieldError(error(), 'district')">
             <input pInputText id="c-district" name="district" class="u-full" [(ngModel)]="model.district" maxlength="100" />
           </app-field>
           <app-field label="case.form.housing_type" controlId="c-house-type" [required]="true" [error]="serverFieldError(error(), 'house_type')">
-            <p-select appendTo="body" inputId="c-house-type" [options]="houseTypeOptions" optionLabel="label" optionValue="value" [(ngModel)]="model.house_type" name="house_type" required styleClass="u-full" [placeholder]="'common.choose' | translate" />
+            <p-select [ariaLabelledBy]="'c-house-type-label'" appendTo="body" inputId="c-house-type" [options]="houseTypeOptions" optionLabel="label" optionValue="value" [(ngModel)]="model.house_type" name="house_type" required styleClass="u-full" [placeholder]="'common.choose' | translate" />
           </app-field>
           <app-field label="case.form.housing_status" controlId="c-house-condition" [required]="true" [error]="serverFieldError(error(), 'house_condition')">
-            <p-select appendTo="body" inputId="c-house-condition" [options]="houseConditionOptions" optionLabel="label" optionValue="value" [(ngModel)]="model.house_condition" name="house_condition" required styleClass="u-full" [placeholder]="'common.choose' | translate" />
+            <p-select [ariaLabelledBy]="'c-house-condition-label'" appendTo="body" inputId="c-house-condition" [options]="houseConditionOptions" optionLabel="label" optionValue="value" [(ngModel)]="model.house_condition" name="house_condition" required styleClass="u-full" [placeholder]="'common.choose' | translate" />
           </app-field>
           <app-field label="case.form.address" controlId="c-address" [required]="true" [error]="serverFieldError(error(), 'address')">
             <textarea pTextarea id="c-address" name="address" rows="2" class="u-full" [(ngModel)]="model.address" required></textarea>
@@ -170,13 +184,13 @@ const MAX_DOC_SIZE = 5_000_000;
 
         <app-form-section [title]="'case.form.section_financial'">
           <app-field label="case.form.monthly_income" controlId="c-income" [required]="true" [error]="serverFieldError(error(), 'monthly_income')">
-            <p-inputnumber inputId="c-income" name="income" [(ngModel)]="model.monthly_income" mode="decimal" [minFractionDigits]="2" [min]="0" required styleClass="u-full" />
+            <p-inputnumber [locale]="'en-US'" inputId="c-income" name="income" [(ngModel)]="model.monthly_income" mode="decimal" [minFractionDigits]="2" [min]="0" required styleClass="u-full" />
           </app-field>
           <app-field label="case.form.income_source" controlId="c-income-src" [required]="true" [error]="serverFieldError(error(), 'income_source')">
             <input pInputText id="c-income-src" name="income_source" class="u-full" [(ngModel)]="model.income_source" required maxlength="255" />
           </app-field>
           <app-field label="case.form.monthly_expenses" controlId="c-expenses" [required]="true" [error]="serverFieldError(error(), 'monthly_expenses')">
-            <p-inputnumber inputId="c-expenses" name="expenses" [(ngModel)]="model.monthly_expenses" mode="decimal" [minFractionDigits]="2" [min]="0" required styleClass="u-full" />
+            <p-inputnumber [locale]="'en-US'" inputId="c-expenses" name="expenses" [(ngModel)]="model.monthly_expenses" mode="decimal" [minFractionDigits]="2" [min]="0" required styleClass="u-full" />
           </app-field>
         </app-form-section>
 
@@ -185,10 +199,10 @@ const MAX_DOC_SIZE = 5_000_000;
             <input pInputText id="c-composition" name="family_composition" class="u-full" [(ngModel)]="model.family_composition" required maxlength="255" />
           </app-field>
           <app-field label="case.form.children_count" controlId="c-children" [required]="true" [error]="serverFieldError(error(), 'children_count')">
-            <p-inputnumber inputId="c-children" name="children_count" [(ngModel)]="model.children_count" [min]="0" required styleClass="u-full" />
+            <p-inputnumber [locale]="'en-US'" inputId="c-children" name="children_count" [(ngModel)]="model.children_count" [min]="0" required styleClass="u-full" />
           </app-field>
           <app-field label="case.form.disabled_count" controlId="c-disabled" [required]="true" [error]="serverFieldError(error(), 'disabled_count')">
-            <p-inputnumber inputId="c-disabled" name="disabled_count" [(ngModel)]="model.disabled_count" [min]="0" required (ngModelChange)="syncDisabilityHint()" styleClass="u-full" />
+            <p-inputnumber [locale]="'en-US'" inputId="c-disabled" name="disabled_count" [(ngModel)]="model.disabled_count" [min]="0" required (ngModelChange)="syncDisabilityHint()" styleClass="u-full" />
           </app-field>
           @if (showDisabilityType()) {
             <app-field label="case.form.disability_type" controlId="c-disability-type" [error]="serverFieldError(error(), 'disability_type')">
@@ -196,12 +210,13 @@ const MAX_DOC_SIZE = 5_000_000;
             </app-field>
           }
           <app-field label="case.form.family_members_count" controlId="c-family-count" [required]="true" hint="case.form.family_count_hint" [error]="serverFieldError(error(), 'family_members_count')">
-            <p-inputnumber inputId="c-family-count" name="family_members_count" [(ngModel)]="model.family_members_count" [min]="0" [max]="20" required (ngModelChange)="syncMemberRows($event)" styleClass="u-full" />
+            <p-inputnumber [locale]="'en-US'" inputId="c-family-count" name="family_members_count" [(ngModel)]="model.family_members_count" [min]="0" [max]="20" required (ngModelChange)="syncMemberRows($event)" styleClass="u-full" />
           </app-field>
         </app-form-section>
 
         @for (m of members(); track $index; let i = $index) {
-          <div class="form-section__grid u-mt-2">
+          <!-- W22 (round 6): one rhythm — the section gap carries it -->
+          <div class="form-section__grid">
             <app-field label="case.form.member_name" [controlId]="'member-name-' + i" [required]="true">
               <input pInputText [id]="'member-name-' + i" [name]="'member_name_' + i" class="u-full" [(ngModel)]="m.name" required maxlength="100" />
             </app-field>
@@ -233,7 +248,7 @@ const MAX_DOC_SIZE = 5_000_000;
 
         <app-form-section [title]="'case.form.section_assistance'">
           <app-field label="case.form.assistance_type" controlId="c-assistance" [required]="true" [error]="serverFieldError(error(), 'assistance_type')">
-            <p-select appendTo="body" inputId="c-assistance" [options]="assistanceOptions" optionLabel="label" optionValue="value" [(ngModel)]="model.assistance_type" name="assistance_type" required styleClass="u-full" [placeholder]="'common.choose' | translate" />
+            <p-select [ariaLabelledBy]="'c-assistance-label'" appendTo="body" inputId="c-assistance" [options]="assistanceOptions" optionLabel="label" optionValue="value" [(ngModel)]="model.assistance_type" name="assistance_type" required styleClass="u-full" [placeholder]="'common.choose' | translate" />
           </app-field>
           @if (model.assistance_type === 'other') {
             <app-field label="case.form.other_assistance" controlId="c-other" [error]="serverFieldError(error(), 'other_assistance')">
@@ -268,7 +283,7 @@ const MAX_DOC_SIZE = 5_000_000;
             </div>
           }
           <app-field label="case.form.document_type" controlId="c-doc-type">
-            <p-select appendTo="body" inputId="c-doc-type" [options]="docTypeOptions" optionLabel="label" optionValue="value" [(ngModel)]="docType" name="doc_type" styleClass="u-full" [placeholder]="'common.choose' | translate" />
+            <p-select [ariaLabelledBy]="'c-doc-type-label'" appendTo="body" inputId="c-doc-type" [options]="docTypeOptions" optionLabel="label" optionValue="value" [(ngModel)]="docType" name="doc_type" styleClass="u-full" [placeholder]="'common.choose' | translate" />
           </app-field>
           <app-field label="case.form.document_file" [error]="docError() ? (docError() | translate) : null">
             <p-fileupload mode="basic" [customUpload]="true" (onSelect)="onDocSelect($event)" [chooseLabel]="'common.choose_file' | translate" [auto]="true" [maxFileSize]="5000000" />
@@ -289,7 +304,8 @@ const MAX_DOC_SIZE = 5_000_000;
         @if (alert(); as msg) { <div class="dialog__alert" role="alert">{{ msg }}</div> }
         <div class="sticky-actions">
           <app-action-button kind="back" label="common.back" [route]="['/social-cases']" />
-          <p-button type="submit" [label]="isEdit() ? ('case.form.submit_update' | translate) : ('case.form.submit_create' | translate)" [loading]="sending()" [disabled]="sending()" />
+          <!-- W9 (round 6): a write control only for those who may — an existing key each: to create, manage cases or be a researcher (create_social_case has no key of its own); to edit, manage or review them -->
+          <p-button type="submit" [appCan]="isEdit() ? ['may_manage_social_cases', 'may_review_social_case'] : ['may_manage_social_cases', 'is_researcher']" [label]="isEdit() ? ('case.form.submit_update' | translate) : ('case.form.submit_create' | translate)" [loading]="sending()" [disabled]="sending()" />
         </div>
       </form>
     </app-async-page>
@@ -306,12 +322,8 @@ export class CaseFormPage implements OnInit {
   private translate = inject(TranslateService);
   private cdr = inject(ChangeDetectorRef);
 
-  /** UX-6.4: dirty template form → the unsaved-changes guard warns on leave */
-  private formRef = viewChild<NgForm>('f');
-  hasUnsavedChanges(): boolean {
-    const form = this.formRef();
-    return form?.dirty === true && !this.sending?.();
-  }
+  /** W6 (round 6): the form reports its unsaved input itself (`appUnsavedChanges`); a save that was answered clears it */
+  private readonly unsaved = viewChild(UnsavedChangesDirective);
 
 
   id = input<number | undefined>(undefined);
@@ -451,9 +463,22 @@ export class CaseFormPage implements OnInit {
           family_members_count: d.family_members_count ?? null,
           affiliated_to: d.affiliated_to ?? '',
           description: d.description ?? '',
-          // the show payload carries the researcher name only — resolve it back to an id
-          researcher_id: lookups.researchers.find((r) => r.name === d.researcher)?.id ?? null,
+          // the payload carries the id itself (W5, round 6). Before, the name was resolved against a
+          // lookup that lists researchers only — for anyone else the form opened with no researcher.
+          researcher_id: d.researcher_id ?? lookups.researchers.find((r) => r.name === d.researcher)?.id ?? null,
+          // W5: mapped at last — they were left empty on every edit, and the form's own required
+          // flags then refused to save a case that was complete
+          case_intake_status: d.case_intake_status ?? null,
+          family_composition: d.family_composition ?? '',
+          children_count: d.children_count ?? null,
+          disabled_count: d.disabled_count ?? null,
+          disability_type: d.disability_type ?? '',
+          health_conditions: d.health_conditions ?? '',
+          assistance_reason: d.assistance_reason ?? '',
+          other_assistance: d.other_assistance ?? '',
+          assistance_type: d.assistance_type ?? null,
         };
+        this.researcherName = d.researcher ?? '';
         this.existingDocs.set(d.documents ?? []);
         const rows = (family.family_members ?? []).map((m) => ({
           name: m.name ?? '',
@@ -491,6 +516,22 @@ export class CaseFormPage implements OnInit {
     const current = this.model.city;
     if (current && !list.some((g) => g.name === current)) {
       list.unshift({ name: current });
+    }
+    return list;
+  }
+
+  /** the name the payload gives the case's researcher — what the select shows when the lookup lacks them */
+  private researcherName = '';
+
+  /**
+   * W5 (round 6): the case's own researcher stays selectable when the lookup does not list them (the
+   * lookup names researchers only) — the pattern of `governorateOptions()`.
+   */
+  researcherOptions(): { id: number; name: string }[] {
+    const list = [...(this.lookups.value()?.researchers ?? [])];
+    const current = this.model.researcher_id;
+    if (current !== null && !list.some((r) => r.id === current)) {
+      list.unshift({ id: current, name: this.researcherName || String(current) });
     }
     return list;
   }
@@ -614,6 +655,7 @@ export class CaseFormPage implements OnInit {
     void firstValueFrom(request$)
       .then((res) => {
         this.sending.set(false);
+        this.unsaved()?.markSaved();
         this.toast.success(res.message);
         void this.router.navigateByUrl(id ? `/cases/${id}` : '/social-cases');
       })

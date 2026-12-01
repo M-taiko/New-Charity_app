@@ -92,7 +92,7 @@ export function groupNotices(rows: readonly Row[], now = Date.now()): NoticeGrou
     </app-page-header>
 
     <app-async-page [resource]="pageResource" variant="list" [empty]="isEmpty">
-      @if (data.value(); as page) {
+      @if ((data.hasValue() ? data.value() : null); as page) {
         <!-- the body of one notification: shared by the link and the button -->
         <ng-template #body let-row>
           <span class="notice__dot" aria-hidden="true"></span>
@@ -138,7 +138,7 @@ export function groupNotices(rows: readonly Row[], now = Date.now()): NoticeGrou
         @if (page.meta.total > params().per_page) {
           <div class="notices notices__pager-wrap">
             <!-- the same pager as every table: controls, then the report -->
-            <p-paginator
+            <p-paginator [locale]="'en-US'"
               [rows]="params().per_page"
               [totalRecords]="page.meta.total"
               [first]="first()"

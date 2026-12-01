@@ -4,6 +4,7 @@ import { HttpClient } from '@angular/common/http';
 import { FormsModule } from '@angular/forms';
 import { TranslatePipe, TranslateService } from '@ngx-translate/core';
 import { DialogModule } from 'primeng/dialog';
+import { DialogFocusRestoreDirective } from '@core/primeng/dialog-focus-restore.directive';
 import { InputTextModule } from 'primeng/inputtext';
 import { firstValueFrom } from 'rxjs';
 import { NAV_GROUPS } from '../shell/nav-items';
@@ -30,7 +31,6 @@ const MAX_RECENTS = 6;
 const MAX_SUGGESTED_PAGES = 8;
 const MAX_MATCHING_PAGES = 5;
 /** the dialog's leave animation, and a little — after it the focus can go back */
-const CLOSE_FOCUS_DELAY_MS = 300;
 
 type Heading = 'pages' | SearchGroupKey;
 
@@ -58,9 +58,11 @@ const HEADING_KEYS: Record<Heading, string> = {
 @Component({
   selector: 'app-command-palette',
   standalone: true,
-  imports: [TranslatePipe, DialogModule, FormsModule, InputTextModule],
+  imports: [TranslatePipe, DialogModule, DialogFocusRestoreDirective, FormsModule, InputTextModule],
   template: `
     <p-dialog appendTo="body"
+      appDialogFocusRestore
+      [closeAriaLabel]="'common.close' | translate"
       [visible]="open()"
       (visibleChange)="onVisible($event)"
       [header]="'command.title' | translate"
@@ -190,8 +192,6 @@ export class CommandPaletteComponent {
   private debounce: ReturnType<typeof setTimeout> | null = null;
   /** only the newest request's answer is shown */
   private requestNo = 0;
-  /** what had the focus when the palette opened (the search box's trigger, usually): it gets it back */
-  private focusedBefore: HTMLElement | null = null;
 
   private allEntries = computed<PageEntry[]>(() => {
     const abilities = this.auth.abilities();
@@ -255,19 +255,11 @@ export class CommandPaletteComponent {
         this.answer.set(null);
         this.searching.set(false);
         // the input is created with the dialog: the focus goes to it as soon as it exists
-        this.focusedBefore = document.activeElement instanceof HTMLElement ? document.activeElement : null;
         setTimeout(() => this.input()?.nativeElement.focus());
       } else {
         this.clearPending();
         this.requestNo++;
-        // once the dialog has gone (its leave animation), the focus goes back to where the palette
-        // was opened from — unless the user already put it somewhere else
-        const target = this.focusedBefore;
-        setTimeout(() => {
-          if (target !== null && target.isConnected && document.activeElement === document.body) {
-            target.focus();
-          }
-        }, CLOSE_FOCUS_DELAY_MS);
+        // the focus goes back to where the palette was opened from: the dialog's directive does that (appDialogFocusRestore)
       }
     });
     // the list can shrink under the cursor (a character typed, an answer arriving)

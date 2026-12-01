@@ -11,6 +11,8 @@ import { InputTextModule } from 'primeng/inputtext';
 import { ToastService } from '@core/errors/toast.service';
 import { PageHeaderComponent } from '@shared/ui/page-header/page-header.component';
 import { ActionButtonComponent } from '@shared/ui/actions/action-button.component';
+import { CanDirective } from '@core/permissions/permissions';
+import { AuthService } from '@core/auth/auth.service';
 import { AsyncPageComponent, type LoadableResource } from '@shared/ui/async-page/async-page.component';
 import { StatTileComponent } from '@shared/ui/stat-tile/stat-tile.component';
 import { DataTableComponent, TableCellDirective } from '@shared/ui/data-table/data-table.component';
@@ -53,16 +55,17 @@ interface TreasuryRow {
     InputNumberModule, TextareaModule, PageHeaderComponent, AsyncPageComponent, StatTileComponent,
     DataTableComponent, TableCellDirective, EmptyStateComponent, FormDialogComponent,
     ConfirmDeleteComponent, RowActionsComponent, MoneyPipe, DatetimePipe,
-    ActionButtonComponent, ChartCardComponent,
+    ActionButtonComponent, ChartCardComponent, CanDirective,
   ],
   template: `
     <app-page-header [title]="'treasury.list.title' | translate" subtitle="treasury.list.subtitle">
       <div actions class="u-flex u-gap-2 u-flex-wrap">
         <!-- P-06/D-03: primary record-expense + one secondary transfer;
              donation + add-treasury moved into the "⋯" menu -->
-        <app-action-button kind="create" label="treasury.list.record_expense" [route]="['/expenses', 'new']" />
-        <app-action-button kind="transfer" label="treasury.list.transfer" [route]="['/treasury', 'transfer']" />
-        <app-action-button kind="more" [ariaLabel]="'common.more_actions' | translate" (action)="moreMenu.toggle($event)" />
+        <!-- W9 (round 6): each write control only for a user with its ability key -->
+        <app-action-button kind="create" label="treasury.list.record_expense" size="small" [route]="['/expenses', 'new']" [appCan]="['may_spend', 'owns_custody']" />
+        <app-action-button kind="transfer" label="treasury.list.transfer" size="small" [route]="['/treasury', 'transfer']" [appCan]="'may_manage_treasury'" />
+        <app-action-button kind="more" size="small" [ariaLabel]="'common.more_actions' | translate" (action)="moreMenu.toggle($event)" [appCan]="'may_manage_treasury'" />
         <p-menu #moreMenu [model]="moreMenuItems" popup="true" appendTo="body" />
       </div>
       <!-- RD-4.4: the current-balance line under the header -->
@@ -73,7 +76,7 @@ interface TreasuryRow {
     </app-page-header>
 
     <app-async-page [resource]="pageResource" variant="list" [empty]="isEmpty">
-      @if (data.value(); as page) {
+      @if ((data.hasValue() ? data.value() : null); as page) {
         <!-- P-06: a balance card PER treasury (name · balance · movements) —
              generic zeros told nothing; the sum rides the header line -->
         <div class="kpi-grid">
@@ -90,7 +93,7 @@ interface TreasuryRow {
         @if (flowMonths().length > 0) {
           <div class="bento">
             <section class="bento__widget bento__widget--wide bento__widget--bare">
-              <app-chart-card title="treasury.charts.income_expenses"
+              <app-chart-card [title]="'treasury.charts.income_expenses'"
                               chartType="bar"
                               seriesLabel="treasury.charts.income_label"
                               [series]="incomeSeries()"
@@ -99,7 +102,7 @@ interface TreasuryRow {
                               [height]="220" accent="treasury" iconName="treasury" />
             </section>
             <section class="bento__widget bento__widget--bare">
-              <app-chart-card title="treasury.charts.cash_trend"
+              <app-chart-card [title]="'treasury.charts.cash_trend'"
                               chartType="line"
                               [series]="netFlowSeries()"
                               [height]="220" accent="treasury" iconName="treasury" />
@@ -114,12 +117,12 @@ interface TreasuryRow {
           [columns]="columns"
           [rows]="page.data"
           [total]="page.meta.total"
+          [sortableKeys]="page.meta.sortable ?? null"
           [perPage]="params().per_page"
           [loading]="data.isLoading()"
           [filters]="metaFilters()"
           (queryChange)="onQuery($event)"
 
-          (pageChange)="onPage($event)"
         >
           <div toolbar class="u-flex u-gap-2">
           </div>
@@ -159,32 +162,32 @@ interface TreasuryRow {
     >
       <div class="u-column u-gap-3">
         <app-field label="custody.create.treasury" controlId="don-treasury" [required]="true">
-          <p-select appendTo="body"
+          <p-select [ariaLabelledBy]="'don-treasury-label'" appendTo="body"
             inputId="don-treasury"
             [options]="treasuries()"
             optionLabel="name"
             optionValue="id"
             [(ngModel)]="donation.treasury_id" name="treasury_id"
             styleClass="u-full"
-          />
+          required />
         </app-field>
         <app-field label="treasury.donation.amount" controlId="don-amount" [required]="true">
-          <p-inputnumber inputId="don-amount" [(ngModel)]="donation.amount" name="amount" mode="decimal" [minFractionDigits]="2" [min]="0.01" styleClass="u-full" />
+          <p-inputnumber [locale]="'en-US'" inputId="don-amount" [(ngModel)]="donation.amount" name="amount" mode="decimal" [minFractionDigits]="2" [min]="0.01" styleClass="u-full" required />
         </app-field>
         <app-field label="treasury.donation.source" controlId="don-source" [required]="true">
-          <p-select appendTo="body"
+          <p-select [ariaLabelledBy]="'don-source-label'" appendTo="body"
             inputId="don-source"
             [options]="sources"
             optionLabel="label"
             optionValue="value"
             [(ngModel)]="donation.source" name="source"
-          />
+          required />
           @if (donation.source === 'external') {
             <input pInputText id="don-external" class="u-full u-mt-2" [(ngModel)]="donation.external_name" name="external_name" [placeholder]="'treasury.donation.external_name' | translate" />
           }
         </app-field>
         <app-field label="treasury.donation.description" controlId="don-notes" [required]="true">
-          <textarea pTextarea id="don-notes" rows="2" class="u-full" [(ngModel)]="donation.description" name="description"></textarea>
+          <textarea pTextarea id="don-notes" rows="2" class="u-full" [(ngModel)]="donation.description" name="description" required></textarea>
         </app-field>
         @if (donation.treasury_id && donation.amount) {
           <p class="field__hint">
@@ -199,6 +202,7 @@ interface TreasuryRow {
 })
 export class TreasuryListPage {
   private http = inject(HttpClient);
+  private auth = inject(AuthService);
   private toast = inject(ToastService);
   private translate = inject(TranslateService);
 
@@ -206,10 +210,12 @@ export class TreasuryListPage {
   entityColor = entityColor;
 
   /** P-06/D-03: receive-donation + add-treasury live in the quiet "⋯" menu */
-  readonly moreMenuItems: MenuItem[] = [
-    { label: this.translate.instant('treasury.list.receive_donation'), command: () => { this.openDonation(null); } },
-    { label: this.translate.instant('treasury.list.add'), routerLink: '/treasury/new' },
-  ];
+  readonly moreMenuItems: MenuItem[] = this.auth.can('may_manage_treasury')
+    ? [
+        { label: this.translate.instant('treasury.list.receive_donation'), command: () => { this.openDonation(null); } },
+        { label: this.translate.instant('treasury.list.add'), routerLink: '/treasury/new' },
+      ]
+    : [];
 
   readonly deleteDlg = viewChild.required(ConfirmDeleteComponent);
 
@@ -218,7 +224,7 @@ export class TreasuryListPage {
   readonly columns = [
     { field: 'name', header: 'treasury.list.name', sortable: true },
     { field: 'balance', header: 'treasury.list.balance', numeric: true, sortable: true },
-    { field: 'transactions_count', header: 'treasury.list.transactions_count', numeric: true },
+    { field: 'transactions_count', header: 'treasury.list.transactions_count', numeric: true, sortable: true },
     { field: 'created_at', header: 'treasury.list.created_at', sortable: true },
     { field: 'actions', header: 'common.actions', sortable: false },
   ];
@@ -255,7 +261,7 @@ export class TreasuryListPage {
       ...p,
       page: query.page,
       per_page: query.perPage,
-      sort: query.sort !== '' ? query.sort : p.sort,
+      sort: query.sort,
       q: query.q,
     }));
     this.data.reload();
@@ -302,7 +308,15 @@ export class TreasuryListPage {
     }
   }
 
-  isEmpty = (): boolean => (this.safeValue()?.data ?? []).length === 0;
+  /**
+   * W18 (round 6, F-031): only a TRULY empty list swaps the table for the onboarding
+   * state — a search or filter that matches nothing keeps the table (and its search
+   * box) on screen, with the "no results" message inside it.
+   */
+  isEmpty = (): boolean =>
+    (this.safeValue()?.data ?? []).length === 0 &&
+    Object.keys(filterParams(this.filterBag)).length === 0 &&
+    (this.params().q ?? '') === '';
 
   treasuries = computed(() => this.safeValue()?.data ?? []);
 
@@ -359,10 +373,11 @@ export class TreasuryListPage {
   actionsFor(row: TreasuryRow): RowActionItem[] {
     return [
       { icon: 'eye', label: 'common.view', severity: 'info', route: ['/treasury', row.id] },
-      { icon: 'wallet', label: 'treasury.list.receive_donation', handler: () => { this.openDonation(row); } },
-      { icon: 'pencil', label: 'common.edit', route: ['/treasury', row.id, 'edit'] },
-      { icon: 'arrows-exchange', label: 'treasury.list.transfer', route: ['/treasury', 'transfer'] },
-      { icon: 'trash', label: 'common.delete', severity: 'danger', handler: () => { this.openDelete(row); } },
+      // W9 (round 6): the writes only for a user who manages the treasury (the server answers 403 otherwise)
+      { icon: 'wallet', label: 'treasury.list.receive_donation', visible: this.auth.can('may_manage_treasury'), handler: () => { this.openDonation(row); } },
+      { icon: 'pencil', label: 'common.edit', visible: this.auth.can('may_manage_treasury'), route: ['/treasury', row.id, 'edit'] },
+      { icon: 'arrows-exchange', label: 'treasury.list.transfer', visible: this.auth.can('may_manage_treasury'), route: ['/treasury', 'transfer'] },
+      { icon: 'trash', label: 'common.delete', severity: 'danger', visible: this.auth.can('may_manage_treasury'), handler: () => { this.openDelete(row); } },
     ];
   }
 
@@ -378,15 +393,6 @@ export class TreasuryListPage {
     this.deletePath.set(`/treasury/${row.id}/delete`);
     this.deleteEntity.set(row.name);
     this.deleteDlg().open();
-  }
-
-  onPage(event: { page: number; per_page: number; sort: string }): void {
-    const current = this.params();
-    if (current.page === event.page && current.per_page === event.per_page && (current as { sort?: string }).sort === event.sort) {
-      return;
-    }
-    this.params.set({ ...current, page: event.page, per_page: event.per_page, sort: event.sort });
-    this.data.reload();
   }
 
   submitDonation(): void {

@@ -4,6 +4,7 @@ import { TranslatePipe } from '@ngx-translate/core';
 import { HttpClient } from '@angular/common/http';
 import { firstValueFrom } from 'rxjs';
 import { PageHeaderComponent } from '@shared/ui/page-header/page-header.component';
+import { EnumLabelPipe } from '@shared/pipes/enum-label.pipe';
 import { AsyncPageComponent } from '@shared/ui/async-page/async-page.component';
 import { DataTableComponent, TableCellDirective } from '@shared/ui/data-table/data-table.component';
 import { EmptyStateComponent } from '@shared/ui/empty-state/empty-state.component';
@@ -22,7 +23,7 @@ interface Row {
 @Component({
   selector: 'app-mine-page',
   standalone: true,
-  imports: [DatetimeCellComponent, 
+  imports: [EnumLabelPipe, DatetimeCellComponent, 
     TranslatePipe,
     PageHeaderComponent, AsyncPageComponent, DataTableComponent, TableCellDirective, 
     EmptyStateComponent,
@@ -32,7 +33,7 @@ interface Row {
     <app-page-header [title]="'activity.mine_title' | translate" />
 
     <app-async-page [resource]="data" variant="list">
-      @if (data.value(); as page) {
+      @if ((data.hasValue() ? data.value() : null); as page) {
         <app-data-table
         [exportQuery]="tableExportQuery()" listUrl="/activity-logs"
         [phoneFirst]="['created_at', 'event']"
@@ -46,7 +47,7 @@ interface Row {
         >
           <div toolbar class="u-flex u-gap-2 u-flex-wrap"></div>
           <ng-template appCell="created_at" let-row><app-datetime-cell [value]="row.created_at" /></ng-template>
-          <ng-template appCell="event" let-row>{{ row.event ?? '—' }}</ng-template>
+          <ng-template appCell="event" let-row>{{ row.event | enumLabel: 'activity_event' }}</ng-template>
           <ng-template appCell="description" let-row>{{ row.description ?? '—' }}</ng-template>
           <div empty>
             <app-empty-state [title]="'activity.empty' | translate" [text]="'common.no_data' | translate" />

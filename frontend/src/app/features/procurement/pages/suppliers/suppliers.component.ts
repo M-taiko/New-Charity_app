@@ -2,6 +2,7 @@
 // T4-20: async-page states; T4-23: app-field in the create dialog;
 // T4-24: shared row-actions component.
 import { computed, ChangeDetectionStrategy, Component, inject, resource, signal, viewChild } from '@angular/core';
+import { CanDirective } from '@core/permissions/permissions';
 import { FormsModule } from '@angular/forms';
 import { TranslatePipe } from '@ngx-translate/core';
 import { HttpClient } from '@angular/common/http';
@@ -37,7 +38,7 @@ interface Row {
 @Component({
   selector: 'app-suppliers-page',
   standalone: true,
-  imports: [FormsModule,
+  imports: [CanDirective, FormsModule,
     TranslatePipe, ButtonModule, InputTextModule, TextareaModule,
     PageHeaderComponent, AsyncPageComponent, DataTableComponent, TableCellDirective,
     EmptyStateComponent, ConfirmDeleteComponent, FormDialogComponent, FieldComponent, RowActionsComponent,
@@ -47,12 +48,12 @@ interface Row {
   template: `
     <app-page-header [title]="'procurement.suppliers.title' | translate" accent="procurement" iconName="shopping-cart">
       <div actions class="u-flex u-gap-2">
-        <p-button [label]="'procurement.suppliers.add' | translate" size="small" (onClick)="dialogOpen.set(true)" />
+        <p-button [appCan]="'may_manage_procurement'" [label]="'procurement.suppliers.add' | translate" size="small" (onClick)="dialogOpen.set(true)" />
       </div>
     </app-page-header>
 
     <app-async-page [resource]="data" variant="list">
-      @if (data.value(); as page) {
+      @if ((data.hasValue() ? data.value() : null); as page) {
         <app-data-table
         [exportQuery]="tableExportQuery()" listUrl="/suppliers"
         [phoneFirst]="['name', 'phone']"
@@ -65,7 +66,6 @@ interface Row {
           [filters]="metaFilters()"
           (queryChange)="onQuery($event)"
 
-          (pageChange)="onPage($event)"
         >
           <div toolbar class="u-flex u-gap-2 u-flex-wrap"></div>
           <ng-template appCell="name" let-row>{{ row.name ?? '—' }}</ng-template>
@@ -85,7 +85,7 @@ interface Row {
     <app-form-dialog [header]="'procurement.suppliers.add' | translate" [submitLabel]="'common.save' | translate" [(visible)]="dialogOpen" [sending]="sending()" (submit)="submit()">
       <div class="u-column u-gap-3">
         <app-field label="procurement.suppliers.name" controlId="sup-name" [required]="true">
-          <input pInputText id="sup-name" [(ngModel)]="form.name" name="name" class="u-full" />
+          <input pInputText id="sup-name" [(ngModel)]="form.name" name="name" class="u-full" required />
         </app-field>
         <app-field label="procurement.suppliers.phone" controlId="sup-phone">
           <input pInputText id="sup-phone" [(ngModel)]="form.phone" name="phone" class="u-full" />
@@ -142,7 +142,7 @@ export class SuppliersPage {
       ...p,
       page: query.page,
       per_page: query.perPage,
-      sort: query.sort !== '' ? query.sort : p.sort,
+      sort: query.sort,
       q: query.q,
     }));
     this.data.reload();
@@ -210,16 +210,6 @@ export class SuppliersPage {
       this.sending.set(false);
       this.toast.apiError((err as HttpErrorResponse).error?.message ?? 'errors.generic');
     });
-  }
-  onPage(event: { page: number; per_page: number; sort?: string }): void {
-    // p-table re-emits onLazyLoad on every render — only reload on real changes
-    const current = this.params();
-    const sort = event.sort ?? '';
-    if (current.page === event.page && current.per_page === event.per_page && (current as { sort?: string }).sort === sort) {
-      return;
-    }
-    this.params.update((p) => ({ ...p, page: event.page, per_page: event.per_page, sort }));
-    this.data.reload();
   }
 }
 

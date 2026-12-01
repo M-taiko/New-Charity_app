@@ -38,12 +38,9 @@
     box-shadow: 0 0 0 3px var(--palette-taupe);
   }
 
-  .p-inputtext:focus,
-  .p-select:focus,
-  .p-textarea:focus {
-    border-color: var(--palette-brand);
-    box-shadow: 0 0 0 2px var(--palette-sand);
-  }
+  /* W16 (round 6): the input focus indicator now lives in ONE top-level block
+     below — an always-on 2px outline in --color-focus (≥3:1), not a halo in
+     --palette-sand (1.3:1) that vanished for pointer and programmatic focus */
 
   .p-button:disabled {
     background: var(--palette-sand);
@@ -114,12 +111,8 @@
     box-shadow: 0 0 0 3px var(--dark-5);
   }
 
-  .p-inputtext:focus,
-  .p-select:focus,
-  .p-textarea:focus {
-    border-color: var(--palette-taupe);
-    box-shadow: 0 0 0 2px var(--dark-4);
-  }
+  /* W16 (round 6): same as the light theme — ONE top-level block below owns
+     the focus indicator (the old dark halo was --dark-4, 1.4:1) */
 
   .p-button:disabled {
     background: var(--dark-3);
@@ -292,6 +285,14 @@
   }
 }
 
+/* ── W13 (round 6): a FILLED success button carries a white label — the PrimeNG 500-level green
+   carried it at 2.5:1 (the audit's «الموافقة»). The status-active TEXT tone keeps the label at AA;
+   soft, outlined and text variants keep their own rules above and below. ── */
+.p-button.p-button-success:not(.p-button-outlined, .p-button-text, .p-button-soft) {
+  background: var(--status-active-text);
+  border-color: transparent;
+}
+
 /* ── Soft tinted buttons (RD-3.1) — the Stitch "soft button" language ──
    Tint background + AA-passing semantic text color from the RD-1.1 status
    table (B-03: text on tints must be dark in the light theme); the tokens
@@ -351,17 +352,54 @@
   }
 }
 
-/* ── a real <button> is the small size EVERYWHERE ──
+/* ── one size for every control of a kind (W15 / round 6) ──
    `app-action-button` renders an anchor for a route and a real <button> for a
    handler. PrimeNG's `.p-button-sm` lives in its cascade LAYER, and the reset's
    unlayered `button { font: inherit }` outranks any layered rule — so the real
    button kept the default size: 14px type in a 34px box beside its 12px / 30px
    anchor twin. The same button then came in two sizes — in table rows, in
    dialogs, wherever a handler sits beside a link of the same size.
-   Round 5 scoped this to the header action bar (`app-page-actions`) alone,
-   because it changed the buttons on 60 routes; the owner asked for one size. */
-button.p-button.p-button-sm {
+   Round 5 scoped the font fix to `button.p-button-sm`; round 6 (W15) makes the
+   small size the design's 30px box with a 20px label line everywhere, and the
+   default size the same 38px for anchors and real buttons alike. */
+.p-button {
+  font-size: var(--p-button-font-size);
+}
+
+/* W15 (round 6, F-167): a button's svg is a flex item beside the label — in a
+   narrow row it measured 12.14×16, squeezed out of square */
+.p-button svg {
+  flex-shrink: 0;
+}
+
+/* ── W16 (round 6): ONE focus indicator for every one-line control ──
+   The old rule was a 2px halo in --palette-sand (1.3:1) or --dark-4 (1.4:1)
+   and lived under :focus-visible's mercy for the outline — programmatic and
+   pointer focus showed nothing. `.p-select:focus` could never match anyway
+   (the focus sits INSIDE the host), and the date-picker trigger had no rule
+   at all. This block is always-on, ≥3:1, and covers all five shapes. */
+.p-inputtext:focus,
+.p-textarea:focus,
+.p-select:where(.p-focus, :focus-within),
+.p-datepicker:focus-within,
+.p-inputnumber:focus-within {
+  outline: 2px solid var(--color-focus);
+  outline-offset: 0;
+  border-color: var(--color-focus);
+  box-shadow: none;
+}
+
+.p-button.p-button-sm {
   font-size: var(--p-button-sm-font-size);
+  line-height: 20px;
+  min-block-size: 30px;
+  padding-block: var(--p-button-sm-padding-y);
+  white-space: nowrap;
+  flex-shrink: 0;
+}
+
+.p-button.p-button-sm .p-button-label {
+  white-space: nowrap;
 }
 
 /* ── in a table filter panel a date picker fills its half of a range ──
@@ -378,4 +416,24 @@ button.p-button.p-button-sm {
 .table-filters__range p-datepicker .p-datepicker-input {
   flex: 1 1 0;
   inline-size: 100%;
+}
+
+/* ── the two halves of a split button are one height ──
+   A split button is two buttons in a row that PrimeNG centres vertically
+   (`align-items: center`). The label half is as tall as its text (30px for
+   "small" here), the arrow half as tall as its icon (24px) — so the two never
+   met: in the rows of "عهداتي" the arrow stood 6px shorter than the label
+   beside it (measured 32×24 against 42×30), in the page header 4px taller.
+   The row now stretches its halves, and the arrow half has no height of its
+   own: it takes the label's, in every size. Widths stay PrimeNG's.
+   The element name is part of the first selector on purpose: inside a table's
+   actions cell the table's own rule (`.ledger-table__cell-actions > *`,
+   R2-05) centres every child, ties with a bare `.p-splitbutton` and comes
+   later in the stylesheet. */
+p-splitbutton.p-splitbutton {
+  align-items: stretch;
+}
+
+.p-splitbutton .p-splitbutton-dropdown {
+  block-size: auto;
 }

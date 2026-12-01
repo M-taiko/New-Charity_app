@@ -76,85 +76,48 @@
   border-radius: var(--radius-s);
 }
 
-/* ── Row-actions "⋯" dropdown (T4-24 + D-06) ──────────────────────── */
+/* ── Row-actions "⋯" menu (T4-24 + D-06) ──────────────────────────────
+   The button sits in the cell; the menu itself is PrimeNG's popup under <body> (W8, round 6), like
+   every header menu — it flips and stays inside the window. Its items carry the action's severity
+   as a class (row-actions.component: styleClass); the text tokens keep the contrast (W13). */
 .row-actions-menu {
   display: block;
   position: relative;
 }
 
-.row-actions-menu__panel {
-  position: absolute;
-  top: 100%;
-  inset-inline-end: 0;
-  z-index: 30;
-  margin-block-start: var(--space-1);
-  padding: var(--space-1);
-  min-width: 180px;
-  background: var(--color-surface);
-  border: 1px solid var(--color-hairline);
-  border-radius: var(--radius-m);
-  box-shadow: 2px 2px 0 var(--color-hairline);
-  display: flex;
-  flex-direction: column;
-}
-
-.row-actions-menu__item {
-  display: flex;
-  align-items: center;
-  gap: var(--space-2);
-  padding: var(--space-2) var(--space-3);
-  border: 0;
-  border-radius: var(--radius-s);
-  background: transparent;
-  color: var(--color-text);
-  font-size: var(--text-sm);
-  text-align: start;
-  text-decoration: none;
-  cursor: pointer;
-}
-
-.row-actions-menu__item:hover {
-  background: var(--color-surface-inset);
-}
-
-.row-actions-menu__item:focus-visible {
-  outline: 2px solid var(--color-primary);
-  outline-offset: -2px;
-}
-
-.row-actions-menu__item--danger {
-  color: var(--color-danger);
+.row-actions-menu__item--danger .p-menu-item-link {
+  color: var(--status-danger-text);
   font-weight: 700;
 }
 
 .row-actions-menu__item--danger svg {
-  color: var(--color-danger);
+  color: var(--status-danger-text);
 }
 
-.row-actions-menu__item--success {
-  color: var(--color-success);
+.row-actions-menu__item--success .p-menu-item-link {
+  color: var(--status-active-text);
   font-weight: 700;
 }
 
 .row-actions-menu__item--success svg {
-  color: var(--color-success);
+  color: var(--status-active-text);
 }
 
-.row-actions-menu__item--warn {
-  color: var(--color-warning);
+.row-actions-menu__item--warn .p-menu-item-link {
+  color: var(--status-warning-text);
   font-weight: 700;
 }
 
 .row-actions-menu__item--warn svg {
-  color: var(--color-warning);
+  color: var(--status-warning-text);
 }
 
-.row-actions-menu__item--info {
-  color: var(--color-info);
+.row-actions-menu__item--info .p-menu-item-link {
+  color: var(--status-info-text);
 }
 
 .row-actions-menu__item--info svg {
-  color: var(--color-info);
+  color: var(--status-info-text);
 }
 
 .row-actions__btn--disabled {
@@ -178,4 +141,11 @@
   .row-actions-host .row-actions-menu {
     display: block;
   }
+}
+
+/* W22 (round 6, F-182): the profile page's spacing lived on the inner
+   .form-section and escaped the page's own rhythm */
+app-profile-page > form,
+app-profile-page > app-form-section {
+  margin-block-end: var(--space-4);
 }

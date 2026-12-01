@@ -80,7 +80,7 @@ interface TransferListParams {
     <app-tabs id="transfers-scope" [tabs]="scopeTabDefs()" [(active)]="scopeTab" (tabChange)="setParam('scope', $event)" />
 
     <app-async-page [resource]="data" variant="list" [empty]="isEmpty">
-      @if (data.value(); as page) {
+      @if ((data.hasValue() ? data.value() : null); as page) {
         <div class="kpi-grid">
         <app-stat-tile [label]="'transfer.list.pending_count'" [value]="summaryValue('pending_count')" accent="custodies" iconName="arrows-exchange" />
         <app-stat-tile [label]="'transfer.list.approved_count'" [value]="summaryValue('approved_count')" iconName="approved" accent="custodies" />
@@ -107,7 +107,6 @@ interface TransferListParams {
         [filters]="metaFilters()"
         (queryChange)="onQuery($event)"
 
-        (pageChange)="onPage($event)"
       >
         <div toolbar class="u-flex u-gap-2 u-flex-wrap"></div>
         <ng-template appCell="sender" let-row><a [routerLink]="['/transfers', row.id]">{{ row.sender ?? '—' }}</a></ng-template>
@@ -178,7 +177,7 @@ export class TransferListPage {
 
   /** management (approve_custody_transfer / manage_treasury) also sees every transfer */
   isManagement = computed(
-    () => this.auth.can('approve_custody_transfer') || this.auth.can('may_manage_treasury'),
+    () => this.auth.can('may_transfer_custody') || this.auth.can('may_manage_treasury'),
   );
 
   scopeTabs = computed(() => {
@@ -214,7 +213,7 @@ export class TransferListPage {
       ...p,
       page: query.page,
       per_page: query.perPage,
-      sort: query.sort !== '' ? query.sort : p.sort,
+      sort: query.sort,
       q: query.q,
     }));
     this.data.reload();
@@ -317,16 +316,6 @@ export class TransferListPage {
 
   onSearch(term: string): void { this.setParam('q', term); }
 
-  onPage(event: { page: number; per_page: number; sort?: string }): void {
-    // p-table re-emits onLazyLoad on every render — only reload on real changes
-    const current = this.params();
-    const sort = event.sort ?? '';
-    if (current.page === event.page && current.per_page === event.per_page && current.sort === sort) {
-      return;
-    }
-    this.params.update((p) => ({ ...p, page: event.page, per_page: event.per_page, sort }));
-    this.data.reload();
-  }
 }
 
 /**

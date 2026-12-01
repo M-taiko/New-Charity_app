@@ -7,6 +7,12 @@
 
 html {
   height: 100%;
+  /* W21 (round 6, F-150): the skeleton-to-content jump was the scrollbar appearing —
+     reserve its gutter from the first paint */
+  scrollbar-gutter: stable;
+  /* W21 (round 6, F-094): a focused control must not sit under the sticky top bar or
+     the sticky action bar when the browser scrolls it into view */
+  scroll-padding-block: calc(var(--topbar-h) + var(--space-2)) calc(66px + var(--space-2));
 }
 
 body {

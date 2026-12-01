@@ -1,6 +1,8 @@
-import { ChangeDetectionStrategy, Component, computed, input } from '@angular/core';
+import { ChangeDetectionStrategy, Component, computed, inject, input } from '@angular/core';
 import { RouterLink } from '@angular/router';
-import { TranslatePipe } from '@ngx-translate/core';
+import { TranslatePipe, TranslateService } from '@ngx-translate/core';
+import { MenuModule } from 'primeng/menu';
+import type { MenuItem } from 'primeng/api';
 import { iconHref } from '@shared/ui/icon/icon-symbol';
 
 /** Row action severity follows the action-kind map (T6-13): danger red, success green, warn amber, info blue-teal. */
@@ -29,7 +31,7 @@ export interface RowActionItem {
 @Component({
   selector: 'app-row-actions',
   standalone: true,
-  imports: [TranslatePipe, RouterLink],
+  imports: [TranslatePipe, RouterLink, MenuModule],
   template: `
     <div class="row-actions">
       @for (slot of iconSlots(); track $index) {
@@ -76,52 +78,28 @@ export interface RowActionItem {
         class="row-actions__btn"
         [attr.aria-label]="'common.actions' | translate"
         [attr.aria-expanded]="menuOpen"
-        (click)="toggle()"
-        (keydown.escape)="close()"
+        (click)="menu.toggle($event)"
       >
         <svg width="16" height="16" aria-hidden="true">
           <use href="assets/icons/sprite.svg#tabler-dots" />
         </svg>
       </button>
-      @if (menuOpen) {
-        <div class="row-actions-menu__panel" role="menu" (keydown.escape)="close()">
-          @for (action of visibleActions(); track $index) {
-            @if (action.route; as route) {
-              <a
-                class="row-actions-menu__item"
-                [class]="rowMenuClass(action)"
-                role="menuitem"
-                [routerLink]="route"
-                (click)="close()"
-              >
-                <svg width="16" height="16" aria-hidden="true">
-                  <use [attr.href]="iconHref(action.icon)" />
-                </svg>
-                <span>{{ action.label | translate }}</span>
-              </a>
-            } @else {
-              <button
-                type="button"
-                class="row-actions-menu__item"
-                [class]="rowMenuClass(action)"
-                role="menuitem"
-                [disabled]="action.disabled === true"
-                (click)="action.handler?.(); close()"
-              >
-                <svg width="16" height="16" aria-hidden="true">
-                  <use [attr.href]="iconHref(action.icon)" />
-                </svg>
-                <span>{{ action.label | translate }}</span>
-              </button>
-            }
-          }
-        </div>
-      }
+      <!-- W8 (round 6): the popup every header menu uses. It is put under <body>, so it flips and stays
+           inside the window — the hand-rolled panel sat inside the table cell, under three
+           overflow:hidden ancestors, and the last rows' menus were cut off. Escape and an outside
+           click close it (PrimeNG's), and the focus goes back to the button. -->
+      <p-menu #menu appendTo="body" popup="true" [model]="menuItems()" (onShow)="menuOpen = true" (onHide)="close()">
+        <ng-template pTemplate="item" let-item>
+          <svg width="16" height="16" aria-hidden="true">
+            <use [attr.href]="iconHref(item.id ?? '')" />
+          </svg>
+          <span>{{ item.label }}</span>
+        </ng-template>
+      </p-menu>
     </div>
   `,
   changeDetection: ChangeDetectionStrategy.OnPush,
   host: {
-    '(document:click)': 'onDocumentClick($event)',
     '[class.row-actions-host--all-visible]': 'menuActions().length === 0',
     class: 'row-actions-host',
   },
@@ -130,14 +108,35 @@ export class RowActionsComponent {
   /** sprite href builder exposed to the template (B-01) */
   readonly iconHref = iconHref;
 
+  private translate = inject(TranslateService);
+
   actions = input.required<RowActionItem[]>();
   /** D-06: how many actions render as inline icons — the rest live in "⋯".
    *  Fixed slots keep icons from jumping between rows. */
   max = input(2);
 
+  /** true while the "⋯" popup is open (the button's aria-expanded) */
   menuOpen = false;
 
   visibleActions = computed(() => this.actions().filter((a) => a.visible !== false));
+
+  /**
+   * The "⋯" popup's items (W8): the same actions as PrimeNG menu items. The icon's name rides in
+   * `id` — the item template draws it from the sprite, as the inline icons do — and the severity
+   * class lands on the item, where the styles find it.
+   */
+  menuItems = computed<MenuItem[]>(() =>
+    this.menuActions().map((action) => ({
+      id: action.icon,
+      label: this.translate.instant(action.label),
+      disabled: action.disabled === true,
+      styleClass: this.rowMenuClass(action),
+      ...(action.route ? { routerLink: [...action.route] } : {}),
+      ...(action.handler ? { command: () => {
+        action.handler?.();
+      } } : {}),
+    })),
+  );
 
   /**
    * R2-05: FIXED inline slots — slot i is always visibleActions()[i], never
@@ -171,21 +170,8 @@ export class RowActionsComponent {
       : 'row-actions-menu__item';
   }
 
-  toggle(): void {
-    this.menuOpen = !this.menuOpen;
-  }
-
+  /** the popup closed (PrimeNG's Escape, outside click or a chosen item) */
   close(): void {
     this.menuOpen = false;
-  }
-
-  onDocumentClick(event: MouseEvent): void {
-    if (!this.menuOpen) {
-      return;
-    }
-    const target = event.target as HTMLElement | null;
-    if (target && !target.closest('.row-actions-host')) {
-      this.close();
-    }
   }
 }

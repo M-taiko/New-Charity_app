@@ -1,6 +1,7 @@
-import { ChangeDetectionStrategy, Component, input, model, output } from '@angular/core';
+import { ChangeDetectionStrategy, Component, input, model, output, signal } from '@angular/core';
 import { TranslatePipe } from '@ngx-translate/core';
 import { DialogModule } from 'primeng/dialog';
+import { DialogFocusRestoreDirective } from '@core/primeng/dialog-focus-restore.directive';
 import { SharedModule } from 'primeng/api';
 import { ActionButtonComponent } from '../actions/action-button.component';
 import { StatusStampComponent } from '../status-stamp/status-stamp.component';
@@ -26,9 +27,12 @@ import { StatusStampComponent } from '../status-stamp/status-stamp.component';
 @Component({
   selector: 'app-quick-view',
   standalone: true,
-  imports: [SharedModule, TranslatePipe, DialogModule, ActionButtonComponent, StatusStampComponent],
+  imports: [SharedModule, TranslatePipe, DialogModule, DialogFocusRestoreDirective, ActionButtonComponent, StatusStampComponent],
   template: `
     <p-dialog appendTo="body"
+      appDialogFocusRestore
+      [appDialogFocusRestoreTarget]="returnFocusTo()"
+      [restoreFocus]="bringFocusBack()"
       [visible]="visible()"
       (visibleChange)="onVisibleChange($event)"
       (onHide)="onHidden()"
@@ -89,14 +93,11 @@ export class QuickViewComponent {
   /** the drawer closed (Escape, the mask, its close button) */
   closed = output();
 
-  /** what had the focus when the drawer opened, when the page named no row */
-  private focusedBefore: HTMLElement | null = null;
-  /** false while the drawer closes for one of its own actions: that action's dialog takes the focus */
-  private bringFocusBack = true;
+  /** false while the drawer closes for one of its own actions: that action's dialog takes the focus (W8: the directive reads it) */
+  protected readonly bringFocusBack = signal(true);
 
   open(): void {
-    this.focusedBefore = document.activeElement instanceof HTMLElement ? document.activeElement : null;
-    this.bringFocusBack = true;
+    this.bringFocusBack.set(true);
     this.visible.set(true);
   }
 
@@ -107,7 +108,7 @@ export class QuickViewComponent {
    */
   close(returnFocus = true): void {
     if (this.visible()) {
-      this.bringFocusBack = returnFocus;
+      this.bringFocusBack.set(returnFocus);
       this.visible.set(false);
     }
   }
@@ -116,17 +117,8 @@ export class QuickViewComponent {
     this.visible.set(next);
   }
 
-  /** after the leave animation: the focus goes back to where the drawer was opened from */
+  /** after the leave animation: the focus is back where the drawer was opened from (the directive's work, appDialogFocusRestore) */
   onHidden(): void {
     this.closed.emit();
-    if (!this.bringFocusBack) {
-      return;
-    }
-    const target = this.returnFocusTo() ?? this.focusedBefore;
-    // gone from the page meanwhile (the list was reloaded): there is nothing to give the focus back to
-    if (!target?.isConnected) {
-      return;
-    }
-    target.focus();
   }
 }

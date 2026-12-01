@@ -20,7 +20,9 @@ final class TreasuryController extends Controller
         $this->authorize('manage_treasury');
 
         $paginator = ApiList::paginate(
-            Treasury::query()->orderBy('name'),
+            // with the count selected, the declared raw:transactions_count sort can order by it (it failed with
+            // "Unknown column" before); the export below already did the same
+            Treasury::query()->withCount('transactions')->orderBy('name'),
             $request,
             sortable: ['name' => 'name', 'balance' => 'balance', 'created_at' => 'created_at', 'transactions_count' => 'raw:transactions_count'],
             search: fn ($q, $term) => $q->where(fn ($w) => $w

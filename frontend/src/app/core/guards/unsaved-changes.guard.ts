@@ -1,23 +1,58 @@
-import type { CanDeactivateFn } from '@angular/router';
-import { inject } from '@angular/core';
+import type { ActivatedRouteSnapshot, CanDeactivateFn, RouterStateSnapshot } from '@angular/router';
+import { Injectable, inject, signal } from '@angular/core';
 import { TranslateService } from '@ngx-translate/core';
 
 /**
- * Forms with unsaved state implement this to warn before leaving (UX-6.4).
- * Components without the method pass through untouched — the guard can be
- * attached to every form route safely.
+ * UX-6.4 / W6 (round 6): every form that holds unsaved input is registered here — one place for the
+ * route guard below and for the browser's own "leave site?" on a reload or a closed tab. Before, six
+ * pages each answered the guard from their own `hasUnsavedChanges()`, eight form pages had no answer
+ * at all, and nothing registered `beforeunload`, so a reload never warned.
+ *
+ * Forms register through `UnsavedChangesDirective` (`form[appUnsavedChanges]`) and
+ * `FormDialogComponent` (a dialog whose fields were typed in).
  */
-export interface HasUnsavedChanges {
-  hasUnsavedChanges?: () => boolean;
+@Injectable({ providedIn: 'root' })
+export class UnsavedChangesService {
+  /** what tells one form from another */
+  private readonly holders = new Set<symbol>();
+
+  /** at least one form holds unsaved input */
+  readonly hasUnsaved = signal(false);
+
+  constructor() {
+    if (typeof window !== 'undefined') {
+      window.addEventListener('beforeunload', (event: BeforeUnloadEvent) => {
+        if (this.holders.size > 0) {
+          event.preventDefault();
+          // Chromium shows its own prompt only when the return value is set as well
+          event.returnValue = '';
+        }
+      });
+    }
+  }
+
+  /** register or clear one form's unsaved input */
+  set(holder: symbol, unsaved: boolean): void {
+    if (unsaved) {
+      this.holders.add(holder);
+    } else {
+      this.holders.delete(holder);
+    }
+    this.hasUnsaved.set(this.holders.size > 0);
+  }
 }
 
 /**
- * UX-6.4: one shared deactivation guard for every form route — warns via
- * confirm() when the component reports dirty state. Browser-refresh closes
- * are covered separately by beforeunload inside dirty components.
+ * UX-6.4 / W6: one deactivation guard for every form route — asks before the user leaves a page
+ * whose form holds unsaved input. A navigation that stays on the page (only its query changes —
+ * a list's page, a filter) is no leaving.
  */
-export const unsavedChangesGuard: CanDeactivateFn<HasUnsavedChanges> = (component) => {
-  if (!component?.hasUnsavedChanges || !component.hasUnsavedChanges()) {
+export const unsavedChangesGuard: CanDeactivateFn<unknown> = (_component, _currentRoute, currentState, nextState) => {
+  if (!inject(UnsavedChangesService).hasUnsaved()) {
+    return true;
+  }
+  const samePage = (currentState?.url ?? '').split('?')[0] === (nextState?.url ?? '').split('?')[0];
+  if (samePage) {
     return true;
   }
   const translate = inject(TranslateService);

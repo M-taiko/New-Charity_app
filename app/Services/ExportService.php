@@ -63,9 +63,11 @@ class ExportService
 
         ActivityLogService::log(
             'export',
-            "تصدير {$reportName} بصيغة {$format} ({$rows->count()} صف)",
+            // W11 (round 6): the dashboard feed shows this sentence — with the report's Arabic title,
+            // not the slug the code knows it by (stored rows: `php artisan activity:translate-export-logs`)
+            "تصدير {$title} بصيغة {$format} ({$rows->count()} صف)",
             null,
-            ['format' => $format, 'count' => $rows->count(), 'capped' => $capped],
+            ['format' => $format, 'count' => $rows->count(), 'capped' => $capped, 'report' => $reportName],
         );
 
         return match ($format) {
@@ -282,6 +284,12 @@ class ExportService
             $parts[] = 'ترتيب=' . ltrim((string) $request->query('sort'), '-');
         }
         return implode('، ', $parts);
+    }
+
+    /** the report's Arabic title for a code name; the name itself when the map does not know it */
+    public function reportTitle(string $reportName): string
+    {
+        return $this->resolveTitle($reportName);
     }
 
     private function resolveTitle(string $reportName): string

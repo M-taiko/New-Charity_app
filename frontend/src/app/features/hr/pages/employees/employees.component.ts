@@ -42,7 +42,7 @@ interface Row {
     <app-section-nav module="hr" />
 
     <app-async-page [resource]="data" variant="list">
-      @if (data.value(); as page) {
+      @if ((data.hasValue() ? data.value() : null); as page) {
         <app-data-table [phoneFirst]="['name', 'status', 'salary']"
         [exportQuery]="tableExportQuery()" listUrl="/hr/employees"
           [tableKey]="tableKey"

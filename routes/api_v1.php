@@ -196,16 +196,16 @@ Route::prefix('api/v1')->middleware(['web', 'throttle:' . config('api.throttle_m
             Route::get('hr/employees', [ApiHr::class, 'employees']);
             // numeric-only so it never shadows hr/employees/export
             Route::get('hr/employees/{employee}', [ApiHr::class, 'employeeShow'])->whereNumber('employee');
-            Route::post('hr/employees', [HrController::class, 'store']);
-            Route::post('hr/employees/{id}/update', [HrController::class, 'update']);
+            Route::post('hr/employees', [HrController::class, 'store'])->middleware('can:manage_hr');
+            Route::post('hr/employees/{id}/update', [HrController::class, 'update'])->middleware('can:manage_hr');
             Route::get('hr/attendance', [ApiHr::class, 'attendance']);
-            Route::post('hr/attendance', [HrController::class, 'attendanceStore']);
+            Route::post('hr/attendance', [HrController::class, 'attendanceStore'])->middleware('can:manage_hr');
             Route::get('hr/kpi', [ApiHr::class, 'kpi']);
-            Route::post('hr/kpi', [HrController::class, 'kpiStore']);
+            Route::post('hr/kpi', [HrController::class, 'kpiStore'])->middleware('can:manage_hr');
             Route::get('hr/salaries', [ApiHr::class, 'salaries']);
             // the salary record of every employee — what the "سجل مرتبات الموظف" tab opens
             Route::get('hr/salary-history', SalaryHistoryController::class);
-            Route::post('hr/salaries/calculate', [SalaryController::class, 'calculate']);
+            Route::post('hr/salaries/calculate', [SalaryController::class, 'calculate'])->middleware('can:manage_hr');
             Route::get('hr/salaries-report/export', [SalaryController::class, 'exportReport'])
                 ->withoutMiddleware(ApiV1Response::class);
             // T6-71: shared export endpoints — same query/filters as the table
@@ -247,50 +247,50 @@ Route::prefix('api/v1')->middleware(['web', 'throttle:' . config('api.throttle_m
             Route::get('hr/employees/{employee}/salary-history', [ApiHr::class, 'salaryHistory']);
             Route::get('hr/salaries/{salary}', [ApiHr::class, 'salaryShow']);
             Route::get('hr/salaries/{salaryId}/payslip', [SalaryController::class, 'payslip'])->withoutMiddleware(ApiV1Response::class);
-            Route::post('hr/salaries/{salary}/update', [SalaryController::class, 'update']);
-            Route::post('hr/salaries/{salary}/allowance', [SalaryController::class, 'addAllowance']);
-            Route::post('hr/salaries/{salary}/approve', [SalaryController::class, 'approve']);
-            Route::post('hr/salaries/{salary}/record-expense', [SalaryController::class, 'recordExpense']);
+            Route::post('hr/salaries/{salary}/update', [SalaryController::class, 'update'])->middleware('can:manage_hr');
+            Route::post('hr/salaries/{salary}/allowance', [SalaryController::class, 'addAllowance'])->middleware('can:manage_hr');
+            Route::post('hr/salaries/{salary}/approve', [SalaryController::class, 'approve'])->middleware('can:manage_hr');
+            Route::post('hr/salaries/{salary}/record-expense', [SalaryController::class, 'recordExpense'])->middleware('can:manage_hr');
 
             // ── Procurement ────────────────────────────────────
             Route::get('purchase-requests', [ApiProcurement::class, 'purchaseRequests']);
-            Route::post('purchase-requests', [PurchaseRequestController::class, 'store']);
+            Route::post('purchase-requests', [PurchaseRequestController::class, 'store'])->middleware('can:manage_procurement');
             Route::get('purchase-requests/{purchaseRequest}', [ApiProcurement::class, 'purchaseShow']);
-            Route::post('purchase-requests/{purchaseRequest}/approve', [PurchaseRequestController::class, 'approve']);
-            Route::post('purchase-requests/{purchaseRequest}/reject', [PurchaseRequestController::class, 'reject']);
-            Route::post('purchase-requests/{purchaseRequest}/purchased', [PurchaseRequestController::class, 'markPurchased']);
-            Route::post('purchase-requests/{purchaseRequest}/delete', [PurchaseRequestController::class, 'destroy']);
+            Route::post('purchase-requests/{purchaseRequest}/approve', [PurchaseRequestController::class, 'approve'])->middleware('can:approve_procurement');
+            Route::post('purchase-requests/{purchaseRequest}/reject', [PurchaseRequestController::class, 'reject'])->middleware('can:approve_procurement');
+            Route::post('purchase-requests/{purchaseRequest}/purchased', [PurchaseRequestController::class, 'markPurchased'])->middleware('can:approve_procurement');
+            Route::post('purchase-requests/{purchaseRequest}/delete', [PurchaseRequestController::class, 'destroy'])->middleware('can:manage_procurement');
             Route::get('maintenance-requests', [ApiProcurement::class, 'maintenanceRequests']);
             Route::post('maintenance-requests', [MaintenanceRequestController::class, 'store']);
             Route::get('maintenance-requests/{maintenanceRequest}', [ApiProcurement::class, 'maintenanceShow']);
-            Route::post('maintenance-requests/{maintenanceRequest}/assign', [MaintenanceRequestController::class, 'assign']);
-            Route::post('maintenance-requests/{maintenanceRequest}/resolve', [MaintenanceRequestController::class, 'resolve']);
-            Route::post('maintenance-requests/{maintenanceRequest}/reject', [MaintenanceRequestController::class, 'reject']);
-            Route::post('maintenance-requests/{maintenanceRequest}/delete', [MaintenanceRequestController::class, 'destroy']);
+            Route::post('maintenance-requests/{maintenanceRequest}/assign', [MaintenanceRequestController::class, 'assign'])->middleware('can:manage_procurement');
+            Route::post('maintenance-requests/{maintenanceRequest}/resolve', [MaintenanceRequestController::class, 'resolve'])->middleware('can:manage_procurement');
+            Route::post('maintenance-requests/{maintenanceRequest}/reject', [MaintenanceRequestController::class, 'reject'])->middleware('can:manage_procurement');
+            Route::post('maintenance-requests/{maintenanceRequest}/delete', [MaintenanceRequestController::class, 'destroy'])->middleware('can:manage_procurement');
             Route::get('suppliers', [ApiProcurement::class, 'suppliers']);
-            Route::post('suppliers', [SupplierController::class, 'store']);
+            Route::post('suppliers', [SupplierController::class, 'store'])->middleware('can:manage_procurement');
             // T5-08 (ADR 0007): no suppliers/{id}/update here — the SPA has no
             // supplier-edit dialog; the Blade resource route keeps the method.
-            Route::post('suppliers/{id}/delete', [SupplierController::class, 'destroy']);
+            Route::post('suppliers/{id}/delete', [SupplierController::class, 'destroy'])->middleware('can:manage_procurement');
 
             // ── Tasks ──────────────────────────────────────────
             Route::get('tasks', [ApiSystem::class, 'tasks']);
-            Route::post('tasks', [TaskController::class, 'store']);
+            Route::post('tasks', [TaskController::class, 'store'])->middleware('can:manage_tasks');
             Route::get('tasks/{task}', [ApiSystem::class, 'taskShow']);
             Route::post('tasks/{task}/comment', [TaskController::class, 'addComment']);
             Route::post('tasks/{task}/status', [TaskController::class, 'updateStatus']);
-            Route::post('tasks/{task}/delegate', [TaskController::class, 'delegate']);
-            Route::post('tasks/{task}/delete', [TaskController::class, 'destroy']);
+            Route::post('tasks/{task}/delegate', [TaskController::class, 'delegate'])->middleware('can:manage_tasks');
+            Route::post('tasks/{task}/delete', [TaskController::class, 'destroy'])->middleware('can:manage_tasks');
 
             // ── Chat and polls ─────────────────────────────────
             Route::get('chat', [ApiSystem::class, 'chat']);
             Route::post('chat', [ChatController::class, 'store']);
             Route::get('chat/poll', [ChatController::class, 'poll']);
             Route::post('chat/{chatMessage}/delete', [ChatController::class, 'destroy']);
-            Route::post('chat-polls', [ChatPollController::class, 'store']);
+            Route::post('chat-polls', [ChatPollController::class, 'store'])->middleware('can:broadcast');
             Route::post('chat-polls/{poll}/vote', [ChatPollController::class, 'vote']);
             Route::get('chat-polls/{poll}', [ChatPollController::class, 'show']);
-            Route::post('chat-polls/{poll}/close', [ChatPollController::class, 'close']);
+            Route::post('chat-polls/{poll}/close', [ChatPollController::class, 'close'])->middleware('can:broadcast');
 
             // ── Notifications, broadcasts, activity ────────────
             Route::get('notifications', [ApiSystem::class, 'notifications']);
@@ -299,10 +299,10 @@ Route::prefix('api/v1')->middleware(['web', 'throttle:' . config('api.throttle_m
             Route::post('notifications/{notification}/read', [NotificationController::class, 'markAsRead']);
             Route::post('notifications/unread', [NotificationController::class, 'markUnread']); // N-06: undo of marking read
             Route::get('broadcasts', [ApiSystem::class, 'broadcasts']);
-            Route::post('broadcasts', [BroadcastController::class, 'store']);
+            Route::post('broadcasts', [BroadcastController::class, 'store'])->middleware('can:broadcast');
             Route::post('broadcasts/active', [ApiSystem::class, 'activeBroadcast']);
-            Route::post('broadcasts/{broadcast}/deactivate', [BroadcastController::class, 'deactivate']);
-            Route::post('broadcasts/{broadcast}/reactivate', [BroadcastController::class, 'reactivate']);
+            Route::post('broadcasts/{broadcast}/deactivate', [BroadcastController::class, 'deactivate'])->middleware('can:broadcast');
+            Route::post('broadcasts/{broadcast}/reactivate', [BroadcastController::class, 'reactivate'])->middleware('can:broadcast');
             Route::post('broadcasts/dismiss', [BroadcastController::class, 'dismiss']);
             Route::get('activity-logs', [ApiSystem::class, 'activityLogs']);
             Route::get('my-activity', [ApiSystem::class, 'activityLogs']);

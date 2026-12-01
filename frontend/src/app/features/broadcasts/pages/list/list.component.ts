@@ -3,6 +3,8 @@
 // T4-20: async-page states; T4-23: app-field in the create dialog;
 // T4-24: shared row-actions component.
 import { ChangeDetectionStrategy, Component, computed, inject, resource, signal, viewChild } from '@angular/core';
+import { AuthService } from '@core/auth/auth.service';
+import { CanDirective } from '@core/permissions/permissions';
 import { FormsModule } from '@angular/forms';
 import { TranslatePipe, TranslateService } from '@ngx-translate/core';
 import type { HttpErrorResponse } from '@angular/common/http';
@@ -52,7 +54,7 @@ interface SelectOption<T> {
 @Component({
   selector: 'app-list-page',
   standalone: true,
-  imports: [DatetimeCellComponent, 
+  imports: [CanDirective, DatetimeCellComponent, 
     TranslatePipe, FormsModule, ButtonModule, InputTextModule, SelectModule, TextareaModule,
     PageHeaderComponent, AsyncPageComponent, DataTableComponent, TableCellDirective, 
     EmptyStateComponent, StatusStampComponent,
@@ -61,11 +63,11 @@ interface SelectOption<T> {
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
     <app-page-header [title]="'broadcast.title' | translate">
-      <div actions><p-button [label]="'broadcast.create' | translate" size="small" (onClick)="openDialog()" /></div>
+      <div actions><p-button [appCan]="'may_broadcast'" [label]="'broadcast.create' | translate" size="small" (onClick)="openDialog()" /></div>
     </app-page-header>
 
     <app-async-page [resource]="data" variant="list">
-      @if (data.value(); as page) {
+      @if ((data.hasValue() ? data.value() : null); as page) {
         <app-data-table [phoneFirst]="['title', 'status']"
         [exportQuery]="tableExportQuery()" listUrl="/broadcasts"
           [tableKey]="tableKey"
@@ -109,13 +111,13 @@ interface SelectOption<T> {
     >
       <div class="u-column u-gap-3">
         <app-field label="broadcast.broadcast_title" controlId="br-title" [required]="true">
-          <input pInputText id="br-title" [(ngModel)]="form.title" name="title" class="u-full" />
+          <input pInputText id="br-title" [(ngModel)]="form.title" name="title" class="u-full" required />
         </app-field>
         <app-field label="broadcast.message" controlId="br-msg" [required]="true">
-          <textarea pTextarea id="br-msg" rows="3" [(ngModel)]="form.message" name="message" class="u-full"></textarea>
+          <textarea pTextarea id="br-msg" rows="3" [(ngModel)]="form.message" name="message" class="u-full" required></textarea>
         </app-field>
         <app-field label="broadcast.level" controlId="br-level" [required]="true">
-          <p-select
+          <p-select [ariaLabelledBy]="'br-level-label'"
             appendTo="body"
             inputId="br-level"
             [options]="levelOptions"
@@ -124,10 +126,10 @@ interface SelectOption<T> {
             [(ngModel)]="form.level"
             name="level"
             styleClass="u-full"
-          />
+          required />
         </app-field>
         <app-field label="broadcast.targeting" controlId="br-target" [required]="true">
-          <p-select
+          <p-select [ariaLabelledBy]="'br-target-label'"
             appendTo="body"
             inputId="br-target"
             [options]="targetOptions"
@@ -136,11 +138,11 @@ interface SelectOption<T> {
             [(ngModel)]="form.target_type"
             name="target_type"
             styleClass="u-full"
-          />
+          required />
         </app-field>
         @if (form.target_type === 'user') {
           <app-field label="broadcast.user" controlId="br-user" [required]="true">
-            <p-select
+            <p-select [ariaLabelledBy]="'br-user-label'"
               appendTo="body"
               inputId="br-user"
               [options]="userOptions()"
@@ -150,7 +152,7 @@ interface SelectOption<T> {
               name="target_user_id"
               [placeholder]="'common.choose' | translate"
               styleClass="u-full"
-            />
+            required />
             @if (formError() === 'broadcast.user') {
               <p class="field__error">{{ 'common.required_field' | translate }}</p>
             }
@@ -167,6 +169,7 @@ interface SelectOption<T> {
   `,
 })
 export class BroadcastsPage {
+  private auth = inject(AuthService);
   private http = inject(HttpClient);
   private toast = inject(ToastService);
   private api = inject(ApiClient);
@@ -284,6 +287,9 @@ export class BroadcastsPage {
 
   /** T3-101: one toggle action per row depending on its live state */
   actionsFor(row: Row): RowActionItem[] {
+    if (!this.auth.can('may_broadcast')) {
+      return [];
+    }
     return row.is_active
       ? [{ icon: 'x', label: 'broadcast.deactivate', handler: () => { this.askToggle(row, 'deactivate'); } }]
       : [{ icon: 'check', label: 'broadcast.reactivate', handler: () => { this.askToggle(row, 'reactivate'); } }];

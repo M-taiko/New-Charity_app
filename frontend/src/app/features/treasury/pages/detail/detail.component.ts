@@ -120,7 +120,7 @@ interface TransactionRow {
             (pageChange)="onPage($event)"
           >
             <div toolbar class="u-flex u-gap-2">
-              <p-select appendTo="body"
+              <p-select appendTo="body" [ariaLabel]="'common.type' | translate"
                 [options]="typeOptions"
                 optionLabel="label"
                 optionValue="value"
@@ -208,7 +208,7 @@ export class TreasuryDetailPage {
       ).then((res: ItemResponse<TreasuryDetail>) => res.data),
   });
 
-  /** data.value() throws on an errored resource (e.g. 404) — null keeps the template alive */
+  /** (data.hasValue() ? data.value() : null) throws on an errored resource (e.g. 404) — null keeps the template alive */
   readonly safeValue = computed(() => {
     try {
       return this.data.value() ?? null;

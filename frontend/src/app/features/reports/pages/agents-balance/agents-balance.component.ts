@@ -43,7 +43,7 @@ interface AgentsData {
       </app-page-header>
 
       <app-async-page [resource]="data" variant="report" [empty]="isEmpty" [backLink]="['/reports']">
-        @if (data.value(); as d) {
+        @if ((data.hasValue() ? data.value() : null); as d) {
           <!-- RD-4.8: 4 summary cards. R4-04: no top bars; the in/out figures keep
                the signed-flow colours of the table below (blue in, red out) and
                the balance is coloured only when it is negative -->

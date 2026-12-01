@@ -141,20 +141,21 @@
    to the FIGURE only, where it carries meaning — incoming green, outgoing
    red. The 4px top bar is retired: one row, one card shape, and never four
    different coloured bars over four totals. ── */
+/* W13 (round 6): the *-text twins — the *-fg values are decorative fills and measured 2.5:1 as text */
 .stat-tile--accent-success .stat-tile__value {
-  color: var(--status-active-fg);
+  color: var(--status-active-text);
 }
 
 .stat-tile--accent-warning .stat-tile__value {
-  color: var(--status-warning-fg);
+  color: var(--status-warning-text);
 }
 
 .stat-tile--accent-danger .stat-tile__value {
-  color: var(--status-danger-fg);
+  color: var(--status-danger-text);
 }
 
 .stat-tile--accent-info .stat-tile__value {
-  color: var(--status-info-fg);
+  color: var(--status-info-text);
 }
 
 .stat-tile--accent-primary .stat-tile__value {
@@ -207,7 +208,7 @@ app-stat-tile {
 }
 
 .stat-tile--tint-info .stat-tile__value {
-  color: var(--status-info-fg);
+  color: var(--status-info-text);
 }
 
 .stat-tile--tint-danger {
@@ -216,7 +217,7 @@ app-stat-tile {
 }
 
 .stat-tile--tint-danger .stat-tile__value {
-  color: var(--status-danger-fg);
+  color: var(--status-danger-text);
 }
 
 .stat-tile--tint-success {
@@ -225,7 +226,7 @@ app-stat-tile {
 }
 
 .stat-tile--tint-success .stat-tile__value {
-  color: var(--status-active-fg);
+  color: var(--status-active-text);
 }
 
 .stat-tile--tint-warning {
@@ -234,7 +235,7 @@ app-stat-tile {
 }
 
 .stat-tile--tint-warning .stat-tile__value {
-  color: var(--status-warning-fg);
+  color: var(--status-warning-text);
 }
 
 .stat-tile--tint-primary {
@@ -263,27 +264,27 @@ app-stat-tile {
   align-items: center;
   justify-content: center;
   background: var(--status-neutral-bg);
-  color: var(--status-neutral-fg);
+  color: var(--status-neutral-text);
 }
 
 .stat-tile__circle--success {
   background: var(--status-active-bg);
-  color: var(--status-active-fg);
+  color: var(--status-active-text);
 }
 
 .stat-tile__circle--warning {
   background: var(--status-warning-bg);
-  color: var(--status-warning-fg);
+  color: var(--status-warning-text);
 }
 
 .stat-tile__circle--danger {
   background: var(--status-danger-bg);
-  color: var(--status-danger-fg);
+  color: var(--status-danger-text);
 }
 
 .stat-tile__circle--info {
   background: var(--status-info-bg);
-  color: var(--status-info-fg);
+  color: var(--status-info-text);
 }
 
 .stat-tile__circle--primary {

@@ -1,6 +1,6 @@
 // New purchase request (plan 20, T3-70): supplier + attachment added.
 // T4-23: app-form-section + app-field; T4-26: back-to-list in the header.
-import { ChangeDetectionStrategy, Component, inject, input, signal } from '@angular/core';
+import { ChangeDetectionStrategy, Component, inject, input, signal, viewChild } from '@angular/core';
 import { Router, RouterLink } from '@angular/router';
 import { FormsModule } from '@angular/forms';
 import { TranslatePipe, TranslateService } from '@ngx-translate/core';
@@ -15,12 +15,14 @@ import { ApiClient } from '@core/http/api-client';
 import { PageHeaderComponent } from '@shared/ui/page-header/page-header.component';
 import { FieldComponent } from '@shared/ui/field/field.component';
 import { serverFieldError } from '@shared/lib/server-field-errors';
+import { isoToDate, toIsoDate } from '@shared/lib/date';
 import { FormSectionComponent } from '@shared/ui/form-section/form-section.component';
 import { AttachmentFieldComponent } from '@shared/ui/attachment-field/attachment-field.component';
 import { InputTextModule } from 'primeng/inputtext';
 import { TextareaModule } from 'primeng/textarea';
 import type { ActionResponse, ListResponse } from '@shared/models/api.models';
 import { ValidSubmitDirective } from '@shared/ui/form/valid-submit.directive';
+import { UnsavedChangesDirective } from '@shared/ui/form/unsaved-changes.directive';
 
 type PurchaseForm = Record<string, string | number | boolean | null | undefined | string[]>;
 
@@ -38,7 +40,7 @@ const PRIORITIES = ['low', 'medium', 'high', 'urgent'] as const;
 @Component({
   selector: 'app-purchase-form',
   standalone: true,
-  imports: [ValidSubmitDirective, ButtonModule, DatePickerModule, FormsModule, InputNumberModule, InputTextModule, TextareaModule, AttachmentFieldComponent, PageHeaderComponent, RouterLink, SelectModule, TranslatePipe, FieldComponent, FormSectionComponent],
+  imports: [UnsavedChangesDirective, ValidSubmitDirective, ButtonModule, DatePickerModule, FormsModule, InputNumberModule, InputTextModule, TextareaModule, AttachmentFieldComponent, PageHeaderComponent, RouterLink, SelectModule, TranslatePipe, FieldComponent, FormSectionComponent],
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
     <app-page-header [title]="'procurement.purchase.form.title' | translate" accent="procurement" iconName="shopping-cart">
@@ -46,7 +48,7 @@ const PRIORITIES = ['low', 'medium', 'high', 'urgent'] as const;
         <p-button [label]="'common.back_to_list' | translate" size="small" [text]="true" routerLink="/procurement/purchase" />
       </div>
     </app-page-header>
-    <form (ngSubmit)="vs.validate() && save()" #f="ngForm" appValidSubmit #vs="appValidSubmit">
+    <form (ngSubmit)="vs.validate() && save()" #f="ngForm" appValidSubmit appUnsavedChanges #vs="appValidSubmit">
       <app-form-section>
         <app-field label="procurement.purchase.form.request_title" [controlId]="fid('title')" [required]="true" [error]="serverFieldError(error(), 'title')">
           <input pInputText [id]="fid('title')" name="title" [(ngModel)]="model.title" required class="u-full" />
@@ -61,10 +63,10 @@ const PRIORITIES = ['low', 'medium', 'high', 'urgent'] as const;
           <p-select appendTo="body" [inputId]="fid('supplier')" [options]="suppliers()" optionLabel="name" optionValue="id" [ngModel]="model.supplier_id" (ngModelChange)="set('supplier_id', $event)" name="supplier_id" styleClass="u-full" [placeholder]="'common.choose' | translate" />
         </app-field>
         <app-field label="procurement.purchase.form.estimated_cost" [controlId]="fid('estimated_cost')" hint="common.hint_max_amount" [error]="serverFieldError(error(), 'estimated_cost')">
-          <p-inputnumber [inputId]="fid('estimated_cost')" [ngModel]="model.estimated_cost" name="estimated_cost" (ngModelChange)="set('estimated_cost', $event)" mode="decimal" [minFractionDigits]="2" [min]="0" styleClass="u-full" />
+          <p-inputnumber [locale]="'en-US'" [inputId]="fid('estimated_cost')" [ngModel]="model.estimated_cost" name="estimated_cost" (ngModelChange)="set('estimated_cost', $event)" mode="decimal" [minFractionDigits]="2" [min]="0" styleClass="u-full" />
         </app-field>
         <app-field label="procurement.purchase.form.needed_by" [controlId]="fid('needed_by')" [error]="serverFieldError(error(), 'needed_by')">
-          <p-datepicker appendTo="body" [inputId]="fid('needed_by')" name="needed_by" [(ngModel)]="model.needed_by" view="date" dateFormat="yy-mm-dd" [showIcon]="true" styleClass="u-full" />
+          <p-datepicker appendTo="body" [inputId]="fid('needed_by')" name="needed_by" [ngModel]="isoToDate(model.needed_by)" (ngModelChange)="model.needed_by = toIsoDate($event)" view="date" [showIcon]="true" styleClass="u-full" />
         </app-field>
         <app-field label="procurement.purchase.form.details" [controlId]="fid('description')" [error]="serverFieldError(error(), 'description')">
           <textarea pTextarea [id]="fid('description')" name="description" rows="3" [(ngModel)]="model.description" class="u-full"></textarea>
@@ -83,6 +85,8 @@ const PRIORITIES = ['low', 'medium', 'high', 'urgent'] as const;
   `,
 })
 export class PurchaseFormPage {
+  /** W6 (round 6): the form reports its unsaved input itself (`appUnsavedChanges`); a save that was answered clears it */
+  private readonly unsaved = viewChild(UnsavedChangesDirective);
   private api = inject(ApiClient);
   private router = inject(Router);
   private toast = inject(ToastService);
@@ -127,6 +131,10 @@ export class PurchaseFormPage {
   selectorId(): string { return 'app-purchase-form'; }
   set(key: string, value: unknown): void { (this.model as Record<string, unknown>)[key] = value; }
 
+  protected readonly toIsoDate = toIsoDate;
+  protected readonly isoToDate = isoToDate;
+
+
   constructor() {
     // Active suppliers for the optional supplier picker (T3-70).
     void firstValueFrom(this.api.list<SupplierOption>('/suppliers', { per_page: 200, status: 'active' }))
@@ -153,6 +161,7 @@ export class PurchaseFormPage {
     void firstValueFrom(this.submit$())
       .then((res) => {
         this.sending.set(false);
+        this.unsaved()?.markSaved();
         this.toast.success(res.message);
         void this.router.navigateByUrl('/procurement/purchase');
       })

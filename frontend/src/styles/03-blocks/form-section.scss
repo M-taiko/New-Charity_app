@@ -23,8 +23,38 @@
 
 .form-section__grid {
   display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(320px, 1fr));
+  /* W15 (round 6, known item 1 / F-050): a track cannot shrink below its min —
+     minmax(320px, 1fr) overflowed every viewport under 394px. min() lets the
+     track collapse to the viewport when there is no room for 320. */
+  grid-template-columns: repeat(auto-fit, minmax(min(320px, 100%), 1fr));
   gap: var(--space-4);
+}
+
+/* W15 (round 6): one height for every one-line control — inputs measured
+   37.8px while a select's label <span> (untouched by the reset's
+   `button, input… { font: inherit }`) pushed it to 41.2px */
+.form-section :is(input.p-inputtext, p-select, p-datepicker, p-inputnumber) {
+  block-size: var(--control-h);
+  box-sizing: border-box;
+}
+
+.form-section p-select {
+  align-items: stretch;
+}
+
+.form-section .p-select-label {
+  padding-block: 0;
+  display: flex;
+  align-items: center;
+  font-size: var(--text-sm);
+  line-height: 1.2;
+}
+
+/* W15 (round 6, F-091): fields that share a row keep their controls on one
+   line — reserve the room a two-line label takes, so one field's wrapping
+   label cannot push its control below its neighbour's */
+.form-section__grid > app-field:not(:only-child) .field__label {
+  min-block-size: calc(var(--text-xs) * 1.7 * 2);
 }
 
 /* fixed tracks: sibling fields ALWAYS share one row at any desktop width */
@@ -40,6 +70,14 @@
   .form-section__grid--2,
   .form-section__grid--3 {
     grid-template-columns: 1fr;
+  }
+}
+
+/* W15 (round 6): on phones the 20px card padding is half the viewport's
+   horizontal budget — the inputs need the room more than the card does */
+@media (max-width: 480px) {
+  .form-section {
+    padding: var(--space-4);
   }
 }
 

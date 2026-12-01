@@ -16,6 +16,7 @@ import { ToastService } from '@core/errors/toast.service';
 import { PageHeaderComponent } from '@shared/ui/page-header/page-header.component';
 import { AsyncPageComponent } from '@shared/ui/async-page/async-page.component';
 import { KeyValueListComponent } from '@shared/ui/key-value-list/key-value-list.component';
+import { EnumLabelPipe } from '@shared/pipes/enum-label.pipe';
 import { StatusStampComponent } from '@shared/ui/status-stamp/status-stamp.component';
 import { PrintSheetComponent } from '@shared/ui/print-sheet/print-sheet.component';
 import { FormDialogComponent } from '@shared/ui/form-dialog/form-dialog.component';
@@ -78,7 +79,7 @@ interface MaintenanceDetail { id: number; [key: string]: string | number | boole
           (submit)="submitAssign()"
         >
           <app-field label="procurement.maintenance.detail.assignee" controlId="assign-user" [required]="true">
-            <p-select appendTo="body"
+            <p-select [ariaLabelledBy]="'assign-user-label'" appendTo="body"
               inputId="assign-user"
               [options]="users()"
               optionLabel="name"
@@ -87,7 +88,7 @@ interface MaintenanceDetail { id: number; [key: string]: string | number | boole
               name="assigned_to"
               [placeholder]="'common.choose' | translate"
               styleClass="u-full"
-            />
+            required />
           </app-field>
         </app-form-dialog>
 
@@ -125,6 +126,7 @@ interface MaintenanceDetail { id: number; [key: string]: string | number | boole
   `,
 })
 export class MaintenanceDetailPage {
+  private readonly enumLabel = inject(EnumLabelPipe);
   private api = inject(ApiClient);
   private toast = inject(ToastService);
   private auth = inject(AuthService);
@@ -150,7 +152,7 @@ export class MaintenanceDetailPage {
       firstValueFrom(this.api.get<MaintenanceDetail>(`/maintenance-requests/${params.id}`)),
   });
 
-  /** data.value() throws on an errored resource (e.g. 404) — null keeps the template alive */
+  /** (data.hasValue() ? data.value() : null) throws on an errored resource (e.g. 404) — null keeps the template alive */
   readonly safeValue = computed(() => {
     try {
       return this.data.value() ?? null;
@@ -189,7 +191,8 @@ export class MaintenanceDetailPage {
       { label: 'procurement.maintenance.col_reporter', value: String(item.reported_by ?? '—') },
       { label: 'procurement.maintenance.col_assignee', value: String(item.assigned_to ?? '—') },
       { label: 'procurement.maintenance.form.location', value: String(item.location ?? '—') },
-      { label: 'procurement.maintenance.form.priority', value: String(item.priority ?? '—') },
+      // W11 (round 6): the priority's Arabic name — it printed the raw code
+      { label: 'procurement.maintenance.form.priority', value: typeof item.priority === 'string' && item.priority !== '' ? this.enumLabel.transform(item.priority, 'priority') : '—' },
       { label: 'common.description', value: String(item.description ?? '—') },
       { label: 'procurement.maintenance.detail.resolution_notes', value: String(item.resolution_notes ?? '—') },
       { label: 'procurement.maintenance.detail.rejected_by', value: String(item.rejected_by ?? '—') },

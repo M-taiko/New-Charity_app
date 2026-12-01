@@ -25,7 +25,8 @@
   flex: 1;
 }
 
-@media (max-width: 576px) {
+/* OWNER-1 (round 6): the reservation follows the bottom nav (640), not 576 */
+@media (max-width: 640px) {
   .app-shell__content {
     padding: var(--space-4) var(--space-4) calc(var(--space-10) + var(--topbar-h));
   }

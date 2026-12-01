@@ -25,11 +25,17 @@ import { FieldComponent } from '@shared/ui/field/field.component';
 import { ReasonDialogComponent } from '@shared/ui/reason-dialog/reason-dialog.component';
 import { ConfirmDeleteComponent } from '@shared/ui/confirm-delete/confirm-delete.component';
 import { MoneyPipe } from '@shared/pipes/money.pipe';
+import { EnumLabelPipe } from '@shared/pipes/enum-label.pipe';
 import type { DirectionNode } from '@shared/models/api.models';
 import { ActionButtonComponent } from '@shared/ui/actions/action-button.component';
 import { Router } from '@angular/router';
 
 interface PurchaseDetail { id: number; [key: string]: string | number | boolean | null | undefined }
+
+/** the payload is loosely typed: only a non-empty string is a code or a name */
+const text = (value: string | number | boolean | null | undefined): string | null => (typeof value === 'string' && value !== '' ? value : null);
+/** only a string or a number is an amount */
+const amount = (value: string | number | boolean | null | undefined): string | number | null => (typeof value === 'number' || (typeof value === 'string' && value !== '') ? value : null);
 
 /**
  * Purchase request details (plan 20, T3-70): approve dialog with accounting
@@ -84,7 +90,7 @@ interface PurchaseDetail { id: number; [key: string]: string | number | boolean 
         >
           <div class="u-column u-gap-3">
             <app-field label="procurement.purchase.detail.accounting_category" controlId="approve-category" [required]="true">
-              <p-select appendTo="body"
+              <p-select [ariaLabelledBy]="'approve-category-label'" appendTo="body"
                 inputId="approve-category"
                 [options]="categories()"
                 optionLabel="name"
@@ -93,10 +99,10 @@ interface PurchaseDetail { id: number; [key: string]: string | number | boolean 
                 name="expense_category_id"
                 [placeholder]="'common.choose' | translate"
                 styleClass="u-full"
-              />
+              required />
             </app-field>
             <app-field label="procurement.purchase.detail.main_treasury" controlId="approve-treasury" [required]="true">
-              <p-select appendTo="body"
+              <p-select [ariaLabelledBy]="'approve-treasury-label'" appendTo="body"
                 inputId="approve-treasury"
                 [options]="treasuries()"
                 optionLabel="name"
@@ -106,18 +112,18 @@ interface PurchaseDetail { id: number; [key: string]: string | number | boolean 
                 (ngModelChange)="onTreasuryChange()"
                 [placeholder]="'common.choose' | translate"
                 styleClass="u-full"
-              />
+              required />
               @if (selectedTreasury(); as t) {
                 <p class="field__hint u-bidi">{{ 'treasury.list.balance' | translate }}: {{ t.balance | money }}</p>
               }
             </app-field>
             <app-field label="procurement.purchase.detail.distribution_amount" controlId="approve-amount" [required]="true">
-              <p-inputnumber inputId="approve-amount"
+              <p-inputnumber [locale]="'en-US'" inputId="approve-amount"
                 [ngModel]="approveAmount"
                 (ngModelChange)="approveAmount = $event"
                 [maxFractionDigits]="2" [min]="0.01" mode="decimal" name="treasury_amount"
                 styleClass="u-full"
-              />
+              required />
               @if (selectedTreasury(); as t) {
                 <p class="field__hint u-bidi">{{ 'procurement.purchase.detail.balance_after' | translate }}: {{ balanceAfter(t.balance) | money }}</p>
               }
@@ -153,7 +159,7 @@ interface PurchaseDetail { id: number; [key: string]: string | number | boolean 
           (submit)="submitPurchase()"
         >
           <app-field label="procurement.purchase.detail.actual_cost" controlId="purchase-cost">
-            <p-inputnumber inputId="purchase-cost"
+            <p-inputnumber [locale]="'en-US'" inputId="purchase-cost"
               [ngModel]="purchaseCost"
               (ngModelChange)="purchaseCost = $event"
               [minFractionDigits]="2" [min]="0" mode="decimal" name="actual_cost"
@@ -174,6 +180,9 @@ interface PurchaseDetail { id: number; [key: string]: string | number | boolean 
   `,
 })
 export class PurchaseDetailPage {
+  private readonly enumLabel = inject(EnumLabelPipe);
+  private readonly moneyPipe = new MoneyPipe();
+
   private api = inject(ApiClient);
   private toast = inject(ToastService);
   private auth = inject(AuthService);
@@ -205,7 +214,7 @@ export class PurchaseDetailPage {
       firstValueFrom(this.api.get<PurchaseDetail>(`/purchase-requests/${params.id}`)),
   });
 
-  /** data.value() throws on an errored resource (e.g. 404) — null keeps the template alive */
+  /** (data.hasValue() ? data.value() : null) throws on an errored resource (e.g. 404) — null keeps the template alive */
   readonly safeValue = computed(() => {
     try {
       return this.data.value() ?? null;
@@ -215,7 +224,7 @@ export class PurchaseDetailPage {
   });
 
   /** Blade: @can('approve_custody') — managers/accountants review */
-  readonly canReview = computed(() => this.auth.can('may_approve_custody'));
+  readonly canReview = computed(() => this.auth.can('may_approve_procurement')); // OWNER-2: was may_approve_custody (copy-paste)
 
   readonly estimated = computed(() => parseFloat(String(this.safeValue()?.estimated_cost ?? '0')) || 0);
 
@@ -242,7 +251,7 @@ export class PurchaseDetailPage {
    * only, so pending-or-manager is the closest enforceable rule (server 403s).
    */
   canDelete(item: PurchaseDetail): boolean {
-    return this.auth.can('is_manager') || this.statusOf(item) === 'pending';
+    return this.auth.can('may_manage_procurement') || this.statusOf(item) === 'pending';
   }
 
   statusOf(item: PurchaseDetail): string {
@@ -257,10 +266,11 @@ export class PurchaseDetailPage {
     return [
       { label: 'procurement.purchase.col_requester', value: String(item.requested_by ?? '—') },
       { label: 'procurement.purchase.form.supplier', value: String(item.supplier ?? '—') },
-      { label: 'procurement.purchase.form.category', value: String(item.category ?? '—') },
-      { label: 'procurement.purchase.form.priority', value: String(item.priority ?? '—') },
-      { label: 'procurement.purchase.form.estimated_cost', value: String(item.estimated_cost ?? '—') },
-      { label: 'procurement.purchase.detail.actual_cost', value: String(item.actual_cost ?? '—') },
+      // W11 (round 6): the code's Arabic name, and money as money — they printed the raw code and the bare number
+      { label: 'procurement.purchase.form.category', value: text(item.category) === null ? '—' : this.enumLabel.transform(text(item.category) ?? '', 'purchase_category') },
+      { label: 'procurement.purchase.form.priority', value: text(item.priority) === null ? '—' : this.enumLabel.transform(text(item.priority) ?? '', 'priority') },
+      { label: 'procurement.purchase.form.estimated_cost', value: amount(item.estimated_cost) === null ? '—' : this.moneyPipe.transform(amount(item.estimated_cost) ?? 0) },
+      { label: 'procurement.purchase.detail.actual_cost', value: amount(item.actual_cost) === null ? '—' : this.moneyPipe.transform(amount(item.actual_cost) ?? 0) },
       { label: 'common.description', value: String(item.description ?? '—') },
       { label: 'procurement.purchase.form.needed_by', value: String(item.needed_by ?? '—') },
       { label: 'transfer.list.col_rejection', value: String(item.rejection_reason ?? '—') },

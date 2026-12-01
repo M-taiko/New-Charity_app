@@ -121,11 +121,9 @@ function rowMatches(row: unknown, value: TableFilterValue | undefined, def: Tabl
       }
       return true;
     }
-    case 'date-range':
-    case 'month': {
+    case 'date-range': {
       const range = value as { from?: string; to?: string } | undefined;
-      const raw = String(cell ?? '');
-      const date = raw.slice(0, 10);
+      const date = String(cell ?? '').slice(0, 10);
       if (!/^\d{4}-\d{2}-\d{2}$/.test(date)) {
         return false;
       }
@@ -136,6 +134,22 @@ function rowMatches(row: unknown, value: TableFilterValue | undefined, def: Tabl
         return false;
       }
       return true;
+    }
+    case 'month': {
+      // W2 (round 6): a month is YYYY-MM. The cell is a full date (or a month); the value is a month,
+      // or a range of months. Compared on the month alone — before, a full date was required of the
+      // value, so a month filter removed every row.
+      const month = String(cell ?? '').slice(0, 7);
+      if (!/^\d{4}-\d{2}$/.test(month)) {
+        return false;
+      }
+      if (value !== null && typeof value === 'object' && !Array.isArray(value)) {
+        const range = value as { from?: string; to?: string };
+        const from = range.from?.slice(0, 7);
+        const to = range.to?.slice(0, 7);
+        return (!from || month >= from) && (!to || month <= to);
+      }
+      return month === String(value ?? '').slice(0, 7);
     }
     default:
       return true;
@@ -179,6 +193,24 @@ export function deriveFilters(columns: readonly { field: string; header: string;
     const allDates = nonNull.every((v) => /^\d{4}-\d{2}-\d{2}/.test(String(v)));
     // a yes/no column is a yes/no filter. As a select of its values it offered "true"
     const allBooleans = nonNull.every((v) => typeof v === 'boolean');
+    // W18 (round 6, F-098): a column whose every value is an { id, name } object used to
+    // stringify into «[object Object]» options — it filters by id and shows the name
+    const isIdName = (v: unknown): v is { id: string | number; name: string } =>
+      typeof v === 'object' && v !== null && 'id' in (v as Record<string, unknown>) && 'name' in (v as Record<string, unknown>);
+    const objects = nonNull.filter(isIdName);
+    if (objects.length === nonNull.length && nonNull.length > 0) {
+      const seen = new Map<string | number, string>();
+      for (const v of objects) {
+        if (!seen.has(v.id)) seen.set(v.id, v.name);
+      }
+      const options = [...seen.entries()].map(([id, name]) => ({ value: id, label: name }));
+      if (options.length > 0 && options.length <= 12) {
+        defs.push({ key: `${col.field}.id`, label: col.header, type: 'select', options, order: defs.length });
+        continue;
+      }
+      defs.push({ key: col.field, label: col.header, type: 'text', order: defs.length });
+      continue;
+    }
     if (allBooleans) {
       defs.push({ key: col.field, label: col.header, type: 'boolean', order: defs.length });
     } else if (allNumbers && !allDates) {
@@ -258,4 +290,66 @@ export function filterParams(filters: Record<string, unknown> | null | undefined
     out[`filter[${key}]`] = String(value);
   }
   return out;
+}
+
+/** the keys of the address that say what a list shows: the search, the page, the page size and the sort */
+const LIST_ADDRESS_KEYS: ReadonlySet<string> = new Set(['q', 'page', 'per_page', 'sort']);
+/** the table's filters ride the address as filter[key] (and filter[key][part] for ranges) */
+const FILTER_ADDRESS_PREFIX = 'filter[';
+
+/** the list state as the address carries it (W2, round 6) */
+export interface ListAddress {
+  readonly q: string;
+  /** 1 when the address names no page */
+  readonly page: number;
+  /** null when the address names no page size (the table's own default stands) */
+  readonly perPage: number | null;
+  /** '' when the address names no sort */
+  readonly sort: string;
+}
+
+/** read the list state from a route's query params */
+export function readListAddress(params: Record<string, unknown>): ListAddress {
+  const q = typeof params.q === 'string' ? params.q : '';
+  const page = Number.parseInt(String(params.page ?? ''), 10);
+  const perPage = Number.parseInt(String(params.per_page ?? ''), 10);
+  const sort = typeof params.sort === 'string' ? params.sort : '';
+  return {
+    q: q.trim(),
+    page: Number.isFinite(page) && page > 1 ? page : 1,
+    perPage: Number.isFinite(perPage) && perPage > 0 ? perPage : null,
+    sort,
+  };
+}
+
+/**
+ * Rebuild the query params of a list's address (W2, round 6): the list's own keys — q, page, per_page,
+ * sort and every filter[…] — are dropped from what the address has now and added back as the list
+ * shows it, so a key that no longer applies LEAVES the address. Every other parameter stays.
+ * The default page, the default page size and "no sort" are not written.
+ */
+export function rebuildListParams(
+  current: Record<string, unknown>,
+  list: { readonly q: string; readonly page: number; readonly perPage: number; readonly defaultPerPage: number; readonly sort: string; readonly filters: Record<string, unknown> },
+): Record<string, string> {
+  const out: Record<string, string> = {};
+  for (const [key, value] of Object.entries(current)) {
+    if (LIST_ADDRESS_KEYS.has(key) || key.startsWith(FILTER_ADDRESS_PREFIX)) {
+      continue;
+    }
+    out[key] = Array.isArray(value) ? value.join(',') : String(value);
+  }
+  if (list.q.trim() !== '') {
+    out.q = list.q.trim();
+  }
+  if (list.page > 1) {
+    out.page = String(list.page);
+  }
+  if (list.perPage !== list.defaultPerPage) {
+    out.per_page = String(list.perPage);
+  }
+  if (list.sort !== '') {
+    out.sort = list.sort;
+  }
+  return { ...out, ...filterParams(list.filters) };
 }

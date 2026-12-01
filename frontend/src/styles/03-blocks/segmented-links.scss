@@ -12,7 +12,8 @@
   border-radius: var(--radius-full);
   width: fit-content;
   max-width: 100%;
-  margin-block-end: var(--space-3);
+  /* W22 (round 6, F-174): the page rhythm under app-async-page is 16 — 12 stood out beside .kpi-grid */
+  margin-block-end: var(--space-4);
 }
 
 .segmented-links__link {
