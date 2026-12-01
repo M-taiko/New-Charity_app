@@ -113,7 +113,7 @@ write): none of them changes a record in the database.
 | File | Description |
 |---|---|
 | `main.scss` | Entry that composes all layers in order: tokens → base → primeng → blocks → utilities |
-| `00-tokens/_tokens.scss` | The eight palette colors, semantic color vars, light/dark theme blocks, layout dims, motion levels |
+| `00-tokens/_tokens.scss` | The eight palette colors, semantic color vars, module accents + the sidebar's solid icon tiles, light/dark theme blocks, layout dims, motion levels |
 | `01-base/_reset.scss` | Reset + global SVG icon rules (stroke follows `currentColor`) + skip-link |
 | `01-base/_typography.scss` | Font stacks and Arabic typography scale |
 | `01-base/print.scss` | Print styles (hides sidebars/filter bars, ledger-friendly) |
@@ -166,8 +166,8 @@ write): none of them changes a record in the database.
 
 | File | Description |
 |---|---|
-| `shell/shell.component.ts` | Right-side sidebar + top bar + content grid; collapse/expand with state-aware RTL chevron |
-| `shell/nav-items.ts` | Navigation tree per permission |
+| `shell/shell.component.ts` | Right-side sidebar + top bar + content grid; a fixed brand stamp, a scrolling nav of module-coloured rows and a foot; collapse/expand with state-aware RTL chevron; accordion that rolls open and shut; drawer close button on phones |
+| `shell/nav-items.ts` | Navigation tree per permission, each row with its own colour (`accent`) |
 | `topbar/topbar.component.ts` | Page title, theme toggle, menu button, and the search box that opens the palette (`Ctrl+K` / `Cmd+K`) |
 | `bottom-nav/bottom-nav.component.ts` | Phone bottom navigation |
 | `command-palette/command-palette.component.ts` | Ctrl+K command palette: pages and recent pages, and — from two characters — records from `GET /search` (custodies, expenses, social cases, users), grouped, with "see all results" |

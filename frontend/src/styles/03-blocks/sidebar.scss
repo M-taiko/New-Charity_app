@@ -1,49 +1,65 @@
-/* Sidebar — the Stitch _2 aside (D-01). 256px (token), icon tiles on every
-   nav item, primary-container active state in BRAND BROWN (no module
-   accents), accordion children, numeric badges. Token-driven: one set of
-   rules renders both themes. */
+/* Sidebar — the app's wayfinding (D-01, redesigned). The aside is its own
+   surface with a hairline edge, in three fixed parts: the brand stamp, the
+   scrolling nav, and the foot with the collapse toggle. Every row wears its
+   module colour — a tinted tile around a glyph in that colour, a different
+   hue per row (data-accent → --module-*, the bridges in accent.scss); the
+   active row rises as a raised pill around the solid tile.
+   Children hang under their parent on a tree rail in the gutter and roll
+   open and shut; the 64px rail keeps the same tiles between hairline
+   separators. Token-driven: one set of rules renders both themes. */
+
 .sidebar {
+  /* what a row without data-accent starts from (the bridges live in accent.scss) */
+  --module-accent: var(--accent-slate);
+  --module-accent-rgb: var(--accent-slate-rgb);
+
   width: var(--sidebar-w);
-  background: var(--color-surface);
+  background: var(--sidebar-bg);
+  /* the edge — where the list ends and the page begins */
   border-inline-end: 1px solid var(--color-hairline);
   display: flex;
   flex-direction: column;
   position: sticky;
   top: 0;
   height: 100vh;
-  overflow-y: auto;
+  /* only the nav scrolls — the stamp and the foot stay put */
+  overflow: hidden;
   transition: width var(--dur-base) var(--ease-out);
   z-index: 950;
 }
 
-.sidebar--collapsed {
-  width: var(--sidebar-w-collapsed);
+/* The row and tile states are variables, so a hover or an active state set on
+   a branch ROW reaches the link, the tile and the badge inside it. A var() in
+   a custom property resolves on the element that declares it, so the defaults
+   are declared where the accent is known — on .sidebar, and again (zero
+   specificity, a state must still win) on every accent-bearing row. */
+.sidebar,
+:where(.sidebar [data-accent]) {
+  --row-bg: transparent;
+  --row-tint: transparent;
+  --row-fg: var(--color-text-muted);
+  --row-shadow: none;
+  --tile-c: rgb(var(--module-accent-rgb) / var(--sidebar-tint));
+  --tile-ink: var(--module-accent);
 }
 
-/* ── Brand block: 64px tall, outline border, NS monogram tile ── */
+/* ── Brand: 64px tall, level with the top bar's ruled line — the NS stamp the
+   login page draws, in the theme's primary ── */
 .sidebar__brand {
   display: flex;
   align-items: center;
-  gap: var(--space-2);
-  padding-inline: var(--space-4);
-  border-block-end: 1px solid var(--color-hairline);
+  gap: var(--space-3);
+  flex-shrink: 0;
   min-height: var(--topbar-h);
+  padding-inline: var(--space-3);
+  border-block-end: 1px solid var(--color-hairline);
 }
 
 .sidebar__brand-mark {
   width: 36px;
   height: 36px;
   flex-shrink: 0;
-  border-radius: var(--radius-m);
-  background: var(--color-primary-soft);
-  color: var(--color-on-primary-soft);
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  font-family: var(--font-display);
-  font-size: var(--text-md);
-  font-weight: 700;
-  letter-spacing: 0.5px;
+  color: var(--color-primary);
 }
 
 .sidebar__brand-text {
@@ -53,96 +69,145 @@
   gap: 1px;
 }
 
+/* the full name: too wide for one line (218px at 14px against ~184px), it
+   wraps onto a second inside the 64px row; three lines and more still clamp */
 .sidebar__brand-name {
   font-family: var(--font-display);
   font-size: var(--text-sm);
   font-weight: 700;
-  white-space: nowrap;
+  line-height: 1.3;
+  display: -webkit-box;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
   overflow: hidden;
-  text-overflow: ellipsis;
+  overflow-wrap: anywhere;
 }
 
 .sidebar__brand-subtitle {
   font-size: 11px;
   font-weight: 500;
+  line-height: 1.4;
   color: var(--color-text-muted);
   white-space: nowrap;
   overflow: hidden;
   text-overflow: ellipsis;
 }
 
-/* ── Nav groups: label-sm muted headers, 24px between groups ── */
-/* R3-02: gap 0 — the old 32px nav gap sat between EVERY child (labels,
-   branches, links) and made a 66px pitch for 40px links. Separation now
-   comes from the group label's own margins; item pitch ≈ 42px. */
-.sidebar nav {
+/* ── Nav: 40px rows on a 42px pitch (R3-02: ≤ 48px), group labels between ── */
+.sidebar__nav {
   flex: 1;
-  padding: var(--space-2);
+  /* a flex child only scrolls with this */
+  min-height: 0;
+  padding: var(--space-2) var(--space-3);
   display: flex;
   flex-direction: column;
-  gap: 0;
+  gap: 2px;
+  overflow-y: auto;
+  /* a thin scrollbar that only shows under the pointer or a focused row
+     (Chrome 121+ / Firefox take the standard properties, Chrome 109 the
+     ::-webkit- ones — a set scrollbar-width turns those off) */
+  scrollbar-width: thin;
+  scrollbar-color: transparent transparent;
+  /* scroll shadows: a cover in the sidebar's own tone travels WITH the
+     content, the shadow stays put — scrolled, the cover leaves and the shadow
+     shows. Each cover is opaque at its own edge (where it hides the shadow)
+     and fades toward the list, so there is never a hard line. */
+  background:
+    linear-gradient(var(--sidebar-bg) 40%, transparent) center top,
+    linear-gradient(transparent 40%, var(--sidebar-bg) 60%) center bottom,
+    radial-gradient(farthest-side at 50% 0, rgb(0 0 0 / 14%), transparent) center top,
+    radial-gradient(farthest-side at 50% 100%, rgb(0 0 0 / 14%), transparent) center bottom;
+  background-repeat: no-repeat;
+  background-size: 100% 24px, 100% 24px, 100% 12px, 100% 12px;
+  background-attachment: local, local, scroll, scroll;
+}
+
+.sidebar__nav::-webkit-scrollbar {
+  width: 8px;
+}
+
+.sidebar__nav::-webkit-scrollbar-thumb {
+  background: transparent;
+  border-radius: var(--radius-full);
+}
+
+.sidebar__nav::-webkit-scrollbar-track {
+  background: transparent;
+}
+
+.sidebar:hover .sidebar__nav,
+.sidebar__nav:focus-within {
+  scrollbar-color: var(--color-hairline) transparent;
+}
+
+.sidebar:hover .sidebar__nav::-webkit-scrollbar-thumb,
+.sidebar__nav:focus-within::-webkit-scrollbar-thumb {
+  background: var(--color-hairline);
+}
+
+.sidebar__nav > * {
+  flex-shrink: 0;
 }
 
 .sidebar__group-label {
-  padding: 0 var(--space-2) 1px;
-  margin-block: var(--space-2) 0;
+  padding: 0 var(--space-3);
+  margin-block: var(--space-3) var(--space-1);
   font-size: 11px;
-  font-weight: 500;
+  font-weight: 600;
+  line-height: 1.4;
   color: var(--color-text-muted);
   white-space: nowrap;
-  line-height: 1.2;
+  overflow: hidden;
+  text-overflow: ellipsis;
 }
 
-.sidebar nav > .sidebar__group-label:first-child {
+.sidebar__nav > .sidebar__group-label:first-child {
   margin-block-start: 0;
 }
 
-.sidebar--collapsed .sidebar__group-label,
-.sidebar--collapsed .sidebar__brand-text,
-.sidebar--collapsed .sidebar__link-label,
-.sidebar--collapsed .sidebar__badge,
-.sidebar--collapsed .sidebar__chevron,
-.sidebar--collapsed .sidebar__children {
-  display: none;
-}
-
-/* ── Nav items: ~40px rows, icon in a 28px tile + body-md label.
+/* ── Nav items: ~40px rows, the icon in a 32px module tile + body-md label.
    R2-01: route-less accordion parents render as <button> — reset the UA
    chrome (grey fill + 2px border) so links and buttons look identical ── */
 .sidebar__link {
   display: flex;
   align-items: center;
-  gap: var(--space-2);
+  gap: var(--space-3);
   min-height: 40px;
   padding: var(--space-1) var(--space-2);
-  margin-block: 0;
-  border-radius: var(--radius-m);
-  color: var(--color-text-muted);
+  border-radius: var(--sidebar-item-radius);
+  /* the row's own tint over its base — the active row's module colour */
+  background: linear-gradient(var(--row-tint), var(--row-tint)) var(--row-bg);
+  box-shadow: var(--row-shadow);
+  color: var(--row-fg);
   text-decoration: none;
   white-space: nowrap;
   /* button reset (no-op for the <a> variants) */
   appearance: none;
-  background: none;
   border: 0;
   font: inherit;
   width: 100%;
   text-align: start;
   cursor: pointer;
-  transition: background-color var(--dur-fast) var(--ease-out), color var(--dur-fast) var(--ease-out);
+  transition: background-color var(--dur-fast) var(--ease-out), color var(--dur-fast) var(--ease-out),
+    box-shadow var(--dur-fast) var(--ease-out);
 }
 
-.sidebar__link:hover {
-  background: var(--color-surface-inset);
-  color: var(--color-text);
+/* the ring follows the pill from inside — never clipped by the scrolling nav */
+.sidebar__link:focus-visible {
+  outline: 2px solid var(--color-focus);
+  outline-offset: -2px;
 }
 
+/* the module tile: the accent at a tint, the glyph in the accent — solid
+   (with the theme's on-colour) only on the active row */
 .sidebar__link-tile {
-  width: 28px;
-  height: 28px;
+  width: 32px;
+  height: 32px;
   flex-shrink: 0;
-  border-radius: var(--radius-m);
-  background: var(--color-surface-inset);
-  color: var(--color-text-muted);
+  /* softer than the row, the way the KPI icon chips are */
+  border-radius: calc(var(--radius-l) - 2px);
+  background-color: var(--tile-c);
+  color: var(--tile-ink);
   display: inline-flex;
   align-items: center;
   justify-content: center;
@@ -150,96 +215,244 @@
 }
 
 .sidebar__link-icon {
-  width: 18px;
-  height: 18px;
+  width: 20px;
+  height: 20px;
   flex-shrink: 0;
 }
 
 .sidebar__link-label {
+  flex: 1;
+  min-width: 0;
   font-size: var(--text-sm);
   font-weight: 400;
+  overflow: hidden;
+  text-overflow: ellipsis;
 }
 
-/* ── Active: primary-container bg, on-primary-container label w600, tile
-       flips to primary with a white glyph — BRAND BROWN always (D-01);
-       the per-module accent variants are retired ── */
-.sidebar__link--active {
-  background: var(--color-primary-soft);
-  color: var(--color-on-primary-soft);
-
-  .sidebar__link-label {
-    font-size: var(--text-sm);
-    font-weight: 600;
-  }
-
-  .sidebar__link-tile {
-    background: var(--color-primary);
-    color: var(--color-on-primary);
-  }
-
-  .sidebar__link-icon {
-    stroke-width: 2.2;
-  }
+.sidebar__link:hover,
+.sidebar__branch-row:hover {
+  --row-bg: var(--sidebar-hover);
+  --row-fg: var(--color-text);
+  --tile-c: rgb(var(--module-accent-rgb) / var(--sidebar-tint-hover));
 }
 
-/* ── D-01 accordion parents: row link + chevron toggle, children indented ── */
+/* ── Active: the row rises above the surface — a raised pill, its tile SOLID
+   in the module accent. Hover keeps it; only one row is ever active (B-10). ── */
+.sidebar__link--active,
+.sidebar__link--active:hover,
+.sidebar__branch-row--active,
+.sidebar__branch-row--active:hover {
+  --row-bg: var(--sidebar-active-bg);
+  --row-tint: transparent;
+  --row-fg: var(--color-text);
+  --row-shadow: var(--sidebar-active-shadow), inset 0 0 0 1px var(--sidebar-active-edge);
+  --tile-c: var(--module-accent);
+  --tile-ink: var(--sidebar-accent-on);
+}
+
+.sidebar__link--active .sidebar__link-label,
+.sidebar__branch-row--active .sidebar__link-label {
+  font-weight: 600;
+}
+
+.sidebar__link--active .sidebar__link-icon,
+.sidebar__branch-row--active .sidebar__link-icon {
+  stroke-width: 2;
+}
+
+/* ── A branch whose child page is open: oriented, not highlighted — the label
+   reads as text while the child wears the active pill ── */
+.sidebar__link--parent-active {
+  --row-fg: var(--color-text);
+}
+
+.sidebar__link--parent-active .sidebar__link-label {
+  font-weight: 600;
+}
+
+/* ── D-01 accordion parents: link + badge + chevron in ONE pill — the row
+   paints, the link inside it does not ── */
 .sidebar__branch-row {
   display: flex;
   align-items: center;
   gap: var(--space-1);
+  border-radius: var(--sidebar-item-radius);
+  background: linear-gradient(var(--row-tint), var(--row-tint)) var(--row-bg);
+  box-shadow: var(--row-shadow);
+  transition: background-color var(--dur-fast) var(--ease-out), box-shadow var(--dur-fast) var(--ease-out);
 }
 
 .sidebar__branch-row .sidebar__link {
   flex: 1;
   min-width: 0;
+  background: transparent;
+  box-shadow: none;
 }
 
 .sidebar__chevron {
   appearance: none;
   background: transparent;
   border: 0;
-  padding: var(--space-1);
-  border-radius: var(--radius-s);
+  width: 28px;
+  height: 28px;
+  flex-shrink: 0;
+  margin-inline-end: var(--space-1);
+  border-radius: var(--radius-full);
   color: var(--color-text-muted);
   cursor: pointer;
   display: inline-flex;
   align-items: center;
   justify-content: center;
+  transition: background-color var(--dur-fast) var(--ease-out), color var(--dur-fast) var(--ease-out);
 }
 
 .sidebar__chevron:hover {
-  background: var(--color-surface-inset);
+  background: var(--sidebar-chevron-hover);
   color: var(--color-text);
 }
 
 .sidebar__chevron:focus-visible {
   outline: 2px solid var(--color-focus);
-  outline-offset: 1px;
+  outline-offset: -2px;
 }
 
 .sidebar__chevron-icon {
-  width: 14px;
-  height: 14px;
-  transition: rotate var(--dur-fast) var(--ease-out);
+  width: 16px;
+  height: 16px;
+  transition: rotate var(--dur-base) var(--ease-out);
 }
 
 .sidebar__branch--open .sidebar__chevron-icon {
   rotate: 180deg;
 }
 
+/* ── Children: 40px rows beside the parent's tree rail — a bare glyph in the
+   module colour that turns the solid tile when hovered or active. The rail
+   sits in the gutter, so it never crosses a highlighted row. ── */
 .sidebar__children {
-  display: flex;
-  flex-direction: column;
-  padding-inline-start: calc(var(--space-4) + var(--space-2));
-  margin-block: 1px;
+  display: grid;
+  grid-template-rows: 1fr;
+}
+
+.sidebar__children-inner {
+  position: relative;
+  min-height: 0;
+  overflow: hidden;
+  margin-inline-start: var(--space-5);
+  /* inside the animated track — room for a child's focus ring */
+  padding-block: 2px;
+}
+
+/* the rail: the parent's colour, faded */
+.sidebar__children-inner::before {
+  content: '';
+  position: absolute;
+  inset-block: var(--space-1);
+  inset-inline-start: 0;
+  inline-size: 2px;
+  border-radius: var(--radius-full);
+  background: rgb(var(--module-accent-rgb) / 45%);
+}
+
+/* bare until hovered or active — zero specificity, so the state rules
+   further up still win */
+:where(.sidebar__link--child) {
+  --tile-c: transparent;
+  --tile-ink: var(--module-accent);
 }
 
 .sidebar__link--child {
-  min-height: 36px;
-  font-size: var(--text-xs);
+  /* the pill starts after the rail */
+  width: auto;
+  margin-inline-start: var(--space-3);
+  padding-inline-start: var(--space-2);
 }
 
-/* D-01: numeric badge (Stitch badge-numeric) — primary-container chip */
+.sidebar__link--child .sidebar__link-tile {
+  width: 24px;
+  height: 24px;
+  border-radius: var(--radius-s);
+}
+
+.sidebar__link--child .sidebar__link-icon {
+  width: 16px;
+  height: 16px;
+}
+
+/* the panel rolls open and shut — only once the user has toggled a branch
+   (sidebar__nav--animated), never on a page load or a route change */
+@media (prefers-reduced-motion: no-preference) {
+  .sidebar__nav--animated .sidebar__children--entering {
+    animation: sidebar-accordion-open var(--dur-base) var(--ease-out);
+  }
+
+  .sidebar__nav--animated .sidebar__children--leaving {
+    animation: sidebar-accordion-close var(--dur-base) var(--ease-out) both;
+  }
+}
+
+/* reduced motion: nothing moves on an axis — the panel only cross-fades */
+@media (prefers-reduced-motion: reduce) {
+  .sidebar__nav--animated .sidebar__children--entering {
+    animation: sidebar-fade-in var(--dur-fast) linear;
+  }
+
+  .sidebar__nav--animated .sidebar__children--leaving {
+    animation: sidebar-fade-out var(--dur-fast) linear both;
+  }
+}
+
+/* a closing panel is on its way out — not a click target */
+.sidebar__children--leaving {
+  pointer-events: none;
+}
+
+@keyframes sidebar-accordion-open {
+  from {
+    grid-template-rows: 0fr;
+    opacity: 0;
+  }
+
+  to {
+    grid-template-rows: 1fr;
+    opacity: 1;
+  }
+}
+
+@keyframes sidebar-accordion-close {
+  from {
+    grid-template-rows: 1fr;
+    opacity: 1;
+  }
+
+  to {
+    grid-template-rows: 0fr;
+    opacity: 0;
+  }
+}
+
+@keyframes sidebar-fade-in {
+  from {
+    opacity: 0;
+  }
+
+  to {
+    opacity: 1;
+  }
+}
+
+@keyframes sidebar-fade-out {
+  from {
+    opacity: 1;
+  }
+
+  to {
+    opacity: 0;
+  }
+}
+
+/* ── D-01: numeric badge (Stitch badge-numeric) — the brand chip; it stays
+   solid on the active row too, where it still has to catch the eye ── */
 .sidebar__badge {
   min-width: 20px;
   height: 20px;
@@ -249,7 +462,7 @@
   background: var(--color-primary);
   color: var(--color-on-primary);
   font-size: 11px;
-  font-weight: 600;
+  font-weight: 700;
   font-variant-numeric: tabular-nums;
   display: inline-flex;
   align-items: center;
@@ -257,58 +470,64 @@
   flex-shrink: 0;
 }
 
-.sidebar__link--child .sidebar__badge {
-  margin-inline-start: auto;
+/* ── Foot: the collapse toggle, pinned under a ruled line — a quiet row with
+   a bare chevron (a control, not a module) ── */
+.sidebar__foot {
+  flex-shrink: 0;
+  padding: var(--space-2) var(--space-3);
+  border-block-start: 1px solid var(--color-hairline);
 }
 
-/* ── Collapse toggle pinned at the foot ── */
 .sidebar__toggle {
-  margin-block-start: auto;
-  border-block-start: 1px solid var(--color-hairline);
-  border-radius: 0;
-  justify-content: flex-start;
-  /* strip the browser's default button chrome — theme colors apply cleanly */
-  appearance: none;
-  background: transparent;
-  border-inline: 0;
-  border-block-end: 0;
-  font: inherit;
-  cursor: pointer;
-  min-height: 44px;
+  --tile-c: transparent;
+  --tile-ink: var(--color-text-muted);
 }
 
 .sidebar__toggle:hover {
-  background: var(--color-surface-inset);
+  --tile-ink: var(--color-text);
 }
 
 .sidebar__toggle:focus-visible {
+  outline-offset: -2px;
+}
+
+/* ── The drawer's close button (phones only — shown by the drawer block) ── */
+.sidebar__close {
+  display: none;
+  appearance: none;
+  background: transparent;
+  border: 0;
+  width: 40px;
+  height: 40px;
+  margin-inline-start: auto;
+  flex-shrink: 0;
+  border-radius: var(--radius-m);
+  color: var(--color-text-muted);
+  align-items: center;
+  justify-content: center;
+  cursor: pointer;
+  transition: background-color var(--dur-fast) var(--ease-out), color var(--dur-fast) var(--ease-out);
+}
+
+.sidebar__close:hover {
+  background: var(--sidebar-hover);
+  color: var(--color-text);
+}
+
+.sidebar__close:focus-visible {
   outline: 2px solid var(--color-focus);
   outline-offset: -2px;
 }
 
-/* ── Collapsed: center the 28px tiles inside the 64px rail ── */
-.sidebar--collapsed .sidebar__link {
-  justify-content: center;
-  padding-inline: 0;
+.sidebar__close-icon {
+  width: 20px;
+  height: 20px;
 }
 
-.sidebar--collapsed .sidebar__toggle svg {
-  transform: rotate(180deg);
-}
-
-.sidebar--collapsed .sidebar__brand {
-  justify-content: center;
-  padding-inline: 0;
-}
-
-.sidebar--collapsed nav {
-  padding-inline: var(--space-1);
-}
-
-/* Phones: the sidebar is an overlay drawer opened from the topbar */
+/* ── Phones: the sidebar is an overlay drawer opened from the topbar. It
+   always renders expanded — the collapsed state is a desktop's. ── */
 @media (max-width: 1023px) {
   .sidebar {
-    display: flex;
     position: fixed;
     inset-block: 0;
     /* RTL: inline-START is the right edge — the drawer opens from the side
@@ -318,18 +537,105 @@
     /* +16px clears the classic scrollbar sliver on Windows */
     transform: translateX(calc(100% + 16px));
     transition: transform var(--dur-base) var(--ease-out);
-    box-shadow: -6px 0 24px rgb(0 0 0 / 0.25);
+    border-start-end-radius: var(--radius-l);
+    border-end-end-radius: var(--radius-l);
+    box-shadow: -6px 0 24px rgb(0 0 0 / 25%);
     z-index: 1200;
   }
 
   .sidebar.sidebar--open {
     transform: translateX(0);
   }
+
+  /* nothing to collapse in a drawer */
+  .sidebar__foot {
+    display: none;
+  }
+
+  /* the drawer's own close button, at the end of the brand row */
+  .sidebar__close {
+    display: inline-flex;
+  }
+}
+
+/* ── Collapsed (desktops): the 64px rail — 44px pills centred between hairline
+   group separators; the label, badge and chevron step aside and the name
+   rides in title ── */
+@media (min-width: 1024px) {
+  .sidebar--collapsed {
+    width: var(--sidebar-w-collapsed);
+  }
+
+  .sidebar--collapsed .sidebar__brand {
+    justify-content: center;
+    padding-inline: 0;
+  }
+
+  .sidebar--collapsed .sidebar__brand-text,
+  .sidebar--collapsed .sidebar__link-label,
+  .sidebar--collapsed .sidebar__badge,
+  .sidebar--collapsed .sidebar__chevron,
+  .sidebar--collapsed .sidebar__children {
+    display: none;
+  }
+
+  .sidebar--collapsed .sidebar__nav {
+    padding-inline: 0;
+  }
+
+  .sidebar--collapsed .sidebar__link {
+    width: 44px;
+    margin-inline: auto;
+    padding-inline: 0;
+    justify-content: center;
+  }
+
+  /* a branch's pill is its ROW */
+  .sidebar--collapsed .sidebar__branch-row {
+    width: 44px;
+    margin-inline: auto;
+  }
+
+  /* the first label sits right under the stamp's own line */
+  .sidebar--collapsed .sidebar__nav > .sidebar__group-label:first-child {
+    display: none;
+  }
+
+  .sidebar--collapsed .sidebar__group-label {
+    align-self: center;
+    width: 24px;
+    height: 2px;
+    padding: 0;
+    margin-block: var(--space-2) var(--space-1);
+    border-radius: var(--radius-full);
+    background: var(--color-hairline);
+    color: transparent;
+    font-size: 0;
+    line-height: 0;
+    overflow: hidden;
+  }
+
+  /* the children are hidden here, so the parent of the open child page is
+     the only sign of where they are — it takes the active look itself */
+  .sidebar--collapsed .sidebar__link--parent-active,
+  .sidebar--collapsed .sidebar__branch-row--parent-active {
+    --row-bg: var(--sidebar-active-bg);
+    --row-tint: transparent;
+    --row-shadow: var(--sidebar-active-shadow), inset 0 0 0 1px var(--sidebar-active-edge);
+    --tile-c: var(--module-accent);
+    --tile-ink: var(--sidebar-accent-on);
+  }
 }
 
 .sidebar-backdrop {
   position: fixed;
   inset: 0;
-  background: rgb(0 0 0 / 0.45);
+  background: rgb(0 0 0 / 45%);
   z-index: 1100;
+}
+
+@media print {
+  .sidebar {
+    display: none;
+  }
 }

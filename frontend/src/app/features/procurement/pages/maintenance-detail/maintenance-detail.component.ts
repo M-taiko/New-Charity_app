@@ -15,8 +15,9 @@ import { ApiClient } from '@core/http/api-client';
 import { ToastService } from '@core/errors/toast.service';
 import { PageHeaderComponent } from '@shared/ui/page-header/page-header.component';
 import { AsyncPageComponent } from '@shared/ui/async-page/async-page.component';
-import { KeyValueListComponent } from '@shared/ui/key-value-list/key-value-list.component';
+import { IconComponent } from '@shared/ui/icon/icon.component';
 import { EnumLabelPipe } from '@shared/pipes/enum-label.pipe';
+import { DatetimePipe } from '@shared/pipes/datetime.pipe';
 import { StatusStampComponent } from '@shared/ui/status-stamp/status-stamp.component';
 import { PrintSheetComponent } from '@shared/ui/print-sheet/print-sheet.component';
 import { FormDialogComponent } from '@shared/ui/form-dialog/form-dialog.component';
@@ -36,7 +37,7 @@ interface MaintenanceDetail { id: number; [key: string]: string | number | boole
 @Component({
   selector: 'app-maintenance-detail',
   standalone: true,
-  imports: [TranslatePipe, FormsModule, ButtonModule, SelectModule, PageHeaderComponent, AsyncPageComponent, KeyValueListComponent, StatusStampComponent, PrintSheetComponent, FormDialogComponent, FieldComponent, ReasonDialogComponent, ConfirmDeleteComponent, ActionButtonComponent],
+  imports: [TranslatePipe, FormsModule, ButtonModule, SelectModule, PageHeaderComponent, AsyncPageComponent, StatusStampComponent, IconComponent, DatetimePipe, EnumLabelPipe, PrintSheetComponent, FormDialogComponent, FieldComponent, ReasonDialogComponent, ConfirmDeleteComponent, ActionButtonComponent],
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
     <app-async-page [resource]="data" variant="detail" [backLink]="['/procurement/maintenance']">
@@ -64,8 +65,105 @@ interface MaintenanceDetail { id: number; [key: string]: string | number | boole
             }
           </div>
 
-          <div class="u-mb-4"><app-status-stamp [status]="statusOf(item)" namespace="maintenance_request" [large]="true" /></div>
-          <app-key-value-list [items]="keyValues(item)" />
+          <!-- the request itself (redesigned 2026-12): a facts card with the primary band —
+               the custody-detail pattern — then the problem and the outcome side by side. The
+               old page was a bare stamp over one flat list of dashes. -->
+          <div class="u-mt-4">
+            <section class="card-hero">
+              <header class="card-hero__band">
+                <span>{{ itemTitle(item) }}</span>
+                <app-icon name="maintenance" [size]="18" />
+              </header>
+              <div class="card-hero__body">
+                <div class="maintenance-detail__state">
+                  <app-status-stamp [status]="statusOf(item)" namespace="maintenance_request" [large]="true" />
+                  @if (priorityOf(item); as priority) {
+                    <!-- W11 (round 6): the priority's Arabic name — it printed the raw code -->
+                    <span class="stamp" [class]="'stamp--' + priorityTone(priority)">{{ priority | enumLabel: 'priority' }}</span>
+                  }
+                </div>
+                <dl class="key-value-list">
+                  <div class="key-value-list__item">
+                    <dt class="key-value-list__key">{{ 'procurement.maintenance.col_reporter' | translate }}</dt>
+                    <dd class="key-value-list__value">{{ item.reported_by ?? '—' }}</dd>
+                  </div>
+                  <div class="key-value-list__item">
+                    <dt class="key-value-list__key">{{ 'procurement.maintenance.col_assignee' | translate }}</dt>
+                    <dd class="key-value-list__value">{{ item.assigned_to ?? '—' }}</dd>
+                  </div>
+                  <div class="key-value-list__item">
+                    <dt class="key-value-list__key">{{ 'procurement.maintenance.form.location' | translate }}</dt>
+                    <dd class="key-value-list__value">{{ item.location ?? '—' }}</dd>
+                  </div>
+                  @if (createdOf(item); as createdAt) {
+                    <div class="key-value-list__item">
+                      <dt class="key-value-list__key">{{ 'procurement.maintenance.detail.created_at' | translate }}</dt>
+                      <dd class="key-value-list__value">{{ createdAt | datetime: false }}</dd>
+                    </div>
+                  }
+                </dl>
+              </div>
+            </section>
+
+            <div class="detail-grid u-mt-4">
+              <section class="maintenance-detail__card">
+                <header class="maintenance-detail__card-head">
+                  <app-icon name="info" [size]="16" />
+                  <span>{{ 'procurement.maintenance.form.description' | translate }}</span>
+                </header>
+                <div class="maintenance-detail__card-body">
+                  @if (item.description) {
+                    <p class="maintenance-detail__text">{{ item.description }}</p>
+                  } @else {
+                    <p class="u-muted maintenance-detail__text">{{ 'procurement.maintenance.detail.no_description' | translate }}</p>
+                  }
+                </div>
+              </section>
+
+              <!-- the outcome: only the part that applies to this request -->
+              @if (statusOf(item) === 'rejected') {
+                <section class="maintenance-detail__card maintenance-detail__card--danger">
+                  <header class="maintenance-detail__card-head">
+                    <app-icon name="rejected" [size]="16" />
+                    <span>{{ 'procurement.maintenance.detail.rejection' | translate }}</span>
+                  </header>
+                  <div class="maintenance-detail__card-body">
+                    <dl class="key-value-list">
+                      <div class="key-value-list__item">
+                        <dt class="key-value-list__key">{{ 'procurement.maintenance.detail.rejected_by' | translate }}</dt>
+                        <dd class="key-value-list__value">{{ item.rejected_by ?? '—' }}</dd>
+                      </div>
+                      <div class="key-value-list__item">
+                        <dt class="key-value-list__key">{{ 'transfer.list.col_rejection' | translate }}</dt>
+                        <dd class="key-value-list__value">{{ item.rejection_reason ?? '—' }}</dd>
+                      </div>
+                    </dl>
+                  </div>
+                </section>
+              } @else {
+                <section class="maintenance-detail__card">
+                  <header class="maintenance-detail__card-head">
+                    <app-icon name="success" [size]="16" />
+                    <span>{{ 'procurement.maintenance.detail.processing' | translate }}</span>
+                  </header>
+                  <div class="maintenance-detail__card-body">
+                    <dl class="key-value-list">
+                      <div class="key-value-list__item">
+                        <dt class="key-value-list__key">{{ 'procurement.maintenance.detail.resolution_notes' | translate }}</dt>
+                        <dd class="key-value-list__value">{{ item.resolution_notes ?? '—' }}</dd>
+                      </div>
+                      @if (resolvedOf(item); as resolvedAt) {
+                        <div class="key-value-list__item">
+                          <dt class="key-value-list__key">{{ 'procurement.maintenance.detail.resolved_at' | translate }}</dt>
+                          <dd class="key-value-list__value">{{ resolvedAt | datetime: false }}</dd>
+                        </div>
+                      }
+                    </dl>
+                  </div>
+                </section>
+              }
+            </div>
+          </div>
           <ng-content />
         </app-print-sheet>
 
@@ -126,7 +224,6 @@ interface MaintenanceDetail { id: number; [key: string]: string | number | boole
   `,
 })
 export class MaintenanceDetailPage {
-  private readonly enumLabel = inject(EnumLabelPipe);
   private api = inject(ApiClient);
   private toast = inject(ToastService);
   private auth = inject(AuthService);
@@ -186,18 +283,26 @@ export class MaintenanceDetailPage {
     return `${String(item.title)} #${item.id}`;
   }
 
-  keyValues(item: MaintenanceDetail): { label: string; value: string }[] {
-    return [
-      { label: 'procurement.maintenance.col_reporter', value: String(item.reported_by ?? '—') },
-      { label: 'procurement.maintenance.col_assignee', value: String(item.assigned_to ?? '—') },
-      { label: 'procurement.maintenance.form.location', value: String(item.location ?? '—') },
-      // W11 (round 6): the priority's Arabic name — it printed the raw code
-      { label: 'procurement.maintenance.form.priority', value: typeof item.priority === 'string' && item.priority !== '' ? this.enumLabel.transform(item.priority, 'priority') : '—' },
-      { label: 'common.description', value: String(item.description ?? '—') },
-      { label: 'procurement.maintenance.detail.resolution_notes', value: String(item.resolution_notes ?? '—') },
-      { label: 'procurement.maintenance.detail.rejected_by', value: String(item.rejected_by ?? '—') },
-      { label: 'transfer.list.col_rejection', value: String(item.rejection_reason ?? '—') },
-    ];
+  /** the request's priority when it has one — the raw code; the template names it */
+  priorityOf(item: MaintenanceDetail): string | null {
+    return typeof item.priority === 'string' && item.priority !== '' ? item.priority : null;
+  }
+
+  /** the request's dates as strings — the detail comes as an open bag of values */
+  createdOf(item: MaintenanceDetail): string | null {
+    return typeof item.created_at === 'string' ? item.created_at : null;
+  }
+
+  resolvedOf(item: MaintenanceDetail): string | null {
+    return typeof item.resolved_at === 'string' ? item.resolved_at : null;
+  }
+
+  /** a priority is not a status the stamp shapes know: it borrows the nearest tone */
+  priorityTone(priority: string): string {
+    if (priority === 'urgent' || priority === 'high') {
+      return 'danger';
+    }
+    return priority === 'medium' ? 'pending' : 'success';
   }
 
   openAssign(): void {

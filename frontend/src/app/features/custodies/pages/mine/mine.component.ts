@@ -431,8 +431,22 @@ export class MyCustodiesPage {
     void this.router.navigateByUrl(`/custodies/${id}`);
   }
 
-  /** per-row action menu for the SplitButton (view rides the button itself) */
+  /**
+   * Per-row action menu for the SplitButton (view rides the button itself),
+   * built ONCE per row object. The template binding `[model]="rowMenu(row)"`
+   * runs on every change detection; a fresh array each time made PrimeNG
+   * rebuild the menu, and the hover on an item is itself a cycle — the item
+   * under the pointer was replaced before a hover or a click could land (the
+   * open menu drew fine and did nothing). Keyed by the row object: the same
+   * rows give the same menu, a reloaded list gives fresh ones.
+   */
+  private readonly rowMenus = new WeakMap<object, MenuItem[]>();
+
   rowMenu(row: { id: number; status: string }): MenuItem[] {
+    const cached = this.rowMenus.get(row);
+    if (cached) {
+      return cached;
+    }
     const items: MenuItem[] = [
       { label: this.translate.instant('custody.mine.tx_button'), command: () => { this.openTransactions(row.id); } },
     ];
@@ -440,6 +454,7 @@ export class MyCustodiesPage {
       items.push({ label: this.translate.instant('custody.mine.quick_donation'), command: () => { this.donationDlg().open(); this.openDonation(row.id); } });
       items.push({ label: this.translate.instant('custody.mine.return_to_treasury'), command: () => { this.refundDlg().open(); this.openRefund(row.id); } });
     }
+    this.rowMenus.set(row, items);
     return items;
   }
 

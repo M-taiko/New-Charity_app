@@ -6,26 +6,31 @@ import { ButtonModule } from 'primeng/button';
 import { PollingService } from '@core/polling/polling.service';
 import { NotificationReadService } from '@core/notifications/notification-read.service';
 import { LocalStorageService } from '@core/storage/local-storage.service';
+import { PopoverFocusDirective } from '@core/popover/popover-focus.directive';
 import { RelativeTimePipe } from '@shared/pipes/relative-time.pipe';
 import { iconSymbol } from '@shared/ui/icon/icon-symbol';
 
 /**
- * Notification bell (plan 11.15): unread count, dropdown, mark-all-read, and
- * the audible alert (T22) with a mute option remembered per user. The chime
- * is a tiny WebAudio oscillator — no audio file, no external asset. The
- * dropdown is a plain positioned panel closed by outside click (Chrome 109
- * safe, no overlay API dependency).
+ * Notification bell (plan 11.15): unread count, a dropdown panel, mark-all-read,
+ * and the audible alert (T22) with a mute option remembered per user. The chime
+ * is a tiny WebAudio oscillator — no audio file, no external asset.
+ *
+ * The panel (redesigned 2026-12) is a header popover (popover.scss): fixed
+ * under the top bar over a click-away backdrop, with the page scroll-locked
+ * while it is open — the page used to keep scrolling behind an open panel. It
+ * closes on Escape, keeps Tab inside, and gives the focus back to the bell.
  */
 @Component({
   selector: 'app-notification-bell',
   standalone: true,
-  imports: [TranslatePipe, ButtonModule, RelativeTimePipe, RouterLink],
+  imports: [TranslatePipe, ButtonModule, RelativeTimePipe, RouterLink, PopoverFocusDirective],
   template: `
     <div class="notification-bell" #root>
       <button
         type="button"
         class="topbar__icon-btn"
-        (click)="openSignal.set(!openSignal())"
+        (click)="toggle()"
+        [attr.aria-haspopup]="'dialog'"
         [attr.aria-expanded]="openSignal()"
         [attr.aria-label]="'nav.notifications' | translate"
       >
@@ -38,12 +43,33 @@ import { iconSymbol } from '@shared/ui/icon/icon-symbol';
       </button>
 
       @if (openSignal()) {
-        <div class="notification-bell__panel" role="dialog" [attr.aria-label]="'nav.notifications' | translate">
+        <div class="popover-backdrop" (click)="openSignal.set(false)" aria-hidden="true"></div>
+        <div
+          class="notification-bell__panel popover-panel"
+          role="dialog"
+          tabindex="-1"
+          appPopoverFocus
+          (closed)="openSignal.set(false)"
+          [attr.aria-label]="'nav.notifications' | translate"
+        >
           <div class="notification-bell__head">
-            <strong class="notification-bell__title">{{ 'nav.notifications' | translate }}</strong>
-            <p-button [label]="'notifications.mark_all' | translate" size="small" [text]="true" [disabled]="markingAll()" [loading]="markingAll()" (onClick)="markAll()" />
+            <div class="notification-bell__heading">
+              <strong class="notification-bell__title">{{ 'nav.notifications' | translate }}</strong>
+              @if (unread() > 0) {
+                <span class="notification-bell__count u-bidi" [attr.aria-label]="'notifications.unread' | translate">{{ unread() }}</span>
+              }
+            </div>
+            <!-- the panel's first .p-button — what the audit's mark-all click looks for -->
+            <p-button
+              [label]="'notifications.mark_all' | translate"
+              size="small"
+              [text]="true"
+              [disabled]="markingAll()"
+              [loading]="markingAll()"
+              (onClick)="markAll()"
+            />
           </div>
-          <div class="notification-bell__list">
+          <div class="notification-bell__list popover-scroll">
             @for (item of latest(); track item.id) {
               <a
                 class="notification-bell__item"
@@ -51,25 +77,41 @@ import { iconSymbol } from '@shared/ui/icon/icon-symbol';
                 [routerLink]="item.link || '/notifications'"
                 (click)="openItem(item)"
               >
-                <span class="notification-bell__item-title">{{ item.title }}</span>
-                <span class="notification-bell__item-text">{{ item.message }}</span>
-                <span class="notification-bell__item-text">{{ item.created_at | relativeTime }}</span>
+                <!-- an unread row's dot — not colour alone: read rows have none -->
+                <span class="notification-bell__dot" aria-hidden="true"></span>
+                <span class="notification-bell__item-body">
+                  <span class="notification-bell__item-title">{{ item.title }}</span>
+                  <span class="notification-bell__item-text notification-bell__item-message">{{ item.message }}</span>
+                  <span class="notification-bell__item-text notification-bell__item-time">{{ item.created_at | relativeTime }}</span>
+                </span>
               </a>
             } @empty {
-              <p class="notification-bell__empty u-muted">{{ 'notifications.empty' | translate }}</p>
+              <div class="notification-bell__empty">
+                <span class="notification-bell__empty-icon" aria-hidden="true">
+                  <svg width="24" height="24">
+                    <use [attr.href]="'assets/icons/sprite.svg#tabler-' + iconSymbol('bell')" />
+                  </svg>
+                </span>
+                <p class="notification-bell__empty-text">{{ 'notifications.empty' | translate }}</p>
+              </div>
             }
           </div>
           <div class="notification-bell__foot">
             <a routerLink="/notifications" class="notification-bell__all" (click)="openSignal.set(false)">
               {{ 'notifications.view_all' | translate }}
+              <svg width="14" height="14" aria-hidden="true">
+                <use [attr.href]="'assets/icons/sprite.svg#tabler-' + iconSymbol('chevron')" />
+              </svg>
             </a>
             <button
               type="button"
-              class="topbar__icon-btn notification-bell__mute"
+              class="notification-bell__mute"
               (click)="toggleMute()"
+              [attr.aria-pressed]="muted()"
               [attr.aria-label]="(muted() ? 'notifications.unmute' : 'notifications.mute') | translate"
+              [title]="(muted() ? 'notifications.unmute' : 'notifications.mute') | translate"
             >
-              <svg width="14" height="14" aria-hidden="true">
+              <svg width="16" height="16" aria-hidden="true">
                 <use [attr.href]="'assets/icons/sprite.svg#tabler-' + iconSymbol(muted() ? 'closed' : 'bell')" />
               </svg>
             </button>
@@ -77,42 +119,6 @@ import { iconSymbol } from '@shared/ui/icon/icon-symbol';
         </div>
       }
     </div>
-  `,
-  styles: `
-    .notification-bell__head,
-    .notification-bell__foot {
-      padding: var(--space-2) var(--space-3);
-    }
-
-    .notification-bell__foot {
-      border-block-start: 1px solid var(--color-hairline);
-    }
-
-    .notification-bell__title {
-      font-size: var(--text-sm);
-    }
-
-    .notification-bell__item {
-      text-decoration: none;
-      color: inherit;
-    }
-
-    .notification-bell__empty {
-      padding: var(--space-4);
-    }
-
-    .notification-bell__all {
-      font-size: var(--text-xs);
-    }
-
-    .notification-bell__mute {
-      width: 28px;
-      height: 28px;
-    }
-
-    /* W17 (round 6, F-133): the panel's positioning moved to
-       03-blocks/notification-bell.scss — it docks to the VIEWPORT, not the
-       40px bell, so a phone can hold it */
   `,
   changeDetection: ChangeDetectionStrategy.OnPush,
 })
@@ -130,6 +136,14 @@ export class NotificationBellComponent implements OnDestroy {
   readonly muted = signal(this.storage.get('notifications.muted', false));
 
   private lastChimeCount = this.storage.get('notifications.lastCount', 0);
+
+  /** the bell: open, or shut */
+  toggle(): void {
+    this.openSignal.update((open) => !open);
+  }
+
+  /** an outside click shuts the panel — the backdrop covers what is under it,
+   * this catches a click on anything the backdrop cannot reach (the sidebar) */
   private readonly outsideClick = (event: MouseEvent): void => {
     const el = this.root()?.nativeElement;
     if (el && !el.contains(event.target as Node)) {
@@ -179,7 +193,7 @@ export class NotificationBellComponent implements OnDestroy {
     });
   }
 
-  /** close the dropdown, mark the item read, and let the anchor navigate */
+  /** close the panel, mark the item read, and let the anchor navigate */
   openItem(item: { id: number; is_read: boolean }): void {
     this.openSignal.set(false);
     if (!item.is_read) {

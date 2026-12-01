@@ -3,6 +3,7 @@ import { TranslatePipe } from '@ngx-translate/core';
 import { SplitButtonModule } from 'primeng/splitbutton';
 import type { MenuItem } from 'primeng/api';
 import type { ActionKind } from './action-kind';
+import { sameMenuItems } from '@shared/lib/menu-items';
 import { actionStyle } from './action-kind';
 import { ActionIconComponent } from './action-button.component';
 
@@ -24,7 +25,7 @@ import { ActionIconComponent } from './action-button.component';
       [outlined]="style().variant === 'outlined'"
       [styleClass]="style().variant === 'soft' ? 'p-button-soft' : ''"
       [size]="size()"
-      [model]="menu()"
+      [model]="stableMenu()"
       [expandAriaLabel]="'nav.expand' | translate"
       (onDropdownClick)="onDropdownClick($event)"
       (onClick)="action.emit($event)"
@@ -43,6 +44,10 @@ export class SplitActionButtonComponent {
   label = input('');
   /** the dropdown items — the creation variants */
   menu = input.required<MenuItem[]>();
+
+  /** the menu as PrimeNG sees it: a page rebuilds it on every change detection, and the same
+   *  menu is not a change (menu-items.ts) — else the items were re-created under the pointer */
+  readonly stableMenu = computed(() => this.menu(), { equal: sameMenuItems });
   size = input<'small' | 'large' | undefined>(undefined);
 
   action = output<MouseEvent>();

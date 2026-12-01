@@ -217,6 +217,10 @@ export class TableFooterCellDirective {
                              (columnVisibility)="setColumnVisible($event.field, $event.visible)" />
           }
           <span class="ledger-table__spacer"></span>
+          <!-- a page's own header controls (the [toolbar] slot) sit before the "⋯" group: the
+               "⋯" is the LAST thing in every table header — at the far end, where the eye
+               looks for it — instead of being pushed into the middle by them -->
+          <ng-content select="[toolbar]" />
           <!-- D-06: ONE trailing "⋯" group — export, print, density and the
                reset that used to wear a confusing funnel icon all live here -->
           <button
@@ -231,7 +235,6 @@ export class TableFooterCellDirective {
             </svg>
           </button>
           <p-menu #settingsMenu appendTo="body" [model]="settingsItems()" popup="true" />
-          <ng-content select="[toolbar]" />
         </div>
       }
 

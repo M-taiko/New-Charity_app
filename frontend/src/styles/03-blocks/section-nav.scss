@@ -49,9 +49,10 @@
 }
 
 /* R4-05: the active tab is BRAND. It used to take the module accent (blue for
-   HR, the only module that still has a section nav) while every other piece
-   of navigation — sidebar, segmented links — highlights in brand brown. The
-   per-module accent map that did this is retired, as it is in the sidebar. */
+   HR, the only module that still has a section nav) while segmented links
+   highlight in brand brown. The sidebar is the exception since its 2026-12
+   redesign: its rows wear their module colour on the icon tile and the active
+   pill is tinted in it — a link's own text here stays brand. */
 
 @media print {
   .section-nav {

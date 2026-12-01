@@ -1,4 +1,4 @@
-import { ChangeDetectionStrategy, Component, computed, effect, inject, signal } from '@angular/core';
+import { ChangeDetectionStrategy, Component, computed, effect, inject, signal, untracked } from '@angular/core';
 import { toSignal } from '@angular/core/rxjs-interop';
 import { HttpClient } from '@angular/common/http';
 import { NavigationEnd, Router, RouterLink, RouterOutlet } from '@angular/router';
@@ -23,10 +23,15 @@ interface AttentionCounts {
 
 /**
  * App shell (plan 19 + D-01): right-side RTL sidebar (256px / 64 collapsed),
- * 64px top bar; phones get a drawer + bottom bar. The sidebar is the Stitch
- * _2 aside: 4 groups, ~40px rows with 28px icon tiles, accordion children,
- * and a BRAND-BROWN active state (primary-container row + filled tile) —
- * never per-module accent colours.
+ * 64px top bar; phones get a drawer + bottom bar.
+ *
+ * The sidebar sits on the page tone with three fixed parts: the brand stamp,
+ * the scrolling nav, and the foot with the collapse toggle. Every row is a
+ * module accent chip (nav-items `accent`, the pages' --accent-* set) in a
+ * soft tile; the active row rises above the tone as an elevated pill whose
+ * tile turns solid. Children hang under their parent on a tree rail and
+ * animate open and closed; a parent whose child page is open stays oriented
+ * (`sidebar__link--parent-active`) while exactly ONE link is `--active` (B-10).
  */
 @Component({
   selector: 'app-shell',
@@ -36,26 +41,44 @@ interface AttentionCounts {
     <div class="app-shell">
       <a class="skip-link" href="#main-content">{{ 'a11y.skip_to_content' | translate }}</a>
       <aside class="sidebar" [class.sidebar--collapsed]="collapsed()" [class.sidebar--open]="menuOpen()">
+        <!-- the brand: the NS stamp the login page draws, in the theme's primary -->
         <div class="sidebar__brand">
-          <span class="sidebar__brand-mark" aria-hidden="true">NS</span>
+          <svg class="sidebar__brand-mark" viewBox="0 0 64 64" aria-hidden="true" focusable="false">
+            <rect x="4" y="4" width="56" height="56" fill="none" stroke="currentColor" stroke-width="3" />
+            <text x="32" y="42" text-anchor="middle" font-family="Georgia, serif" font-size="26" font-weight="700" fill="currentColor">NS</text>
+          </svg>
           <div class="sidebar__brand-text">
             <!-- W17 (round 6, F-142): the name is clamped in the sidebar —
                  the full text rides along for the pointer and the tooltip -->
             <span class="sidebar__brand-name" [attr.title]="orgName()">{{ orgName() }}</span>
             <span class="sidebar__brand-subtitle">{{ 'nav.brand_tagline' | translate }}</span>
           </div>
+          <!-- phones: the drawer's own close button — the backdrop used to be
+               the only way off a touch screen -->
+          <button type="button" class="sidebar__close" (click)="menuOpen.set(false)" [attr.aria-label]="'nav.close_menu' | translate">
+            <svg class="sidebar__close-icon" aria-hidden="true">
+              <use [attr.href]="iconHref('x')" />
+            </svg>
+          </button>
         </div>
-        <nav [attr.aria-label]="'nav.main_aria' | translate">
+        <nav class="sidebar__nav" [class.sidebar__nav--animated]="animateAccordion()" [attr.aria-label]="'nav.main_aria' | translate">
           @for (group of visibleGroups(); track group.label) {
             <div class="sidebar__group-label">{{ group.label | translate }}</div>
             @for (item of group.items; track item.label) {
               @if (item.children && item.children.length > 0) {
-                <div class="sidebar__branch" [class.sidebar__branch--open]="isOpen(item)">
-                  <div class="sidebar__branch-row">
+                <!-- a branch: the accent rides on the wrapper, so the children inherit it -->
+                <div class="sidebar__branch" [class.sidebar__branch--open]="isOpen(item)" [attr.data-accent]="item.accent">
+                  <!-- the ROW is the pill — the link, the badge and the chevron in one shape -->
+                  <div
+                    class="sidebar__branch-row"
+                    [class.sidebar__branch-row--active]="isActive(item)"
+                    [class.sidebar__branch-row--parent-active]="isParentOfActive(item)"
+                  >
                     @if (item.route; as route) {
                       <a
                         class="sidebar__link"
                         [class.sidebar__link--active]="isActive(item)"
+                        [class.sidebar__link--parent-active]="isParentOfActive(item)"
                         [attr.aria-current]="isExact(item) ? 'page' : null"
                         [routerLink]="route"
                         [attr.title]="collapsed() ? (item.label | translate) : null"
@@ -74,6 +97,7 @@ interface AttentionCounts {
                       <button
                         type="button"
                         class="sidebar__link"
+                        [class.sidebar__link--parent-active]="isParentOfActive(item)"
                         (click)="toggleOpen(item)"
                         [attr.aria-expanded]="isOpen(item)"
                         [attr.title]="collapsed() ? (item.label | translate) : null"
@@ -103,31 +127,38 @@ interface AttentionCounts {
                     </button>
                   </div>
                   @if (isOpen(item)) {
-                    <div class="sidebar__children">
-                      @for (child of item.children; track child.label) {
-                        <a
-                          class="sidebar__link sidebar__link--child"
-                          [class.sidebar__link--active]="isActive(child)"
-                          [attr.aria-current]="isExact(child) ? 'page' : null"
-                          [routerLink]="child.route!"
-                        >
-                          <span class="sidebar__link-tile">
-                            <svg class="sidebar__link-icon" aria-hidden="true">
-                              <use [attr.href]="iconHref(child.icon)" />
-                            </svg>
-                          </span>
-                          <span class="sidebar__link-label">{{ child.label | translate }}</span>
-                          @if (badgeFor(child); as badge) {
-                            <span class="sidebar__badge u-bidi">{{ badge }}</span>
-                          }
-                        </a>
-                      }
+                    <!-- animate.enter / animate.leave hold the node until its CSS
+                         animation ends (sidebar.scss) — the panel rolls open and shut -->
+                    <div
+                      class="sidebar__children"
+                    >
+                      <div class="sidebar__children-inner">
+                        @for (child of item.children; track child.label) {
+                          <a
+                            class="sidebar__link sidebar__link--child"
+                            [class.sidebar__link--active]="isActive(child)"
+                            [attr.aria-current]="isExact(child) ? 'page' : null"
+                            [routerLink]="child.route!"
+                          >
+                            <span class="sidebar__link-tile">
+                              <svg class="sidebar__link-icon" aria-hidden="true">
+                                <use [attr.href]="iconHref(child.icon)" />
+                              </svg>
+                            </span>
+                            <span class="sidebar__link-label">{{ child.label | translate }}</span>
+                            @if (badgeFor(child); as badge) {
+                              <span class="sidebar__badge u-bidi">{{ badge }}</span>
+                            }
+                          </a>
+                        }
+                      </div>
                     </div>
                   }
                 </div>
               } @else {
                 <a
                   class="sidebar__link"
+                  [attr.data-accent]="item.accent"
                   [class.sidebar__link--active]="isActive(item)"
                   [attr.aria-current]="isExact(item) ? 'page' : null"
                   [routerLink]="item.route"
@@ -147,21 +178,26 @@ interface AttentionCounts {
             }
           }
         </nav>
-        <button
-          type="button"
-          class="sidebar__link sidebar__toggle"
-          (click)="toggle()"
-          [attr.aria-label]="(collapsed() ? 'nav.expand' : 'nav.collapse') | translate"
-          [attr.title]="collapsed() ? ('nav.expand' | translate) : null"
-        >
-          <!-- right-side RTL sidebar: expanded collapses toward the right edge, collapsed expands into content -->
-          <span class="sidebar__link-tile">
-            <svg class="sidebar__link-icon" aria-hidden="true">
-              <use [attr.href]="iconHref(collapsed() ? 'chevronLeft' : 'chevronRight')" />
-            </svg>
-          </span>
-          <span class="sidebar__link-label">{{ (collapsed() ? 'nav.expand' : 'nav.collapse') | translate }}</span>
-        </button>
+        <!-- the foot: the collapse toggle (desktops — a drawer has nothing to collapse) -->
+        <div class="sidebar__foot">
+          <button
+            type="button"
+            class="sidebar__link sidebar__toggle"
+            (click)="toggle()"
+            [attr.aria-label]="(collapsed() ? 'nav.expand' : 'nav.collapse') | translate"
+            [attr.title]="collapsed() ? ('nav.expand' | translate) : null"
+          >
+            <!-- right-side RTL sidebar: expanded collapses toward the right edge (›), collapsed
+                 expands into content (‹). 'chevron' is the map's left glyph — 'chevronLeft' is
+                 no key, and a raw camelCase name resolves to a symbol the sprite does not have -->
+            <span class="sidebar__link-tile">
+              <svg class="sidebar__link-icon" aria-hidden="true">
+                <use [attr.href]="iconHref(collapsed() ? 'chevron' : 'chevronRight')" />
+              </svg>
+            </span>
+            <span class="sidebar__link-label">{{ (collapsed() ? 'nav.expand' : 'nav.collapse') | translate }}</span>
+          </button>
+        </div>
       </aside>
 
       <div class="app-shell__main">
@@ -218,6 +254,13 @@ export class ShellComponent {
     new Set(this.storage.get<string[]>('sidebar.openParents', ['/custodies'])),
   );
 
+  /**
+   * Branches animate open and closed from the user's first toggle on — never
+   * on a page load or a route change into a child page (motion belongs to the
+   * action the user is taking, not to the page settling).
+   */
+  readonly animateAccordion = signal(false);
+
   /** D-01 badge counts — one cacheable /lookups call, refreshed with the shell */
   readonly attentionCounts = signal<AttentionCounts | null>(null);
 
@@ -253,7 +296,13 @@ export class ShellComponent {
     return NAV_GROUPS.map((group) => ({
       ...group,
       items: group.items
-        .map((item) => ({ ...item, children: (item.children ?? []).filter(canSee) }))
+        .map((item) => ({
+          ...item,
+          // a child without an accent of its own wears its parent's
+          children: (item.children ?? [])
+            .filter(canSee)
+            .map((child) => ({ ...child, accent: child.accent ?? item.accent })),
+        }))
         // a parent shows when IT is visible or any child is (مصروفاتي for agents)
         .filter((item) => canSee(item) || (item.children?.length ?? 0) > 0),
     })).filter((group) => group.items.length > 0);
@@ -305,17 +354,33 @@ export class ShellComponent {
     return this.isActive(item) && (path === item.route || (item.route === '/dashboard' && path === '/'));
   }
 
+  /**
+   * A branch whose child page is open: the row keeps the reader oriented above
+   * the active child. Deliberately NOT `--active` — one highlighted link per
+   * route (B-10) — and in the 64px rail it is the only sign of where they are.
+   */
+  isParentOfActive(item: NavItem): boolean {
+    const active = this.activeItem();
+    return active !== null && (item.children ?? []).some((child) => child.route === active.route);
+  }
+
   /** accordion open state — parents are keyed by their label */
   isOpen(item: NavItem): boolean {
     return this.openParents().has(item.label);
   }
 
+  /** the chevron, or a route-less parent button: toggles the branch */
   toggleOpen(item: NavItem): void {
+    this.animateAccordion.set(true);
+    this.writeOpen(item.label, !this.isOpen(item));
+  }
+
+  private writeOpen(label: string, open: boolean): void {
     const next = new Set(this.openParents());
-    if (next.has(item.label)) {
-      next.delete(item.label);
+    if (open) {
+      next.add(label);
     } else {
-      next.add(item.label);
+      next.delete(label);
     }
     this.openParents.set(next);
     this.storage.set('sidebar.openParents', [...next]);
@@ -338,15 +403,22 @@ export class ShellComponent {
       this.menuOpen.set(false);
     });
 
-    // the active child auto-opens its parent accordion (once, on load)
+    // the active child opens its parent accordion — once per navigation. The
+    // open set is read untracked: a parent the user closes again while its
+    // child page stays open must stay closed (it sprang right back before).
     effect(() => {
       const active = this.activeItem();
+      const groups = this.visibleGroups();
       if (!active) {
         return;
       }
-      for (const item of this.visibleGroups().flatMap((g) => g.items)) {
-        if ((item.children ?? []).some((child) => child.route === active.route) && !this.openParents().has(item.label)) {
-          this.toggleOpen(item);
+      for (const item of groups.flatMap((group) => group.items)) {
+        if ((item.children ?? []).some((child) => child.route === active.route)) {
+          untracked(() => {
+            if (!this.openParents().has(item.label)) {
+              this.writeOpen(item.label, true);
+            }
+          });
         }
       }
     });

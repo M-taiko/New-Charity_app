@@ -4,6 +4,7 @@ import { TranslatePipe, TranslateService } from '@ngx-translate/core';
 import { MenuModule } from 'primeng/menu';
 import type { MenuItem } from 'primeng/api';
 import { iconHref } from '@shared/ui/icon/icon-symbol';
+import { sameMenuItems } from '@shared/lib/menu-items';
 
 /** Row action severity follows the action-kind map (T6-13): danger red, success green, warn amber, info blue-teal. */
 export type RowActionSeverity = 'default' | 'danger' | 'success' | 'warn' | 'info';
@@ -89,11 +90,15 @@ export interface RowActionItem {
            overflow:hidden ancestors, and the last rows' menus were cut off. Escape and an outside
            click close it (PrimeNG's), and the focus goes back to the button. -->
       <p-menu #menu appendTo="body" popup="true" [model]="menuItems()" (onShow)="menuOpen = true" (onHide)="close()">
+        <!-- one line per item: the sprite glyph is a block (the reset), so without the
+             inline-flex row it took a line of its own above the label -->
         <ng-template pTemplate="item" let-item>
-          <svg width="16" height="16" aria-hidden="true">
-            <use [attr.href]="iconHref(item.id ?? '')" />
-          </svg>
-          <span>{{ item.label }}</span>
+          <span class="row-actions-menu__item">
+            <svg width="16" height="16" aria-hidden="true">
+              <use [attr.href]="iconHref(item.id ?? '')" />
+            </svg>
+            <span class="row-actions-menu__item-label">{{ item.label }}</span>
+          </span>
         </ng-template>
       </p-menu>
     </div>
@@ -136,6 +141,9 @@ export class RowActionsComponent {
         action.handler?.();
       } } : {}),
     })),
+    // a page rebuilds its actions on every change detection; the same menu is not a change —
+    // else PrimeNG re-created the items under the pointer and neither a hover nor a click landed
+    { equal: sameMenuItems },
   );
 
   /**

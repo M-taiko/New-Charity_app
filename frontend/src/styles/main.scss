@@ -8,7 +8,9 @@
 @use '02-primeng/dark-overrides';
 @use '02-primeng/polish';
 @use '03-blocks/app-shell';
+@use '03-blocks/accent';
 @use '03-blocks/topbar';
+@use '03-blocks/popover';
 @use '03-blocks/sidebar';
 @use '03-blocks/bottom-nav';
 @use '03-blocks/page-header';
@@ -37,6 +39,7 @@
 @use '03-blocks/quick-view';
 @use '03-blocks/toast-host';
 @use '03-blocks/notification-bell';
+@use '03-blocks/user-menu';
 @use '03-blocks/theme-toggle';
 @use '03-blocks/command-palette';
 @use '03-blocks/key-value-list';
@@ -47,4 +50,6 @@
 @use '03-blocks/segmented-links';
 @use '03-blocks/line-items';
 @use '03-blocks/page-states';
+@use '03-blocks/maintenance-detail';
+@use '03-blocks/user-detail';
 @use '04-utilities/utilities';

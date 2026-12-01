@@ -1,0 +1,67 @@
+/* Module accents — one colour per module, shared by every place that paints
+   a module: the sidebar rows, the user menu and the command palette. An
+   element carrying data-accent resolves the three variables for itself and
+   its children. The eight modules wear the pages' --accent-* set (what
+   app-icon's chip paints stat tiles and page headers with); the four without
+   a module of the eight have their own (gold home, sky transfers, fuchsia
+   directions, slate administration). --module-accent is the colour a glyph
+   takes, --module-accent-rgb its channels for tints. */
+[data-accent='gold'] {
+  --module-accent: var(--accent-gold);
+  --module-accent-rgb: var(--accent-gold-rgb);
+}
+
+[data-accent='treasury'] {
+  --module-accent: var(--accent-treasury);
+  --module-accent-rgb: var(--accent-treasury-rgb);
+}
+
+[data-accent='sky'] {
+  --module-accent: var(--accent-sky);
+  --module-accent-rgb: var(--accent-sky-rgb);
+}
+
+[data-accent='custodies'] {
+  --module-accent: var(--accent-custodies);
+  --module-accent-rgb: var(--accent-custodies-rgb);
+}
+
+[data-accent='expenses'] {
+  --module-accent: var(--accent-expenses);
+  --module-accent-rgb: var(--accent-expenses-rgb);
+}
+
+[data-accent='fuchsia'] {
+  --module-accent: var(--accent-fuchsia);
+  --module-accent-rgb: var(--accent-fuchsia-rgb);
+}
+
+[data-accent='cases'] {
+  --module-accent: var(--accent-cases);
+  --module-accent-rgb: var(--accent-cases-rgb);
+}
+
+[data-accent='reports'] {
+  --module-accent: var(--accent-reports);
+  --module-accent-rgb: var(--accent-reports-rgb);
+}
+
+[data-accent='procurement'] {
+  --module-accent: var(--accent-procurement);
+  --module-accent-rgb: var(--accent-procurement-rgb);
+}
+
+[data-accent='hr'] {
+  --module-accent: var(--accent-hr);
+  --module-accent-rgb: var(--accent-hr-rgb);
+}
+
+[data-accent='tasks'] {
+  --module-accent: var(--accent-tasks);
+  --module-accent-rgb: var(--accent-tasks-rgb);
+}
+
+[data-accent='slate'] {
+  --module-accent: var(--accent-slate);
+  --module-accent-rgb: var(--accent-slate-rgb);
+}

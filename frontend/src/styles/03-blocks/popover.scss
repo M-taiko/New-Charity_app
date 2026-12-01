@@ -1,0 +1,149 @@
+/* Popover — the shared chrome of the header menus (the notification panel,
+   the user menu): a fixed panel under the top bar, a click-away backdrop, and
+   a page that does not scroll while a menu is open. Token-driven both themes. */
+
+/* transparent on purpose: it lives in the top bar's stacking context, below
+   the sidebar — its job is the click-away and the scroll lock, not a dim */
+.popover-backdrop {
+  position: fixed;
+  inset: 0;
+  z-index: 1090;
+}
+
+/* the page stays put under an open menu (the same lock the dialogs use);
+   html's scrollbar-gutter keeps the layout from shifting */
+body:has(.popover-backdrop) {
+  overflow: hidden;
+}
+
+.popover-panel {
+  position: fixed;
+  inset-block-start: calc(var(--topbar-h) + 2px);
+  /* the menus hang off the top bar's inline end, where the bell and the chip sit */
+  inset-inline-end: var(--space-3);
+  z-index: 1100;
+  inline-size: min(400px, calc(100vw - 2 * var(--space-3)));
+  display: flex;
+  flex-direction: column;
+  background: var(--color-surface);
+  border: 1px solid var(--color-hairline);
+  border-radius: var(--radius-xl);
+  box-shadow: var(--popover-shadow);
+  overflow: hidden;
+}
+
+.popover-panel:focus-visible {
+  outline: none;
+}
+
+/* it drops in from under the bar — a state the user just asked for */
+@media (prefers-reduced-motion: no-preference) {
+  .popover-panel {
+    animation: popover-in var(--dur-base) var(--ease-out) both;
+  }
+}
+
+/* reduced motion: only the fade, nothing moves */
+@media (prefers-reduced-motion: reduce) {
+  .popover-panel {
+    animation: popover-fade var(--dur-fast) linear both;
+  }
+}
+
+@keyframes popover-in {
+  from {
+    opacity: 0;
+    transform: translateY(-6px);
+  }
+
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+@keyframes popover-fade {
+  from {
+    opacity: 0;
+  }
+
+  to {
+    opacity: 1;
+  }
+}
+
+/* a menu section title — the small muted line above a group of rows */
+.popover-label {
+  padding: 0 var(--space-3);
+  margin-block: var(--space-2) var(--space-1);
+  font-size: 11px;
+  font-weight: 600;
+  color: var(--color-text-muted);
+}
+
+/* a scrolling list inside a panel: its own thin scrollbar, never a scroll that
+   chains into the page, and a shadow at an edge where more rows wait */
+.popover-scroll {
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  scrollbar-width: thin;
+  scrollbar-color: var(--color-hairline) transparent;
+  background:
+    linear-gradient(var(--color-surface) 40%, transparent) center top,
+    linear-gradient(transparent 40%, var(--color-surface) 60%) center bottom,
+    radial-gradient(farthest-side at 50% 0, rgb(0 0 0 / 12%), transparent) center top,
+    radial-gradient(farthest-side at 50% 100%, rgb(0 0 0 / 12%), transparent) center bottom;
+  background-repeat: no-repeat;
+  background-size: 100% 20px, 100% 20px, 100% 10px, 100% 10px;
+  background-attachment: local, local, scroll, scroll;
+}
+
+.popover-scroll::-webkit-scrollbar {
+  width: 8px;
+}
+
+.popover-scroll::-webkit-scrollbar-thumb {
+  background: var(--color-hairline);
+  border-radius: var(--radius-full);
+}
+
+.popover-scroll::-webkit-scrollbar-track {
+  background: transparent;
+}
+
+/* a module tile, the sidebar's own — the accent at a tint, the glyph in it */
+.popover-tile {
+  width: 28px;
+  height: 28px;
+  flex-shrink: 0;
+  border-radius: var(--radius-m);
+  background-color: rgb(var(--module-accent-rgb) / var(--sidebar-tint));
+  color: var(--module-accent);
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.popover-tile svg {
+  width: 16px;
+  height: 16px;
+}
+
+/* the keyboard hint chips ("Esc", "↑ ↓") */
+.popover-kbd {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-width: 20px;
+  height: 20px;
+  padding-inline: 5px;
+  border: 1px solid var(--color-hairline);
+  border-block-end-width: 2px;
+  border-radius: var(--radius-s);
+  background: var(--color-surface-inset);
+  color: var(--color-text-muted);
+  font-family: var(--font-ui);
+  font-size: 11px;
+  font-weight: 600;
+  line-height: 1;
+}

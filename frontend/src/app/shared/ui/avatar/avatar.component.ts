@@ -1,8 +1,10 @@
 import { ChangeDetectionStrategy, Component, computed, input, signal } from '@angular/core';
+import { iconHref } from '@shared/ui/icon/icon-symbol';
 
 /**
- * A round avatar: the photo when there is a usable one, otherwise the initials
- * on the primary container.
+ * A round avatar: the photo when there is a usable one, otherwise — by default
+ * since 2026-12 — the user glyph on the primary container (the owner's choice
+ * over the initials, which stay available with fallback='initials').
  *
  * "Usable" means present, loaded, and at least half the size it is shown at.
  * Both failure modes are real: a stored profile picture was a 1×1 PNG (a test
@@ -18,7 +20,13 @@ import { ChangeDetectionStrategy, Component, computed, input, signal } from '@an
   standalone: true,
   template: `
     <span class="avatar" aria-hidden="true">
-      <span class="avatar__initials">{{ initials() }}</span>
+      @if (fallback() === 'initials') {
+        <span class="avatar__initials">{{ initials() }}</span>
+      } @else {
+        <svg class="avatar__icon">
+          <use [attr.href]="iconHref('user')" />
+        </svg>
+      }
       @if (picture(); as src) {
         <img
           class="avatar__photo"
@@ -48,6 +56,13 @@ import { ChangeDetectionStrategy, Component, computed, input, signal } from '@an
       user-select: none;
     }
 
+    /* the default: the user glyph, sized with the avatar */
+    .avatar__icon {
+      width: 58%;
+      height: 58%;
+      stroke-width: 1.6;
+    }
+
     .avatar__photo {
       position: absolute;
       inset: 0;
@@ -65,10 +80,14 @@ import { ChangeDetectionStrategy, Component, computed, input, signal } from '@an
 })
 export class AvatarComponent {
   name = input.required<string>();
-  /** photo URL; null (or a photo that cannot be used) → initials */
+  /** photo URL; null (or a photo that cannot be used) → the fallback */
   picture = input<string | null>(null);
   /** the side the avatar is shown at, in px — decides what counts as too small to be a photo */
   size = input(36);
+  /** what shows without a usable photo: the user glyph (default) or the initials */
+  fallback = input<'icon' | 'initials'>('icon');
+
+  readonly iconHref = iconHref;
 
   /** the URL of the photo that was verified; anything else is not shown */
   private verifiedUrl = signal<string | null>(null);

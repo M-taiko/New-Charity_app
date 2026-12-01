@@ -36,6 +36,10 @@ const PALETTE = new Set([
   // ── Module accent set (light + dark variants) ──
   '#0e7168', '#6d4fc1', '#9c4a1f', '#4848a0',
   '#5ec6ba', '#e0a43c', '#a68fec', '#d98e5f', '#9090e8',
+  // ── Sidebar icon accents (_tokens.scss): the rows without a module of the
+  //    eight — gold home, sky transfers, fuchsia directions, slate admin — and
+  //    the 400-level solid tiles. The rest of the tiles reuse palette colours.
+  '#0284c7', '#38bdf8', '#a21caf', '#e879f9', '#475569', '#94a3b8', '#fb923c',
 ]);
 
 /** black with an optional alpha channel — shadows and modal scrims only */

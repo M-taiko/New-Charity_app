@@ -2201,3 +2201,74 @@ Every line is a measured before → after, taken with the audit's own guard (GET
 
 - **Five ability keys where there were none:** `may_manage_hr` (مدير+محاسب), `may_manage_procurement` (مدير+محاسب), `may_approve_procurement` (مدير), `may_manage_tasks` (مدير+مشرف), `may_broadcast` (مدير) — seeded, granted, in `/me` (verified), `can:` guards on 28 write routes, `[appCan]` on the buttons. Purchase approvals had been gated on the custody key (copy-paste) — fixed. Chat/votes/problem-reports stay open to all signed-in users by design.
 - **One required set for social cases (13 fields, both sides):** the client's ~16 and the server's 3 disagreed; `affiliated_to` is now optional (walk-ins), the governorate required, `national_id` conditional on Egyptian nationality.
+
+## Sidebar redesign — the owner's request (2026-12-01)
+
+Scope: `frontend/` only — the SPA's sidebar and its items (`layout/shell`,
+`03-blocks/sidebar.scss`, tokens). No API, no page, no Blade. Every line below
+was looked at in the packed app in both themes, expanded / collapsed / drawer,
+with the shots kept outside the repository.
+
+### What changed (before → after)
+
+- **The surface.** The white aside on the cream page → **its own surface with a hairline edge** (`--sidebar-bg`: white in light, `--dark-1` in dark; `border-inline-end`). A first pass put the sidebar on the page tone — the owner could not tell where it ended, in dark above all — and that was reverted the same day.
+- **Icons.** A grey 28px box around every glyph, brown everywhere → **a solid 32px tile in the module's colour, the brown-ink glyph on it** (`--tile-*`, the 400-level of every accent, the SAME pastel in both themes — so no module goes dark in dark). Twelve rows, twelve hues: the eight modules keep the page accents (custodies teal, expenses amber, treasury green, cases rose, hr blue, tasks violet, procurement orange, reports indigo); the home row, transfers, the accounting directions and the administration branch get four of the sidebar's own — gold, sky, fuchsia, slate. A child inherits its parent's colour.
+- **Active.** A flat brand-container bar → **a raised pill tinted 16 % in the row's own colour** (`rgb(var(--nav-accent-rgb) / 16%)`), the tile ringed in the pill's base. Still exactly ONE `--active` link per route (B-10). New: **`--parent-active`** — a branch whose child page is open reads as text (not highlighted), and in the 64px rail, where the children are hidden, it takes the active look so the user still knows where they are.
+- **Children.** 36px rows under a plain indent → **40px rows beside a tree rail in the parent's colour** (the gutter — a first pass ran the rail through the active row's edge; moved out after the owner's note). The panel **rolls open and shut** (Angular's `animate.enter` / `animate.leave` hold the node until a `grid-template-rows 0fr → 1fr` keyframe ends) — only once the user has toggled a branch (`sidebar__nav--animated`), never on a page load or a route change into a child page; opacity-only under `prefers-reduced-motion`, nothing under `data-motion="off"`.
+- **Structure.** The whole aside used to scroll, stamp and toggle included → **three fixed parts**: the brand stamp (level with the top bar's ruled line), the scrolling nav, the foot with the toggle. The nav gets a thin scrollbar that only shows under the pointer / a focused row, and CSS scroll shadows when there is more below. Every row is 40px (the audit's `L1-sidebar-links-size` used to see 40 and 36).
+- **The brand.** A text "NS" in a soft tile and a clamped name → **the login page's NS stamp** (inline SVG, `currentColor` so dark gets the cream) and the **full organisation name**, wrapping to a second line inside the 64px row (218px at 14px against ~184px — it could never fit on one line); three lines and more still clamp, the `title` tooltip stays.
+- **Rail and drawer.** The 64px rail: 44px pills between hairline group separators, the name in `title`. The phone drawer: rounded inner edge, **its own close button** (`nav.close_menu`), and it **always renders expanded** — the collapsed rules now live under `min-width: 1024px`, where before a desktop's saved `sidebar.collapsed` left a phone drawer with no labels.
+- **Print.** `.sidebar { display: none }` in the block (the print stylesheet still names the pre-Stitch `.app-shell__sidebar`).
+
+### Fixed on the way (found by the redesign, each measured)
+
+- **The collapse chevron had no glyph when collapsed.** `iconHref('chevronLeft')` is no key of `ICON_MAP`, and a raw camelCase name resolves to `tabler-chevronLeft` — a symbol the sprite does not have; a 180° rotation on the collapsed state hid that it was blank. Now `iconHref('chevron')` (the map's `chevron-left`) and no rotation: "›" collapses toward the edge, "‹" expands into content.
+- **A parent sprang back open.** The auto-open effect read the open set through a tracked signal, so closing a branch while its child page was open re-opened it on the same tick. The open set is now read `untracked` — it opens once per navigation and stays closed until the next one.
+- **The active child's tile was invisible** on the first build (white glyph on the white pill): a `--tile-bg` default declared after the state rules won over them. The default is `:where(.sidebar__link--child)` — zero specificity.
+
+### Tokens and gates
+
+- `_tokens.scss`: `--sidebar-bg / -hover / -active-bg / -active-edge / -active-shadow / -chevron-hover`, `--sidebar-item-radius`, four accents (`--accent-gold|sky|fuchsia|slate` + `-rgb`, light + dark), twelve `--tile-*` fills, `--palette-white-rgb`. `check-palette.mjs` lists the seven hexes that were new to it (`#0284c7 #38bdf8 #a21caf #e879f9 #475569 #94a3b8 #fb923c`); every other tile reuses a palette colour.
+- The old rule "the sidebar highlights in brand brown, never per-module accents" (D-01 / R4-05) is superseded by the owner's request of this round; `docs/design-system.md` and the R4-05 note in `section-nav.scss` say so.
+
+### Verification
+
+- `npm run verify`'s scripts on the final build: lint (0 errors), lint:styles (0 errors; 305 warnings against 300 before — the five are the thin scrollbar / overflow features' `no-unsupported-browser-features`, the class the file already carries), check:compat, check:i18n, check:icons, check:contrast, check:actions, check:overlays, check:drag, check:headers, check:readmes, check:size (initial 53 597 gzipped), check:palette — all OK.
+- e2e against the packed app: `spa.spec.ts`, `navigation.spec.ts` pass. `roles.spec.ts` fails at **sign-in** on this machine (`بيانات الدخول غير صحيحة` for `agent-t@t.local` / `researcher-t@t.local` / `supervisor-t@t.local`) — the three test accounts are not in the local database; nothing of the shell renders before that. Not touched (no seeding without the owner).
+- Measured in the packed app (both themes): rows 40px, one `--active` link, open/close animation classes and keyframes run and the leaving node is removed, a parent closed on its child page stays closed after 1 s, the rail is 64px with every icon-only link named, no page errors.
+
+### Not done, reported
+
+- `print.scss` hides `.app-shell__sidebar / __topbar / __bottom-nav` — class names that no longer exist; the top bar and the bottom navigation still print. One rename away.
+- `check-icons` does not see a name inside a ternary (`iconHref(x ? 'a' : 'b')`) — the gap that let the blank chevron through. A scan of every literal inside those calls flags two comparison strings as icons, so it was left as is.
+- `e2e/audit/p3-shell.audit.ts` `L1-sidebar-box` expects the sidebar's right edge at `innerWidth`; `html { scrollbar-gutter: stable }` (W21) reserves 15px there, so that line reads 15px off on every build — not this round's.
+
+## Header menus, table fixes, two detail pages (the owner's requests, 2026-12-01/02)
+
+### Header menus (notifications, user menu, quick jump) — `layout/`, `03-blocks/popover.scss`, `03-blocks/accent.scss`
+
+- **Shared popover chrome** (`popover.scss`, new): a fixed panel under the top bar on its own surface, a transparent click-away backdrop, **the page scroll-locked while a menu is open**, and an entrance (opacity + 6px drop; opacity only under reduced motion). `PopoverFocusDirective` (`core/popover/`, new): the focus moves in, Tab stays inside, Escape closes, the focus goes back to the opener (unless the user already put it elsewhere).
+- **Notifications panel.** The reported bug — the page kept scrolling behind the open panel — is fixed by the lock above plus `overscroll-behavior: contain` on the list. New look: title + the unread count in a brand chip, mark-all as a quiet text button (still the panel's first `.p-button`, the audit's hook), **unread rows in the primary container with a brand dot** (the cool `surface-raised` used to shout in the warm light theme), the message clamped to two lines, rounded rows, an icon empty state, the mute button as a pressed-state toggle. Every `notification-bell__*` class the specs lean on is kept.
+- **User menu.** The stock PrimeNG popup is replaced by our own panel (`user-menu.scss`): who is signed in (avatar, name, address, every role), 44px rows with the module tile, the appearance and motion rows as toggles that **stay open** (the old menu shut after every click), the way out in the danger colour. ↑/↓ walk the items, Home/End jump, Escape closes, the focus returns to the chip. `common.switch_theme` and the five `user.role.*` keys went with the old menu (unused).
+- **Quick jump (command palette).** Still a PrimeNG dialog (the mask, the focus restore, the phone sheet) with the listbox DOM the spec asserts; the title bar is hidden (the title stays for `aria-labelledby`) in favour of a search-first head: magnifier, a clear button, an Esc chip that closes; the rows carry **their module's tile** and the active row is tinted in that colour with a solid tile (the sidebar's own look); the typed part of a record is weighted, not a brand block; a footer with the keys. It sits near the top on desktops.
+- **Module accents moved to `accent.scss`** (`[data-accent]` → `--module-accent`, `--module-accent-rgb`) — shared by the sidebar, the user menu and the palette. The sidebar's tiles went back to **a tint of the accent with the glyph in it** at the owner's request (the solid pastel tiles of the previous entry lasted a day); `--sidebar-tint` is 14 % in light and **30 % in dark**, so a tile still reads as colour there.
+
+### A dead menu in every table — and the fix in the shared components
+
+- **What the owner saw:** on `/app/custodies/mine` the row's "عرض ⌄" split button opened its menu, and nothing in it hovered or clicked. **Cause (measured):** the page bound the menu's model to a method call (`[model]="rowMenu(row)"`), which returns a fresh array of fresh objects on EVERY change detection; PrimeNG rebuilds a menu when its model's identity changes, and the hover on an item is itself a cycle — the item under the pointer was replaced before a hover or a click could land (a probe showed a new DOM node at every 40 ms). It was NOT this round's regression: the untouched baseline did the same.
+- **Fix:** `shared/lib/menu-items.ts` (new) — `sameMenuItems`, a structural equality for PrimeNG menu models (handlers by presence). `app-row-actions` (the "⋯" menu of every table) and `app-split-action-button` now feed PrimeNG through a `computed` with `equal: sameMenuItems`, so an equal-but-fresh model is not a change — **no table's row menu can churn again**. The my-custodies page, which bypassed the shared component with a raw `p-splitbutton`, memoises its menu per row object. Before: `NEW/no-hover NEW/hover …` at every sample; after: `same/hover` 3/3, and the click opened the dialog 6/6 (3/6 before).
+- **Table header:** the "⋮" group is the LAST thing in every table header (at the far end — left in RTL) instead of being pushed into the middle by a page's `[toolbar]` buttons (reported on `/app/directions`; the header is shared, so it moved on every table).
+- **Row "⋯" menu items on one line:** the sprite glyph is a block (the reset) and took a line of its own above the label — the item is an inline-flex row now.
+
+### Two detail pages
+
+- **`/app/procurement/maintenance/:id`** (`03-blocks/maintenance-detail.scss`, new): the custody-detail pattern — a facts card with the primary band, the status and the priority as stamps, the facts (the request date and the resolution date, which the old page never showed), then **"وصف المشكلة" and the outcome side by side**; only the outcome that applies is rendered (a rejection never shows a processing card). The old page was a bare stamp over one flat list of dashes. Keys: `detail.created_at / resolved_at / processing / rejection / no_description`.
+- **`/app/users/:id`** (`03-blocks/user-detail.scss`, new): an identity card — avatar, name, the address and the number as LTR links, the roles as chips, the status in the singular ("نشط", not the KPI label "المستخدمون النشطون") — then the roles editor. **A real bug fixed there:** the API returns the user's roles as NAMES while `POST /users/{id}/assign-roles` takes role IDS; the old editor preselected the names into a list of hardcoded ids (nothing was selected) and "save" sent the names back, which matched no role and would have **stripped them all**. The roles now come from `/lookups` (`{id, name}`), are preselected by id, and Save is disabled until something changed. Keys: `detail.active / inactive / roles_saved / no_roles`; `user.detail.name/email/phone` and `user.list.inactive` went unused and were removed.
+  - Reported, not changed (backend): `assignRoles` answers the API route with the web controller's `back()->with('success')` — a redirect, not the JSON `ActionResponse` the SPA reads. The page says "تم تحديث الأدوار" itself when there is no message.
+- **Avatar:** with no usable photo the shared `app-avatar` now shows the **user glyph** (the owner's choice) instead of the initials; `fallback="initials"` keeps them.
+
+### Verification
+
+- `verify`'s scripts on the final build: lint 0 errors, lint:styles 0 errors, check:compat / i18n / icons / contrast / actions / overlays / drag / headers / readmes / palette / size — all OK.
+- e2e on the packed app: `n01-search.spec.ts` (11), `notifications-unread.spec.ts` (4), `spa.spec.ts`, `navigation.spec.ts` — 17 passed. `roles.spec.ts` still fails at sign-in here (the three test accounts are not in the local database — see the previous entry).
+- Measured in the packed app: the bell panel stays fixed at y=66 in both themes; the user detail shows 4 role chips, the glyph avatar, Save disabled with nothing changed; no page errors on the three pages.

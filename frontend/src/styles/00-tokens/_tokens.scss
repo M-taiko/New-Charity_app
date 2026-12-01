@@ -55,6 +55,20 @@
   --accent-reports: #4848a0; // indigo
   --accent-reports-rgb: 72 72 160;
 
+  // Sidebar accents for the rows without a module of the eight — the home
+  // row, transfers, the accounting directions and the administration branch —
+  // tuned two-level like the module set (each theme block repaints them).
+  --accent-gold: #d97706; // the home row
+  --accent-gold-rgb: 217 119 6;
+  --accent-sky: #0284c7; // transfers
+  --accent-sky-rgb: 2 132 199;
+  --accent-fuchsia: #a21caf; // accounting directions
+  --accent-fuchsia-rgb: 162 28 175;
+  --accent-slate: #475569; // administration
+  --accent-slate-rgb: 71 85 105;
+
+  --palette-white-rgb: 255 255 255;
+
   // Shape (Stitch rounded sm/md/lg/xl)
   --radius-s: 6px;
   --radius-m: 8px;
@@ -105,6 +119,7 @@
   --content-max: 1280px;
   --sidebar-w: 256px;
   --sidebar-w-collapsed: 64px;
+  --sidebar-item-radius: var(--radius-l); // nav rows and the 64px rail's pills
   --topbar-h: 64px;
   --gutter: 24px;
 
@@ -193,6 +208,22 @@
   --accent-tasks-soft: rgb(var(--accent-tasks-rgb) / 12%);
   --accent-procurement-soft: rgb(var(--accent-procurement-rgb) / 12%);
   --accent-reports-soft: rgb(var(--accent-reports-rgb) / 10%);
+
+  // Sidebar: its own surface with a hairline edge, so the list always ends
+  // where the page begins — a ladder bg → hover → active (tinted, raised).
+  --sidebar-bg: var(--palette-white);
+  --sidebar-hover: var(--palette-secondary-container);
+  --sidebar-active-bg: var(--palette-white);
+  --sidebar-active-edge: transparent;
+  --sidebar-active-shadow: 0 1px 2px rgb(0 0 0 / 6%), 0 4px 12px rgb(0 0 0 / 8%);
+  --sidebar-accent-on: var(--palette-white); // the glyph on a solid accent tile
+  // an icon tile is its accent at a tint (14% on white; deeper on the darks below, so it still reads as colour)
+  --sidebar-tint: 14%;
+  --sidebar-tint-hover: 24%;
+  --sidebar-chevron-hover: rgb(0 0 0 / 6%);
+  --bell-unread-hover: var(--palette-sand); // the primary container, a step darker
+  // the header menus' panel (notification bell, user menu)
+  --popover-shadow: 0 2px 6px rgb(0 0 0 / 6%), 0 16px 40px rgb(0 0 0 / 14%);
 }
 
 // ── Dark theme — warm dark neutrals + cream primary (RD-1.1 dark table) ──
@@ -292,6 +323,31 @@
   --accent-tasks-soft: rgb(var(--accent-tasks-rgb) / 16%);
   --accent-procurement-soft: rgb(var(--accent-procurement-rgb) / 16%);
   --accent-reports-soft: rgb(var(--accent-reports-rgb) / 14%);
+
+  // Sidebar accents, the 400-level like every accent here (gold keeps the
+  // tile's yellow: it is a fill, never a bare glyph)
+  --accent-gold: #fcd34d;
+  --accent-gold-rgb: 252 211 77;
+  --accent-sky: #38bdf8;
+  --accent-sky-rgb: 56 189 248;
+  --accent-fuchsia: #e879f9;
+  --accent-fuchsia-rgb: 232 121 249;
+  --accent-slate: #94a3b8;
+  --accent-slate-rgb: 148 163 184;
+
+  // Sidebar ladder on the warm darks: dark-1 surface, dark-2 hover, dark-3
+  // active with a dark-4 edge.
+  --sidebar-bg: var(--dark-1);
+  --sidebar-hover: var(--dark-2);
+  --sidebar-active-bg: var(--dark-3);
+  --sidebar-active-edge: var(--dark-4);
+  --sidebar-active-shadow: 0 1px 2px rgb(0 0 0 / 50%);
+  --sidebar-accent-on: var(--dark-0); // accents are pastel here — the glyph takes the dark ink
+  --sidebar-tint: 30%;
+  --sidebar-tint-hover: 44%;
+  --sidebar-chevron-hover: rgb(var(--palette-white-rgb) / 8%);
+  --bell-unread-hover: var(--dark-4);
+  --popover-shadow: 0 2px 6px rgb(0 0 0 / 40%), 0 16px 40px rgb(0 0 0 / 55%);
 
   color-scheme: dark;
 }

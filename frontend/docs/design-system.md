@@ -32,9 +32,54 @@ per theme; tinted mini-card borders `--tint-blue/rose/green/amber-border`.
   labels 12 w500/600, body 14; `tabular-nums` everywhere numbers compare.
 - Radii: `--radius-s 6 / m 8 / l 12 / xl 16 / full`. Motion fast = 150ms
   ease-out. Shell: 64px topbar, 256px sidebar (64 collapsed), 1280px content.
+  The sidebar is its own surface (`--sidebar-bg`: white in light, `--dark-1`
+  in dark) behind a hairline edge, so the list always ends where the page
+  begins.
 
 ### Key patterns added
 
+- **Sidebar** (redesigned 2026-12): three fixed parts — the NS stamp (level
+  with the top bar's ruled line; the org name wraps to two lines), the
+  scrolling nav, the foot with the collapse toggle. 40px rows on a 42px pitch
+  (R3-02: ≤ 48px), children the same height. Every row wears its module
+  colour: **a tile of the accent at a tint with the glyph in the accent**
+  (`--sidebar-tint`: 14 % in light, 30 % in dark so it still reads as colour
+  there; `data-accent` → `--module-accent*`, the bridges in `accent.scss`) —
+  the eight modules reuse the page accents, and gold (home), sky (transfers),
+  fuchsia (directions) and slate (admin) are the sidebar's own, so no two rows
+  share a hue. The active row is a raised pill with the tile SOLID in the
+  accent — exactly one `--active` link per route (B-10); a
+  parent whose child page is open is `--parent-active` (oriented, not
+  highlighted). Children hang beside a tree rail in the gutter and roll open
+  and shut through Angular's `animate.enter`/`animate.leave` + a
+  `grid-template-rows 0fr → 1fr` keyframe — only once the user has toggled a
+  branch, never on a page load, opacity-only under reduced motion. The nav
+  scrolls with a thin scrollbar under the pointer and CSS scroll shadows.
+  The 64px rail keeps the tiles between hairline separators; the phone drawer
+  always renders expanded with its own close button. Row and tile states are
+  custom properties set on the row that is hovered or active, so a branch ROW
+  reaches the link, tile and badge inside it.
+- **Header menus** (notifications, user menu — 2026-12, `popover.scss`): a
+  fixed panel under the top bar over a transparent click-away backdrop, **the
+  page scroll-locked while one is open** (`body:has(.popover-backdrop)`), the
+  focus moving in, Tab trapped, Escape closing, the focus back on the opener
+  (`PopoverFocusDirective`). Unread notifications are the primary container
+  with a brand dot; the user menu is our own panel (avatar, roles as chips,
+  module-tile rows, toggles that stay open). The quick jump stays a PrimeNG
+  dialog with the listbox DOM the spec asserts, dressed search-first with
+  module tiles and the active row tinted in the row's colour.
+- **Menus inside tables — one rule:** a page rebuilds a row's menu on every
+  change detection (`[actions]="actionsFor(row)"`), and PrimeNG rebuilds a menu
+  whenever its model's identity changes — the items were replaced under the
+  pointer, so neither a hover nor a click landed. `app-row-actions` and
+  `app-split-action-button` feed PrimeNG through `computed(…, { equal:
+  sameMenuItems })` (`shared/lib/menu-items.ts`); a page that drives a raw
+  PrimeNG menu memoises its model per row. Never pass a fresh array straight
+  to a PrimeNG `model` from a template call.
+- **Table header:** the "⋮" group is the last element of every table header
+  (after a page's `[toolbar]` buttons), at the far end.
+- **Avatar** (`app-avatar`): the photo when it is usable, otherwise the user
+  glyph on the primary container (`fallback="initials"` for the initials).
 - **Soft buttons** (RD-3.1): action-kinds with `variant: 'soft'` render tint
   bg + semantic fg (`.p-button-soft`); in-table "view" row action rests as
   the soft blue pill (`severity: 'info'`).
@@ -167,17 +212,21 @@ The semantic scales (green/red/amber/blue-teal) are defined ONCE in
 `core/theme/brand-preset.ts` (`primitive` section) so button, tag, message,
 toast and badge severities can never fall back to PrimeNG defaults.
 `check-palette` allows exactly: the 8 brand colors + the semantic scales +
-the module accent set + the chart palette. `check-actions` fails any
+the module accent set (+ the sidebar's four accents: gold, sky, fuchsia,
+slate) + the chart palette. `check-actions` fails any
 severity outside `{secondary, danger, success, warn, info}` and any
 warn-filled button.
 
 ### Module accents (T6-40)
 
 Eight accent tokens (`--accent-custodies|expenses|treasury|cases|hr|tasks|
-procurement|reports`, light + dark values in `_tokens.scss`) appear ONLY as
-tinted icon chips (`<app-icon chip="custodies">`), status stamps, charts and
-notifications — brand brown stays the chrome. Status stamps use the semantic
-colors: pending amber, approved green, rejected red, info blue, closed gray.
+procurement|reports`, light + dark values in `_tokens.scss`) appear as tinted
+icon chips (`<app-icon chip="custodies">`), status stamps, charts and
+notifications — brand brown stays the chrome of buttons and links. Status
+stamps use the semantic colors: pending amber, approved green, rejected red,
+info blue, closed gray. The sidebar, the user menu and the quick jump are the
+places the accents are navigation: every row's tile is its accent at a tint
+and its active pill carries the solid tile (see **Sidebar** above).
 
 ### Page anatomy (T6-10/T6-11)
 

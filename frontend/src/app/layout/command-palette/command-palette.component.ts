@@ -30,7 +30,6 @@ const LIST_ID = 'command-palette-list';
 const MAX_RECENTS = 6;
 const MAX_SUGGESTED_PAGES = 8;
 const MAX_MATCHING_PAGES = 5;
-/** the dialog's leave animation, and a little — after it the focus can go back */
 
 type Heading = 'pages' | SearchGroupKey;
 
@@ -54,6 +53,12 @@ const HEADING_KEYS: Record<Heading, string> = {
  *
  * The decisions that need neither Angular nor the network live in
  * `shared/lib/command-palette.ts`.
+ *
+ * The look (redesigned 2026-12) is a palette: the search first, the results
+ * as rows with their module's tile, the keyboard hints last. It stays a
+ * PrimeNG dialog — for the modal mask, the focus restore and the phone sheet —
+ * and the list keeps the DOM the keyboard and the spec lean on: a combobox
+ * over a listbox of options with ids.
  */
 @Component({
   selector: 'app-command-palette',
@@ -71,26 +76,43 @@ const HEADING_KEYS: Record<Heading, string> = {
       [resizable]="false"
       [dismissableMask]="true"
       [closeOnEscape]="true"
-      [style]="{ width: 'min(560px, 94vw)' }"
+      [style]="{ width: 'min(640px, 94vw)' }"
+      styleClass="command-palette"
     >
-      <input
-        #paletteInput
-        type="search"
-        pInputText
-        class="command-palette__input"
-        role="combobox"
-        [attr.aria-expanded]="true"
-        [attr.aria-controls]="LIST_ID"
-        [attr.aria-autocomplete]="'list'"
-        [attr.aria-activedescendant]="items().length > 0 ? activeDomId() : null"
-        [attr.aria-label]="'command.placeholder' | translate"
-        [ngModel]="term()"
-        (ngModelChange)="onTerm($event)"
-        (keydown)="onKeydown($event)"
-        [placeholder]="'command.placeholder' | translate"
-        autocomplete="off"
-      />
-      <div class="command-palette__results u-mt-2">
+      <!-- the search is the palette's head: the title above stays for screen readers -->
+      <div class="command-palette__search">
+        <svg class="command-palette__search-icon" width="18" height="18" aria-hidden="true">
+          <use [attr.href]="iconHref('search')" />
+        </svg>
+        <input
+          #paletteInput
+          type="search"
+          pInputText
+          class="command-palette__input"
+          role="combobox"
+          [attr.aria-expanded]="true"
+          [attr.aria-controls]="LIST_ID"
+          [attr.aria-autocomplete]="'list'"
+          [attr.aria-activedescendant]="items().length > 0 ? activeDomId() : null"
+          [attr.aria-label]="'command.placeholder' | translate"
+          [ngModel]="term()"
+          (ngModelChange)="onTerm($event)"
+          (keydown)="onKeydown($event)"
+          [placeholder]="'command.placeholder' | translate"
+          autocomplete="off"
+        />
+        @if (term()) {
+          <button type="button" class="command-palette__clear" tabindex="-1" (click)="onTerm('')" [attr.aria-label]="'command.clear' | translate">
+            <svg width="14" height="14" aria-hidden="true">
+              <use [attr.href]="iconHref('x')" />
+            </svg>
+          </button>
+        }
+        <button type="button" class="popover-kbd command-palette__esc u-bidi" (click)="closed.emit()" [attr.aria-label]="'common.close' | translate">
+          Esc
+        </button>
+      </div>
+      <div class="command-palette__results popover-scroll">
         @if (term().trim() !== '' && !needsRecordSearch(term())) {
           <p class="command-palette__hint">{{ 'command.keep_typing' | translate }}</p>
         }
@@ -106,20 +128,25 @@ const HEADING_KEYS: Record<Heading, string> = {
               class="command-palette__item"
               [class.command-palette__item--active]="i === active()"
               [class.command-palette__item--all]="item.kind === 'all'"
+              [attr.data-accent]="accentOf(item)"
               (click)="activate(item)"
               (mouseenter)="active.set(i)"
             >
               @switch (item.kind) {
                 @case ('page') {
-                  <svg width="16" height="16" aria-hidden="true">
-                    <use [attr.href]="iconHref(item.entry.icon)" />
-                  </svg>
+                  <span class="popover-tile">
+                    <svg width="16" height="16" aria-hidden="true">
+                      <use [attr.href]="iconHref(item.entry.icon)" />
+                    </svg>
+                  </span>
                   <span>{{ item.entry.label | translate }}</span>
                 }
                 @case ('hit') {
-                  <svg width="16" height="16" aria-hidden="true">
-                    <use [attr.href]="iconHref(item.group.icon)" />
-                  </svg>
+                  <span class="popover-tile">
+                    <svg width="16" height="16" aria-hidden="true">
+                      <use [attr.href]="iconHref(item.group.icon)" />
+                    </svg>
+                  </span>
                   <span class="command-palette__record">
                     <span class="command-palette__record-title">
                       @if (splitMatch(item.hit.title, term()); as parts) {
@@ -137,6 +164,11 @@ const HEADING_KEYS: Record<Heading, string> = {
                   </span>
                 }
                 @case ('all') {
+                  <span class="popover-tile command-palette__tile--all">
+                    <svg width="16" height="16" aria-hidden="true">
+                      <use [attr.href]="iconHref('chevron')" />
+                    </svg>
+                  </span>
                   <span class="command-palette__all">{{ 'command.see_all' | translate: { group: headingKey(item.group.key) | translate } }}</span>
                 }
               }
@@ -152,12 +184,22 @@ const HEADING_KEYS: Record<Heading, string> = {
           }
         </ul>
       </div>
+      <div class="command-palette__foot" aria-hidden="true">
+        <span class="command-palette__hint-item">
+          <span class="popover-kbd">↑</span>
+          <span class="popover-kbd">↓</span>
+          {{ 'command.hint_move' | translate }}
+        </span>
+        <span class="command-palette__hint-item">
+          <span class="popover-kbd u-bidi">Enter</span>
+          {{ 'command.hint_open' | translate }}
+        </span>
+        <span class="command-palette__hint-item">
+          <span class="popover-kbd u-bidi">Esc</span>
+          {{ 'common.close' | translate }}
+        </span>
+      </div>
     </p-dialog>
-  `,
-  styles: `
-    .command-palette__empty {
-      padding: var(--space-3);
-    }
   `,
   changeDetection: ChangeDetectionStrategy.OnPush,
 })
@@ -203,7 +245,7 @@ export class CommandPaletteComponent {
       for (const item of group.items) {
         if (item.route && (!item.requires || this.auth.can(item.requires))) {
           // the name as the user reads it: it is what a page is matched against
-          entries.push({ label: item.label, text: this.translate.instant(item.label), route: item.route, icon: item.icon });
+          entries.push({ label: item.label, text: this.translate.instant(item.label), route: item.route, icon: item.icon, accent: item.accent });
         }
       }
     }
@@ -232,14 +274,14 @@ export class CommandPaletteComponent {
     const can = this.auth.can.bind(this.auth);
     const groups: GroupInfo[] = [];
     if (can('may_manage_treasury') || can('is_agent')) {
-      groups.push({ key: 'custodies', label: HEADING_KEYS.custodies, icon: 'wallet', list: can('may_manage_treasury') ? '/custodies' : '/custodies/mine', detail: '/custodies' });
+      groups.push({ key: 'custodies', label: HEADING_KEYS.custodies, icon: 'custody', accent: 'custodies', list: can('may_manage_treasury') ? '/custodies' : '/custodies/mine', detail: '/custodies' });
     }
-    groups.push({ key: 'expenses', label: HEADING_KEYS.expenses, icon: 'receipt', list: can('may_view_all_expenses') ? '/expenses' : '/expenses/mine', detail: '/expenses' });
+    groups.push({ key: 'expenses', label: HEADING_KEYS.expenses, icon: 'expense', accent: 'expenses', list: can('may_view_all_expenses') ? '/expenses' : '/expenses/mine', detail: '/expenses' });
     if (can('is_manager') || can('is_accountant') || can('is_researcher')) {
-      groups.push({ key: 'social_cases', label: HEADING_KEYS.social_cases, icon: 'heart-handshake', list: can('is_manager') || can('is_accountant') ? '/social-cases' : '/social-cases/mine', detail: '/social-cases' });
+      groups.push({ key: 'social_cases', label: HEADING_KEYS.social_cases, icon: 'case', accent: 'cases', list: can('is_manager') || can('is_accountant') ? '/social-cases' : '/social-cases/mine', detail: '/social-cases' });
     }
     if (can('may_manage_users')) {
-      groups.push({ key: 'users', label: HEADING_KEYS.users, icon: 'users', list: '/users', detail: '/users' });
+      groups.push({ key: 'users', label: HEADING_KEYS.users, icon: 'users', accent: 'hr', list: '/users', detail: '/users' });
     }
     return groups;
   });
@@ -382,6 +424,14 @@ export class CommandPaletteComponent {
       return this.recent().length > 0 ? 'command.recent' : 'command.pages';
     }
     return start === '' ? '' : this.headingKey(start);
+  }
+
+  /** the module colour of a row's tile — the page's own, or its record group's */
+  accentOf(item: PaletteItem): string | undefined {
+    if (item.kind === 'page') {
+      return item.entry.accent;
+    }
+    return item.group.accent;
   }
 
   // ── choosing ──────────────────────────────────────────────────────────────

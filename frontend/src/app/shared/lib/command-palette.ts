@@ -35,6 +35,8 @@ export interface PageEntry {
   readonly text?: string;
   readonly route: string;
   readonly icon: string;
+  /** the module colour of its tile — a NavAccent key (layout/shell/nav-items), set as data-accent on the row */
+  readonly accent?: string;
   readonly recent?: boolean;
 }
 
@@ -48,6 +50,8 @@ export interface GroupInfo {
   readonly list: string;
   /** the record's page, without the id */
   readonly detail: string;
+  /** the module colour of the group's tiles — a NavAccent key */
+  readonly accent?: string;
 }
 
 export type PaletteItem =
