@@ -80,6 +80,12 @@ per theme; tinted mini-card borders `--tint-blue/rose/green/amber-border`.
   (after a page's `[toolbar]` buttons), at the far end.
 - **Avatar** (`app-avatar`): the photo when it is usable, otherwise the user
   glyph on the primary container (`fallback="initials"` for the initials).
+- **Detail pages** (the 2026-12 set: maintenance request, user, transfer): a
+  `card-hero` facts card first, then a `detail-grid` of `detail-card`
+  sections (`detail-card.scss`). A transfer's card is the flow itself —
+  sender, the amount on an arrow, receiver (`transfer-detail.scss`). The
+  request's path is `app-timeline`: its head and body sit in the text column
+  and its date line is one LTR-isolated piece.
 - **Soft buttons** (RD-3.1): action-kinds with `variant: 'soft'` render tint
   bg + semantic fg (`.p-button-soft`); in-table "view" row action rests as
   the soft blue pill (`severity: 'info'`).

@@ -106,12 +106,12 @@ interface MaintenanceDetail { id: number; [key: string]: string | number | boole
             </section>
 
             <div class="detail-grid u-mt-4">
-              <section class="maintenance-detail__card">
-                <header class="maintenance-detail__card-head">
+              <section class="detail-card">
+                <header class="detail-card-head">
                   <app-icon name="info" [size]="16" />
                   <span>{{ 'procurement.maintenance.form.description' | translate }}</span>
                 </header>
-                <div class="maintenance-detail__card-body">
+                <div class="detail-card-body">
                   @if (item.description) {
                     <p class="maintenance-detail__text">{{ item.description }}</p>
                   } @else {
@@ -122,12 +122,12 @@ interface MaintenanceDetail { id: number; [key: string]: string | number | boole
 
               <!-- the outcome: only the part that applies to this request -->
               @if (statusOf(item) === 'rejected') {
-                <section class="maintenance-detail__card maintenance-detail__card--danger">
-                  <header class="maintenance-detail__card-head">
+                <section class="detail-card detail-card--danger">
+                  <header class="detail-card-head">
                     <app-icon name="rejected" [size]="16" />
                     <span>{{ 'procurement.maintenance.detail.rejection' | translate }}</span>
                   </header>
-                  <div class="maintenance-detail__card-body">
+                  <div class="detail-card-body">
                     <dl class="key-value-list">
                       <div class="key-value-list__item">
                         <dt class="key-value-list__key">{{ 'procurement.maintenance.detail.rejected_by' | translate }}</dt>
@@ -141,12 +141,12 @@ interface MaintenanceDetail { id: number; [key: string]: string | number | boole
                   </div>
                 </section>
               } @else {
-                <section class="maintenance-detail__card">
-                  <header class="maintenance-detail__card-head">
+                <section class="detail-card">
+                  <header class="detail-card-head">
                     <app-icon name="success" [size]="16" />
                     <span>{{ 'procurement.maintenance.detail.processing' | translate }}</span>
                   </header>
-                  <div class="maintenance-detail__card-body">
+                  <div class="detail-card-body">
                     <dl class="key-value-list">
                       <div class="key-value-list__item">
                         <dt class="key-value-list__key">{{ 'procurement.maintenance.detail.resolution_notes' | translate }}</dt>

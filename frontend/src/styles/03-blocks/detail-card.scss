@@ -1,0 +1,67 @@
+/* detail-card — a titled card for a detail page's sections (the request's
+   path, the source custody, a problem's description): a quiet head with a
+   glyph and the title, a body that fills. A `--danger` head carries the tone
+   for what went wrong (a rejection); its body stays calm. */
+
+.detail-card {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+  background: var(--color-surface);
+  border: 1px solid var(--color-hairline);
+  border-radius: var(--radius-l);
+  overflow: hidden;
+}
+
+.detail-card__head {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+  padding: var(--space-3) var(--space-4);
+  border-block-end: 1px solid var(--color-hairline);
+  font-family: var(--font-display);
+  font-size: var(--text-sm);
+  font-weight: 700;
+}
+
+.detail-card__head svg {
+  color: var(--color-text-muted);
+  flex-shrink: 0;
+}
+
+.detail-card--danger .detail-card__head {
+  color: var(--status-danger-text);
+  background: var(--color-danger-soft);
+}
+
+.detail-card--danger .detail-card__head svg {
+  color: var(--status-danger-text);
+}
+
+.detail-card__body {
+  flex: 1;
+  min-width: 0;
+  padding: var(--space-4);
+}
+
+/* free text keeps its line breaks and never blows the card out sideways */
+.detail-card__text {
+  margin: 0;
+  line-height: 1.8;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}
+
+/* a label before a value on one line (notes under a timeline) */
+.detail-card__label {
+  color: var(--color-text-muted);
+  font-size: var(--text-2xs);
+}
+
+.detail-card__notes {
+  margin-block-start: var(--space-3);
+  padding-block-start: var(--space-3);
+  border-block-start: 1px solid var(--color-hairline);
+  line-height: 1.8;
+  overflow-wrap: anywhere;
+}

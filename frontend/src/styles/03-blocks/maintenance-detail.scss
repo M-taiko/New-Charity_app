@@ -1,61 +1,13 @@
 /* Maintenance request detail (plan 20, T3-71; redesigned 2026-12): a facts
    card with the primary band (the custody-detail pattern: card-hero +
    key-value-list), then the problem and the outcome side by side in the
-   detail grid — one column under 900px. Only the outcome card that applies
-   to the request is rendered (a rejection never shows a "processing" card). */
+   detail grid (detail-card.scss) — one column under 900px. Only the outcome
+   card that applies to the request is rendered (a rejection never shows a
+   "processing" card). */
 
 .maintenance-detail__state {
   display: flex;
   flex-wrap: wrap;
   align-items: center;
   gap: var(--space-2);
-}
-
-.maintenance-detail__card {
-  display: flex;
-  flex-direction: column;
-  min-width: 0;
-  background: var(--color-surface);
-  border: 1px solid var(--color-hairline);
-  border-radius: var(--radius-l);
-  overflow: hidden;
-}
-
-.maintenance-detail__card-head {
-  display: flex;
-  align-items: center;
-  gap: var(--space-2);
-  padding: var(--space-3) var(--space-4);
-  border-block-end: 1px solid var(--color-hairline);
-  font-family: var(--font-display);
-  font-size: var(--text-sm);
-  font-weight: 700;
-}
-
-.maintenance-detail__card-head svg {
-  color: var(--color-text-muted);
-  flex-shrink: 0;
-}
-
-/* the rejection card: its head carries the danger tone, the body stays calm */
-.maintenance-detail__card--danger .maintenance-detail__card-head {
-  color: var(--status-danger-text);
-  background: var(--color-danger-soft);
-}
-
-.maintenance-detail__card--danger .maintenance-detail__card-head svg {
-  color: var(--status-danger-text);
-}
-
-.maintenance-detail__card-body {
-  flex: 1;
-  padding: var(--space-4);
-}
-
-/* the problem's text keeps its line breaks and never blows the card out sideways */
-.maintenance-detail__text {
-  margin: 0;
-  line-height: 1.8;
-  white-space: pre-wrap;
-  overflow-wrap: anywhere;
 }

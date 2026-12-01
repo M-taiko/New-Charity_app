@@ -20,12 +20,14 @@ import type { ApiErrorBody } from '@shared/models/api.models';
         <use href="assets/icons/sprite.svg#tabler-cloud-off" />
       </svg>
       <p class="error-state__title">{{ titleKey() | translate }}</p>
-      <p class="error-state__text">{{ detail() }}</p>
+      <!-- the server's message as it came, or the standard copy translated — the key used to
+           print raw ("errors.404_text") on every 403/404/offline state -->
+      <p class="error-state__text">{{ detail() | translate }}</p>
       <div class="u-flex u-gap-2 u-flex-wrap u-mt-2">
         <p-button [label]="'common.retry' | translate" size="small" (onClick)="retry.emit()" />
         @if (backLink(); as link) {
           <p-button
-            [label]="backLabel() || ('common.back_to_list' | translate)"
+            [label]="(backLabel() || 'common.back_to_list') | translate"
             size="small"
             [text]="true"
             [routerLink]="link"

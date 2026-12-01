@@ -1,0 +1,113 @@
+/* Transfer detail (T26/T32; redesigned 2026-12): the primary-band facts card
+   carries the transfer itself — the sender, the amount on an arrow, the
+   receiver — read right to left like the page, then the status. Under it,
+   the request's path (app-timeline) and the source custody, side by side in
+   the detail grid (detail-card.scss). The old page was a bare stamp over a
+   flat list: a raw amount, a raw timestamp and a dash for every field that
+   did not apply. */
+
+.transfer-detail__flow {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr);
+  align-items: center;
+  gap: var(--space-4);
+}
+
+.transfer-detail__party {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-1);
+  min-width: 0;
+}
+
+/* the receiver stands at the inline end — where the arrow points */
+.transfer-detail__party--to {
+  align-items: flex-end;
+  text-align: end;
+}
+
+.transfer-detail__role {
+  font-size: var(--text-2xs);
+  color: var(--color-text-muted);
+}
+
+.transfer-detail__name {
+  font-family: var(--font-display);
+  font-size: var(--text-lg);
+  font-weight: 700;
+  overflow-wrap: anywhere;
+}
+
+.transfer-detail__custody {
+  font-size: var(--text-sm);
+  font-weight: 600;
+  color: var(--color-primary);
+  border-radius: var(--radius-s);
+  transition: background-color var(--dur-fast) var(--ease-out);
+}
+
+.transfer-detail__custody:hover {
+  background: var(--color-primary-soft);
+}
+
+.transfer-detail__custody:focus-visible {
+  outline: 2px solid var(--color-focus);
+  outline-offset: 2px;
+}
+
+.transfer-detail__path {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: var(--space-1);
+  min-inline-size: 120px;
+}
+
+.transfer-detail__amount {
+  font-family: var(--font-display);
+  font-size: var(--text-xl);
+  font-weight: 700;
+}
+
+/* the arrow the amount sits on — the sprite glyph, drawn in the brand colour */
+.transfer-detail__arrow {
+  width: 72px;
+  height: 28px;
+  color: var(--color-primary);
+}
+
+.transfer-detail__state {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-3);
+  margin-block-start: var(--space-4);
+  padding-block-start: var(--space-4);
+  border-block-start: 1px solid var(--color-hairline);
+}
+
+.transfer-detail__state .field__hint {
+  margin: 0;
+}
+
+/* phones: the flow reads top to bottom — sender, the amount on a downward
+   arrow, receiver */
+@media (max-width: 640px) {
+  .transfer-detail__flow {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .transfer-detail__party--to {
+    align-items: flex-start;
+    text-align: start;
+  }
+
+  .transfer-detail__path {
+    flex-direction: column;
+    min-inline-size: 0;
+  }
+
+  .transfer-detail__arrow {
+    rotate: -90deg;
+  }
+}

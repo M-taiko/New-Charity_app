@@ -775,7 +775,14 @@
       "reject_reason": "سبب الرفض",
       "confirm_reject": "تأكيد الرفض",
       "only_receiver_hint": "المستلم وحده يستطيع قبول التحويل أو رفضه",
-      "accept_confirm": "هل تريد قبول هذا التحويل؟ سيُضاف المبلغ إلى عهدتك المستلمة"
+      "accept_confirm": "هل تريد قبول هذا التحويل؟ سيُضاف المبلغ إلى عهدتك المستلمة",
+      "source_custody": "العهدة المصدر",
+      "path": "مسار الطلب",
+      "requested_event": "طلب التحويل",
+      "approved_event": "قبول التحويل",
+      "rejected_event": "رفض التحويل",
+      "cancelled_event": "إلغاء التحويل",
+      "no_custody": "لا توجد تفاصيل متاحة للعهدة المصدر"
     }
   },
   "expense": {

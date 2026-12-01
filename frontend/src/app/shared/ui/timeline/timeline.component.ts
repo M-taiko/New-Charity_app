@@ -22,7 +22,8 @@ export interface TimelineEvent {
           <div class="timeline__head">
             <span class="timeline__title">{{ event.title }}</span>
             @if (event.at) {
-              <span class="timeline__time"> {{ event.at | datetime }} · {{ event.at | relativeTime }} </span>
+              <!-- the date and clock read left to right, isolated — in the Arabic line "4:04 PM" used to come out as "PM 4:04" -->
+              <span class="timeline__time"><span class="u-bidi">{{ event.at | datetime }}</span> · {{ event.at | relativeTime }}</span>
             }
           </div>
           @if (event.body) {

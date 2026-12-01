@@ -6,10 +6,12 @@
   flex-direction: column;
 }
 
+/* the rail (20px) and the text column; the head and the body both belong to
+   the text column */
 .timeline__item {
   display: grid;
   grid-template-columns: 20px 1fr;
-  gap: var(--space-3);
+  gap: var(--space-1) var(--space-3);
   padding-block: var(--space-3);
   border-inline-start: 1px solid var(--color-margin-rule);
   padding-inline-start: var(--space-4);
@@ -32,7 +34,12 @@
   border-color: var(--color-text-muted);
 }
 
+/* both the head and the body sit in the text column — auto-placement used to
+   drop the head into the 20px rail column and the body beside it, and a longer
+   title printed over its own body (the transfer detail's decision event) */
 .timeline__head {
+  grid-column: 2;
+  min-width: 0;
   display: flex;
   gap: var(--space-2);
   align-items: baseline;
@@ -44,12 +51,16 @@
   font-size: var(--text-xs);
 }
 
+/* the time wraps as ONE piece: squeezed next to a long title it used to break
+   into four fragments (date, clock, before, unit) */
 .timeline__time {
   font-size: var(--text-2xs);
   color: var(--color-text-muted);
+  white-space: nowrap;
 }
 
 .timeline__body {
+  grid-column: 2;
   font-size: var(--text-xs);
   color: var(--color-text-muted);
 }

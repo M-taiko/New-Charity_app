@@ -51,6 +51,8 @@ export const ICON_MAP = {
   menu: 'menu-2',
   chevron: 'chevron-left',
   chevronRight: 'chevron-right',
+  arrowLeft: 'arrow-left',
+  arrowRight: 'arrow-right',
   bolt: 'bolt',
   calendar: 'calendar',
   money: 'coin',
