@@ -1,6 +1,6 @@
 # AGENTS.md
 
-You are an expert in PHP, Laravel, TypeScript, and React. Write functional, maintainable, and accessible code.
+You are an expert in PHP, Laravel, TypeScript, and Angular. Write functional, maintainable, and accessible code.
 
 ---
 
@@ -12,8 +12,7 @@ You are an expert in PHP, Laravel, TypeScript, and React. Write functional, main
 - `as const` instead of enums
 - Prefer `satisfies` over type assertions (`as`) to keep inference intact
 - Use utility types (`Partial`, `Pick`, `Omit`, `NonNullable`, `ReturnType`) — avoid duplicating shapes
-- Configure path aliases in `tsconfig.json` (`@/features/*`, `@/components/*`, `@/lib/*`) — no deep relative imports
-- Never use `React.FC` — type props explicitly as a function parameter
+- Use the path aliases of `tsconfig.json` (`@core/*`, `@layout/*`, `@shared/*`, `@features/*`) — no deep relative imports
 
 ---
 
@@ -107,7 +106,7 @@ You are an expert in PHP, Laravel, TypeScript, and React. Write functional, main
 
 ### Auth & Security
 
-- Laravel Sanctum for SPA/token authentication between the React frontend and the API
+- Laravel Sanctum for SPA/token authentication between the Angular frontend and the API
 - Policy classes (`php artisan make:policy`) for authorization — never inline `if ($user->role === ...)` checks in controllers or services
 - Route-level `throttle:` middleware on all endpoints, stricter limits on authentication endpoints
 - `bcrypt`/`Hash::make()` for all password hashing — never a custom implementation
@@ -159,128 +158,96 @@ You are an expert in PHP, Laravel, TypeScript, and React. Write functional, main
 
 ---
 
-## React (Frontend)
+## Angular (Frontend)
+
+The SPA lives in `frontend/`: Angular 20 (standalone, signals, zone.js), PrimeNG 20, ngx-translate, SCSS. PHP serves the build as static files from `public/app`. The details are in `frontend/README.md` and `frontend/docs/` — `design-system.md` before any visual change.
 
 ### Project Layout
 
-`src/{app,pages,features/<domain>,components,lib,types,assets,styles}`, plus `vite.config.ts`.
-
-- `app/` — app-wide setup only: `store.ts` (if Redux is adopted), `hooks.ts` (typed Redux hooks), root providers, router setup
-- `pages/` — route-level components; each page composes feature components and contains no business logic itself
-- `features/<domain>/` — self-contained per domain (`features/zakat-calculations/`):
-  - `components/` — components scoped to this feature only
-  - `hooks/` — feature-specific hooks
-  - `api/` — API client calls for this feature (TanStack Query hooks)
-  - `types/` — feature-specific types
-  - `schemas/` — validation schemas (Zod) for this feature's forms
-  - `state/` — Redux slices, if this feature has client-only UI state that needs one (see State Management)
-- `components/ui/` — shadcn/ui generated primitives, left untouched by hand-editing beyond shadcn's own CLI output
-- `components/shared/` — app-specific composed components used across more than one feature
-- `lib/api/` — the base HTTP client (Axios/fetch instance), interceptors, auth token attachment — centralized, never instantiated ad hoc in a component
-- `lib/query/` — TanStack Query client setup and shared query key factories
-- `lib/utils/` — shared, pure utility functions only — no components, no side effects
-- `types/` — types shared across more than one feature
-- `styles/` — global CSS only (Tailwind base layer, resets)
+- `src/app/core/` — app-wide singletons: auth, HTTP client and interceptors, guards, i18n, theme, motion, polling, storage, and the Zad bridge
+- `src/app/layout/` — the shell: top bar, navigation, breadcrumb, open tabs, command palette, notification bell, user menu
+- `src/app/shared/` — `ui/` (components used by more than one feature), `pipes/`, `models/` (API shapes), `lib/` (pure helpers only)
+- `src/app/features/<domain>/` — `<domain>.routes.ts` plus `pages/<page>/<page>.component.ts`; no feature imports from another
+- `src/styles/` — `00-tokens`, `01-base`, `02-primeng`, `03-blocks` (one partial per BEM block), `04-utilities`, `05-zad` (the pattern's adaptation), `zad/`
+- `src/styles/zad/` and `src/assets/zad/` — the frozen Zad UI pattern: **never edit them**; adapt in `05-zad/` or in a block
+- Path aliases `@core/*`, `@layout/*`, `@shared/*`, `@features/*` — no deep relative imports
 
 ### Naming
 
-- Component files: `PascalCase.tsx` (`CalculationSummaryCard.tsx`), colocated with their feature
-- Functions, variables, hooks: `camelCase`
-- Hooks: always prefixed with `use` (`useZakatCalculation`, `useAccountClassification`)
-- Non-component files/folders: `kebab-case` (`zakat-calculations/`)
-- Redux slices (if adopted): `<feature>Slice.ts`, slice `name` field matches the feature in `camelCase`; selectors and actions named descriptively (`selectReviewQueueItems`, `markAdjustmentResolved`) — never generic (`setData`, `update`)
-- Shared domain vocabulary matches the backend exactly (`ZakatCalculation`, `ZakatCalculationLine`) — the same concept never has a different name in the frontend than in the API/database
+- Files: `kebab-case` with the type suffix (`salary-detail.component.ts`, `unsaved-changes.guard.ts`); shared selectors are prefixed `app-`
+- Page classes end in `Page` (`SalaryDetailPage`), shared components in `Component`
+- CSS classes: BEM (`detail-card__head`, `stamp--success`); utilities are prefixed `u-`
+- Shared domain vocabulary matches the backend and the API payload exactly — `transaction_date` is not `date`
 
 ### Components
 
-- Functional components only; no class components
-- One component per file; colocate a component's own sub-components in the same folder only if they are not reused elsewhere
-- Keep components small and composable — extract a child component rather than growing a single file past a couple hundred lines
-- No inline business logic in JSX — derive values via hooks/helpers, keep the render function about rendering
-- Props typed with an explicit `interface Props { ... }` per component, not `React.FC<Props>`
-- Controlled components for all form inputs — no direct DOM manipulation via refs for state that belongs in React
+- Standalone, `ChangeDetectionStrategy.OnPush`, inline templates, `inject()` over constructor parameters
+- Signal APIs: `input()`, `output()`, `model()`, `viewChild()`, `computed()`; built-in control flow (`@if`, `@for` with `track`)
+- No business logic in templates — derive it in `computed()` or a helper
+- A function called in a binding must return a **stable reference**: a new object, array or `Date` on every change detection loops `ngModel` and rebuilds PrimeNG menus (`isoToDate()` and `sameMenuItems` exist for this)
+- Reuse `shared/ui` before writing markup: `app-page-header`, `app-async-page`, `app-data-table`, `app-field`, `app-form-section`, `app-form-dialog`, `app-status-stamp`, `app-stat-tile`, `app-empty-state`, `app-row-actions`
 
-### State Management
+### State & Data Fetching
 
-- **TanStack Query owns all server state** — anything fetched from the Laravel API (calculation data, classifications, accounts, reports). Never duplicate server data into component state or Redux; treat the query cache as the source of truth for server data
-- **Redux Toolkit is for client-only/UI state that must be shared across many components or persist across route changes** — not a default, added only when local `useState`/`useReducer` genuinely can't do the job. Typical candidates: a multi-step wizard's in-progress, not-yet-saved state; a cross-cutting review-queue UI state; a normalized working set of pending edits before a batch submit; app-wide UI context (active company/period, notification queue)
-- If no feature ends up needing cross-component shared state, skip Redux entirely — do not add it speculatively
-- If adopted: `@reduxjs/toolkit` + `react-redux`, feature-based slices colocated in `features/<domain>/state/`, a minimal root `app/store.ts` that only combines slices, and typed `useAppDispatch`/`useAppSelector` from `app/hooks.ts` — the raw untyped `useDispatch`/`useSelector` are never used directly
-- Use `createSlice` exclusively — never hand-written reducers or action-type string constants
-- Never adopt RTK Query alongside TanStack Query — one server-state tool only, to avoid two competing caches
-- Redux DevTools enabled in development via `configureStore` defaults, confirmed stripped from the production build
+- Server state is a `resource()` in the page, rendered through `app-async-page` (error → skeleton → empty → content) — never copied into a second store
+- The `<div empty>` slot of a page is a direct child of `app-async-page`, not of the table that is absent when the list is empty
+- Local state is signals; what several screens share is a `providedIn: 'root'` service exposing readonly signals. No state library
+- Requests go through `ApiClient` or `HttpClient` with a path relative to the API; the interceptors own the base URL, credentials, repeated-write protection, error handling and progress. Never a raw `fetch()`
+- Requests and responses are typed (`ItemResponse<T>`, `ListResponse<T>`, `ActionResponse`)
 
 ### Forms
 
-- React Hook Form for all forms; Zod schemas (from `features/<domain>/schemas/`) via `zodResolver` — never manual `useState`-per-field forms for anything beyond a single input
-- Centralize reusable validation schemas — no inline anonymous validators duplicated per form
-- Disable submit while the form is invalid or a mutation is in flight
-- Display field errors only after the field has been touched or the form has been submitted — never on a pristine field
-- Move focus to the first invalid field on a failed submit
-
-### HTTP & Data Fetching
-
-- Centralize the base Axios/fetch instance in `lib/api/`; every feature's `api/` folder builds on top of it, never a raw `fetch()` call scattered in a component
-- Always type requests and responses: `apiClient.get<ZakatCalculation[]>('/zakat-calculations')`
-- TanStack Query for all server data — `useQuery`/`useMutation`, with shared query key factories in `lib/query/` to keep invalidation consistent
-- Centralize the API base URL via an environment variable (`VITE_API_BASE_URL`) — never hardcoded in a component or feature file
-- Auth token attached via an Axios interceptor in `lib/api/`, not manually on each call
+- Template-driven: `ngModel` inside `app-field`, `appValidSubmit` on the form, `appUnsavedChanges` with `unsavedChangesGuard` on the route
+- Server `422` errors land under their field through `serverFieldError()`; no error shows on a pristine field
+- Submit is disabled while its request is in flight
+- Dates cross the edge only through `toIsoDate()` / `isoToDate()` — never `toISOString()` on a picked day, which is the day before in Egypt
 
 ### Routing
 
-- React Router with lazy-loaded route components (`React.lazy` + `Suspense`) per feature/page to keep the initial bundle small
-- Route-level code splitting boundaries align with `features/<domain>/`
-- Guard protected routes with a dedicated wrapper component that checks auth state, not inline checks scattered per page
-
-### Performance
-
-- `React.lazy` + `Suspense` for non-critical, below-the-fold, or rarely-visited views
-- Virtualize long lists (`@tanstack/react-virtual` or similar) instead of rendering hundreds of DOM rows
-- Memoize expensive derived values with `useMemo`, expensive callbacks passed to memoized children with `useCallback` — but only where profiling shows it matters, not by default on every value
-- Avoid importing an entire feature's components at the app root — that defeats route-level code splitting
+- Every feature and page is lazy (`loadChildren` / `loadComponent`)
+- `authGuard` / `guestGuard` guard the app; `abilityGuard` with `data.ability` guards restricted pages — no inline role checks
 
 ### Error Handling
 
-- A top-level React Error Boundary catches unhandled render errors and shows a recovery UI instead of a blank screen
-- An Axios response interceptor normalizes API errors into a consistent shape before they reach components
-- Always display the exact `message`/`errors[]` from the API response — never a generic "something went wrong" when the API provided specifics
-- Field-level validation errors render next to their field (via React Hook Form's error state), not as a single toast
-- Every page that performs data fetching or mutations reserves a visible region for error state, not just a console log
+- Show the exact `message` / `errors` the API returned; a generic text only when it sent none
+- No page renders blank: a failed load shows `app-error-state` with Retry
 
 ### Security
 
-- Never render untrusted content via `dangerouslySetInnerHTML`; sanitize explicitly (e.g. DOMPurify) only when unavoidable
-- Auth tokens stored in memory or an httpOnly cookie (via Sanctum's cookie-based SPA auth) — never in `localStorage`
-- All outbound requests go through the centralized `lib/api/` client so CSRF/auth handling stays consistent
+- Authentication is the Laravel session cookie with the XSRF header — no token in `localStorage`
+- Never bypass Angular's sanitizer for untrusted content
+
+### Styling & Responsiveness
+
+- Colours, radii, spacing and type come from tokens (`--z-*`, `--color-*`, `--space-*`); no hex values in components or blocks (`check:palette`)
+- Every page works from 320px up with no sideways page scroll; wide tables scroll inside their own card
+- RTL first: logical properties (`margin-inline-start`, `inset-inline-end`), and directional icons checked in RTL
+- Both themes, always; Chrome 109 is the floor — `check:compat` rejects what it lacks
+- Icons are PrimeIcons through `app-icon` or `iconClass()`, sized by font size, not `width` / `height`
 
 ### Accessibility
 
-- Zero AXE violations; WCAG AA minimum
-- Semantic HTML first; ARIA attributes only when native semantics are insufficient
-- Manage focus explicitly after dynamic content changes (dialogs, route transitions, form errors)
-- All shadcn/ui components used as provided (they ship accessible primitives via Radix) — avoid overriding in ways that strip built-in keyboard/focus handling
+- WCAG AA minimum; semantic HTML first, ARIA only when native semantics are not enough
+- Icon-only controls carry an accessible name; focus is managed in dialogs, popovers and after errors
 
 ### Internationalization
 
-- `react-i18next` with per-feature translation resource files mirroring the feature-based structure
-- RTL layout verified explicitly for Arabic — Tailwind logical properties / `dir="rtl"`, not just mirrored text
-- Numbers and currency formatted consistently regardless of locale for anything that feeds a financial calculation
+- Every string lives in `src/assets/i18n/ar.json`; no Arabic text in code (`check:i18n`)
+- Codes from the API are shown through `enumLabel`, never raw
+- Money goes through the `money` pipe with Western digits, isolated left-to-right (`u-bidi`)
 
-### Styling
+### Testing & Checks
 
-- Tailwind CSS utility classes as the default; shadcn/ui components for interactive primitives (dialogs, dropdowns, forms) rather than hand-rolled equivalents
-- No global CSS overrides of shadcn/ui internals — extend via Tailwind classes and the `className` prop, or shadcn's own theming (CSS variables), not `!important` overrides
-- Co-locate any component-specific non-Tailwind CSS with the component, keep `styles/` for true globals only
-
-### Testing
-
-- Do not create test files — no `*.test.tsx`/`*.spec.tsx` files for components, hooks, or utilities
+- Do not create unit test files (`*.spec.ts`) under `src/`; end-to-end specs live in `frontend/e2e/`
+- `npm run verify` runs lint, every `check:*` script and the build — it passes before a change is done
+- A visual gate changed in `e2e/gates.ts` gets a case in `e2e/gates.spec.ts` proving it can still fail
+- `npm run pack` copies the finished build into `public/app`
 
 ---
 
 ## Cross-Cutting Conventions
 
-- Shared domain vocabulary is identical across the Laravel models/DB columns, API payloads, and React types/components — the same concept is never renamed between layers
-- All financial amounts are `decimal` end-to-end: `decimal` columns in MySQL, string-typed decimal values over the API (never native float), parsed and displayed carefully in React without floating-point arithmetic on money
-- All date/time values are UTC ISO 8601 strings over the wire; formatted/localized only at the point of display in React
-- The API is the single source of truth for validation — frontend Zod schemas mirror backend Form Request rules for UX purposes, but the backend always re-validates and is authoritative
+- Shared domain vocabulary is identical across the Laravel models/DB columns, API payloads, and Angular types/components — the same concept is never renamed between layers
+- All financial amounts are `decimal` end-to-end: `decimal` columns in MySQL, string-typed decimal values over the API (never native float), parsed and displayed carefully in Angular without floating-point arithmetic on money
+- All date/time values are UTC ISO 8601 strings over the wire; formatted/localized only at the point of display in Angular
+- The API is the single source of truth for validation — frontend form validators mirror backend Form Request rules for UX purposes, but the backend always re-validates and is authoritative
