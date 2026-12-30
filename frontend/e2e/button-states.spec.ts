@@ -149,7 +149,7 @@ async function login(page: Page): Promise<void> {
   await page.fill('input[type="password"]', PASSWORD);
   await page.click('button[type="submit"]');
   await page.waitForURL(/dashboard/, { timeout: 20_000 });
-  await page.locator('.sidebar__link').first().waitFor({ state: 'visible', timeout: 30_000 });
+  await page.locator('.z-nav-root-link').first().waitFor({ state: 'visible', timeout: 30_000 });
 }
 
 for (const theme of ['light', 'dark'] as const) {

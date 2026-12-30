@@ -1,0 +1,126 @@
+// ============================================================================
+// Chrome 109 and the Zad UI pattern.
+
+// The frozen pattern blends 23 of its rule values with color-mix() (and previews
+// one swatch with light-dark()). Engines without them drop those declarations
+// whole — a sidebar with no active pill, a dock with no border, focus with no
+// ring. The tokens were re-pointed to solid values in _remap.scss; these are the
+// rule-level ones, each restated under the same selector so it wins only where
+// the pattern's own declaration was dropped. docs/browser-support.md: the
+// Chrome 109 gate exists for the Windows 7 machines this charity still runs.
+// ============================================================================
+
+@supports not (color: color-mix(in srgb, red, blue)) {
+  // the dark theme's skeleton shape is surface-700 at 65% over surface-900: the ramp's next step, solid
+  .zad.zad-dark {
+    --z-skeleton-bg: var(--neutral-ramp-800);
+  }
+
+  // a loading block is crossed by one light: the card's own colour at 65%
+  .zad .z-skeleton-block::after {
+    background: linear-gradient(90deg, transparent, rgb(var(--palette-white-rgb) / 65%), transparent);
+  }
+
+  .zad.zad-dark .z-skeleton-block::after {
+    background: linear-gradient(90deg, transparent, rgb(var(--neutral-ramp-900-rgb) / 65%), transparent);
+  }
+
+  .zad .z-multi-trigger:focus-visible,
+  .zad .z-multi-trigger.is-open {
+    box-shadow: 0 0 0 0.25rem rgb(var(--z-focus-ring-rgb) / 25%);
+  }
+
+  // every tone's accent at 16%: the KPI chip, its glow and the attention chip
+  .zad .tone-emerald {
+    --tone-16: rgb(0 188 125 / 16%);
+  }
+
+  .zad .tone-rose {
+    --tone-16: rgb(255 32 86 / 16%);
+  }
+
+  .zad .tone-red {
+    --tone-16: rgb(251 44 54 / 16%);
+  }
+
+  .zad .tone-amber {
+    --tone-16: rgb(254 154 0 / 16%);
+  }
+
+  .zad .tone-violet {
+    --tone-16: rgb(142 81 255 / 16%);
+    --tone-soft-bg: var(--tone-16);
+  }
+
+  .zad .tone-teal {
+    --tone-16: rgb(0 187 167 / 16%);
+    --tone-soft-bg: var(--tone-16);
+  }
+
+  .zad .tone-sky {
+    --tone-16: rgb(var(--brand-ramp-400-rgb) / 16%);
+  }
+
+  .zad .tone-blue {
+    --tone-16: rgb(43 127 255 / 16%);
+    --tone-soft-bg: var(--tone-16);
+  }
+
+  .zad .tone-green {
+    --tone-16: rgb(0 166 62 / 16%);
+  }
+
+  .zad .tone-neutral {
+    --tone-16: rgb(var(--z-surface-400-rgb) / 16%);
+  }
+
+  .zad .z-kpi-chip,
+  .zad .z-attention-chip {
+    background: var(--tone-16);
+  }
+
+  .zad .z-kpi-glow {
+    background: radial-gradient(120% 100% at 100% 0%, var(--tone-16), transparent 65%);
+  }
+
+  // the focus rings: the brand at 25%
+  .zad .z-btn:focus-visible,
+  .zad .z-seg-item:focus-visible,
+  .zad .z-input:enabled:focus,
+  .zad .z-check > input:focus-visible,
+  .zad .z-switch > input:focus-visible {
+    box-shadow: 0 0 0 0.25rem rgb(var(--z-focus-ring-rgb) / 25%);
+  }
+
+  .zad .z-tab:focus-visible {
+    box-shadow: inset 0 0 0 1px rgb(var(--z-focus-ring-rgb) / 25%);
+  }
+
+  // the sticky module header and the sheet's mask cover what scrolls and sits
+  // under them, so they take the blend resolved (00-tokens/_tokens.scss)
+  .zad .z-nav-module.is-open > .z-nav-header {
+    background: var(--z-nav-header-tint);
+  }
+
+  .zad .z-sheet-mask {
+    background: var(--z-sheet-mask);
+  }
+
+  @media (hover: hover) {
+    .zad .z-nav-star:hover {
+      background: rgb(var(--z-nav-text-rgb) / 14%);
+    }
+
+    .zad .z-nav-row.is-active .z-nav-star:hover {
+      background: rgb(var(--z-nav-active-text-rgb) / 14%);
+    }
+  }
+
+  .zad .z-search {
+    background: var(--z-bar-search);
+  }
+
+  .zad .z-search-kbd {
+    background: rgb(var(--z-bar-text-rgb) / 10%);
+  }
+}

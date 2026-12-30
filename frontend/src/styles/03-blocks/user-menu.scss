@@ -1,120 +1,65 @@
-/* User menu — the panel's own parts under the shared popover chrome
-   (popover.scss): who is signed in, then 44px rows with a module tile, the
-   preferences as toggles, and the way out in the danger colour. */
+/* User menu — what its popover (the kit's #account) holds: who is signed in,
+   the profile and activity links, the preferences as toggles, and the way out
+   in the danger colour. The rows are the kit's z-menu-item; the popover's
+   chrome, the button and its avatar are the pattern's own. */
 
 .user-menu__panel {
-  inline-size: min(320px, calc(100vw - 2 * var(--space-3)));
-  padding-block: var(--space-3);
+  min-width: 17rem;
 }
 
-/* ── Who is signed in: the avatar, the name, the address, every role ── */
-.user-menu__head {
-  display: flex;
-  align-items: center;
-  gap: var(--space-3);
-  padding: var(--space-2) var(--space-4) var(--space-3);
+/* the avatar box — app-avatar inside paints itself (the photo, or the initials
+   on the brand) */
+.user-chip__avatar,
+.user-menu__avatar {
+  display: inline-flex;
+  flex: none;
+  width: 1.75rem;
+  height: 1.75rem;
 }
 
 .user-menu__avatar {
-  width: 44px;
-  height: 44px;
-  flex-shrink: 0;
+  width: 3.5rem;
+  height: 3.5rem;
+}
+
+.z-popover.user-menu__panel .user-menu__head {
+  align-items: center;
+  text-align: start;
 }
 
 .user-menu__who {
-  flex: 1;
-  min-width: 0;
   display: flex;
+  flex: 1;
   flex-direction: column;
   gap: 1px;
+  min-width: 0;
 }
 
 .user-menu__name {
-  font-size: var(--text-sm);
-  font-weight: 700;
-  white-space: nowrap;
   overflow: hidden;
+  font-weight: 600;
   text-overflow: ellipsis;
+  white-space: nowrap;
 }
 
 .user-menu__email {
-  font-size: var(--text-2xs);
-  color: var(--color-text-muted);
-  white-space: nowrap;
   overflow: hidden;
+  font-size: var(--z-text-sm);
+  color: var(--z-muted);
+  text-align: left;
   text-overflow: ellipsis;
+  white-space: nowrap;
 }
 
 .user-menu__roles {
-  font-size: var(--text-2xs);
-  color: var(--color-text-muted);
+  font-size: var(--z-text-xs);
+  color: var(--z-muted);
 }
 
-/* ── Rows: a 44px target (2.5.5), the module tile, the label ── */
-.user-menu__items {
-  display: flex;
-  flex-direction: column;
-  gap: 2px;
-  padding-inline: var(--space-2);
-}
-
-.user-menu__item {
-  display: flex;
-  align-items: center;
-  gap: var(--space-3);
-  width: 100%;
-  min-height: 44px;
-  padding: var(--space-2) var(--space-3);
-  border-radius: var(--radius-m);
-  appearance: none;
-  background: none;
-  border: 0;
-  font: inherit;
-  color: var(--color-text);
-  text-align: start;
-  text-decoration: none;
-  cursor: pointer;
-  transition: background-color var(--dur-fast) var(--ease-out);
-}
-
-.user-menu__item:hover {
-  background: var(--color-surface-inset);
-}
-
-.user-menu__item:focus-visible {
-  outline: 2px solid var(--color-focus);
-  outline-offset: -2px;
-}
-
-.user-menu__item-text {
-  flex: 1;
-  min-width: 0;
-  font-size: var(--text-sm);
-}
-
-/* the current value of a toggle row ("كاملة", "مبسطة"…) */
-.user-menu__value {
-  font-size: var(--text-xs);
+/* the preferences' heading above the toggles */
+.z-popover.user-menu__panel .user-menu__label {
+  padding: var(--z-sp-2) var(--z-sp-3) var(--z-sp-1);
+  font-size: var(--z-text-sm);
   font-weight: 600;
-  color: var(--color-primary);
-  padding-inline: var(--space-2);
-  border-radius: var(--radius-full);
-  background: var(--color-primary-soft);
-  line-height: 22px;
-}
-
-/* ── The way out: the danger colour, a step apart ── */
-.user-menu__sep {
-  height: 1px;
-  margin-block: var(--space-2);
-  background: var(--color-hairline);
-}
-
-.user-menu__item--danger {
-  color: var(--status-danger-text);
-}
-
-.user-menu__tile--danger {
-  background-color: var(--color-danger-soft);
-  color: var(--status-danger-text);
+  color: var(--z-muted);
 }

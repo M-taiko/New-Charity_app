@@ -17,6 +17,15 @@ import { IconComponent } from '@shared/ui/icon/icon.component';
 import type { ModuleAccent } from '@shared/ui/icon/icon.component';
 import { SparklineComponent } from '@shared/ui/sparkline/sparkline.component';
 
+/** the kit tone (zad-kit.css `tone-*`) that carries each status meaning */
+const TONE_CLASS: Record<string, string> = {
+  success: 'green',
+  warning: 'amber',
+  danger: 'red',
+  info: 'sky',
+  primary: 'neutral',
+};
+
 /**
  * Stat tile (plan 11.2): label, hero figure in the display face, companion
  * line. The figure counts up once per session view when motion allows (12.2).
@@ -34,26 +43,25 @@ import { SparklineComponent } from '@shared/ui/sparkline/sparkline.component';
   imports: [TranslatePipe, MoneyPipe, IconComponent, SparklineComponent],
   template: `
     <div
-      class="stat-tile"
+      class="stat-tile z-kpi"
       [class.stat-tile--wide]="wide()"
       [class.stat-tile--inset]="inset()"
       [class.stat-tile--icon-circle]="circle()"
       [class]="toneClass()"
     >
-      @if (accent() !== '' && iconName() !== '' && circle()) {
-        <span class="stat-tile__circle" [class]="'stat-tile__circle--' + circleTone()">
-          <app-icon [name]="iconName()" [size]="20" />
-        </span>
-      }
-      <div class="stat-tile__head">
-        <span class="stat-tile__label">{{ label() | translate }}</span>
-        <!-- R3-06: the icon renders whenever iconName is set — accent is
-             optional (soft neutral circle), not a precondition -->
-        @if (iconName() !== '' && !circle()) {
-          <span class="stat-tile__icon" [attr.data-chip]="accent() || null">
-            <app-icon [name]="iconName()" [chip]="accent()" [size]="20" />
-          </span>
-        }
+      <div class="z-kpi-glow" aria-hidden="true"></div>
+      <div class="stat-tile__head z-kpi-top">
+        <div class="z-kpi-title">
+          <!-- R3-06: the icon renders whenever iconName is set — accent is
+               optional (a neutral chip), not a precondition. The kit's chip
+               sits at the row's far corner, which is what the circle variant asked for -->
+          @if (iconName() !== '') {
+            <span class="stat-tile__icon z-kpi-chip" [class.stat-tile__circle]="circle()" [attr.data-chip]="accent() || null">
+              <app-icon [name]="iconName()" [chip]="accent()" [size]="20" />
+            </span>
+          }
+          <span class="stat-tile__label z-kpi-label">{{ label() | translate }}</span>
+        </div>
         @if (icon()) {
           <ng-content select="[icon]" />
         }
@@ -63,7 +71,7 @@ import { SparklineComponent } from '@shared/ui/sparkline/sparkline.component';
            whole value line, which deleted the "ج.م" unit from every non-zero
            money tile (a zero skips the animation — so only "0.00 ج.م" kept it) -->
       @if (money()) {
-        <span class="stat-tile__value" [class.stat-tile__value--hero]="hero()">
+        <span class="stat-tile__value z-kpi-value" [class.stat-tile__value--hero]="hero()">
           <!-- N-09: the figure's box is sized by the FINAL figure (the hidden
                sizer). The count-up rewrites the number every frame and used to
                change its width with it, nudging the chip beside the tile -->
@@ -71,40 +79,42 @@ import { SparklineComponent } from '@shared/ui/sparkline/sparkline.component';
             <span class="stat-tile__number" #value>{{ displayValue() | money: false }}</span>
             <span class="stat-tile__sizer" aria-hidden="true">{{ finalFigure() | money: false }}</span>
           </span>
-          <span class="stat-tile__currency">{{ 'common.egp' | translate }}</span>
+          <span class="stat-tile__currency z-kpi-unit">{{ 'common.egp' | translate }}</span>
         </span>
       } @else {
-        <span class="stat-tile__value" [class.stat-tile__value--hero]="hero()">
+        <span class="stat-tile__value z-kpi-value" [class.stat-tile__value--hero]="hero()">
           <span class="stat-tile__number" #value>{{ displayValue() }}</span>
         </span>
       }
       @if (caption()) {
-        <span class="stat-tile__caption">{{ caption() | translate: captionParams() }}</span>
+        <span class="stat-tile__caption z-kpi-foot">{{ caption() | translate: captionParams() }}</span>
       }
       <!-- N-09: with reserveSpark, the delta line and the sparkline have
            their place before the slow request that fills them arrives — the
            tile is as tall at first paint as it will be -->
       @if (delta() !== null || reserveSpark()) {
         <span
-          class="stat-tile__delta"
+          class="stat-tile__delta z-kpi-delta z-kpi-foot"
           [class.stat-tile__delta--reserved]="delta() === null"
-          [class.stat-tile__delta--up]="(delta() ?? 0) >= 0"
-          [class.stat-tile__delta--down]="(delta() ?? 0) < 0"
+          [class.is-up]="(delta() ?? 0) > 0"
+          [class.is-down]="(delta() ?? 0) < 0"
           [attr.aria-hidden]="delta() === null || null"
         >
-          {{ (delta() ?? 0) >= 0 ? '▲' : '▼' }} {{ abs(delta() ?? 0) }}%
-        </span>
-      }
-      @if (spark().length > 1 || reserveSpark()) {
-        <span class="stat-tile__spark" [class.stat-tile__spark--reserved]="spark().length <= 1">
-          <app-sparkline [values]="spark().length > 1 ? spark() : noSpark" [tone]="(delta() ?? 0) >= 0 ? 'up' : 'down'" />
+          <i class="pi" [class]="(delta() ?? 0) > 0 ? 'pi pi-arrow-up-right' : (delta() ?? 0) < 0 ? 'pi pi-arrow-down-right' : 'pi pi-minus'" aria-hidden="true"></i>
+          {{ abs(delta() ?? 0) }}%
         </span>
       }
       @if (hint()) {
-        <span class="stat-tile__caption u-bidi">{{ hint() }}</span>
+        <span class="stat-tile__caption z-kpi-foot u-bidi">{{ hint() }}</span>
+      }
+      <!-- the kit pins the sparkline to the card's bottom edge, under the text -->
+      @if (spark().length > 1 || reserveSpark()) {
+        <span class="stat-tile__spark z-kpi-spark" [class.stat-tile__spark--reserved]="spark().length <= 1">
+          <app-sparkline [values]="spark().length > 1 ? spark() : noSpark" [tone]="(delta() ?? 0) >= 0 ? 'up' : 'down'" />
+        </span>
       }
     </div>
-  `,
+    `,
   changeDetection: ChangeDetectionStrategy.OnPush,
 })
 export class StatTileComponent implements AfterViewInit {
@@ -162,25 +172,23 @@ export class StatTileComponent implements AfterViewInit {
     return (typeof raw === 'string' ? Number.parseFloat(raw) : raw) === 0;
   });
 
-  /** the icon circle follows the tone when set, else the module accent */
-  circleTone(): 'success' | 'warning' | 'danger' | 'info' | 'primary' {
-    return this.tone() || 'primary';
-  }
-
   /**
    * tinted → `stat-tile--tinted stat-tile--tint-<tone>` (the custody-detail
    * mini-cards, unchanged); plain → `stat-tile--accent-<tone>`, which colours
-   * the value only, and not on a zero figure.
+   * the value only, and not on a zero figure. Either way the kit's tone rides
+   * along: it paints the card's chip and glow (the status meaning maps onto
+   * the pattern's green / amber / red / sky).
    */
   toneClass = computed(() => {
     const tone = this.tone();
+    const kit = `tone-${TONE_CLASS[tone] ?? 'neutral'}`;
     if (!tone) {
-      return '';
+      return kit;
     }
     if (this.tinted()) {
-      return `stat-tile--tinted stat-tile--tint-${tone}`;
+      return `stat-tile--tinted stat-tile--tint-${tone} ${kit}`;
     }
-    return this.zero() ? '' : `stat-tile--accent-${tone}`;
+    return this.zero() ? kit : `stat-tile--accent-${tone} ${kit}`;
   });
 
   private motion = inject(MotionService);

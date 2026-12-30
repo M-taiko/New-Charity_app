@@ -2,17 +2,15 @@ import { ChangeDetectionStrategy, Component, computed, inject, input, output } f
 import { TranslatePipe, TranslateService } from '@ngx-translate/core';
 import { ButtonModule } from 'primeng/button';
 import { RouterLink } from '@angular/router';
-import { iconHref } from '@shared/ui/icon/icon-symbol';
+import { iconClass } from '@shared/ui/icon/icon-class';
 import type { ActionKind } from './action-kind';
 import { actionStyle } from './action-kind';
 
-/** Tabler icon inside a p-button content slot (one icon system — T6-41.4). */
+/** A PrimeIcons glyph inside a p-button content slot (one icon system — T6-41.4). */
 @Component({
   selector: 'app-action-icon',
   standalone: true,
-  template: `<svg width="16" height="16" aria-hidden="true" focusable="false">
-    <use [attr.href]="iconHref(name())" />
-  </svg>`,
+  template: `<i [class]="glyph()" aria-hidden="true"></i>`,
   styles: `
     /* W15 (round 6, F-167/F-180): a raw <svg> that is a flex item can shrink
        below its box (12.16×14, 12.14×16 measured) — hold the square */
@@ -24,9 +22,9 @@ import { actionStyle } from './action-kind';
   changeDetection: ChangeDetectionStrategy.OnPush,
 })
 export class ActionIconComponent {
-  readonly iconHref = iconHref;
-
   name = input.required<string>();
+
+  readonly glyph = computed(() => iconClass(this.name()));
 }
 
 /**

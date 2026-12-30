@@ -45,9 +45,7 @@ import { KeyValueListComponent, type KeyValueItem } from '@shared/ui/key-value-l
       }
       @if (alert()) {
         <div class="dialog__alert" role="alert">
-          <svg width="16" height="16" aria-hidden="true">
-            <use href="assets/icons/sprite.svg#tabler-alert-triangle" />
-          </svg>
+          <i class="pi pi-exclamation-triangle" aria-hidden="true"></i>
           <span>{{ alert() }}</span>
         </div>
       }

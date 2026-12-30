@@ -158,7 +158,7 @@ const AMOUNT_DEBOUNCE_MS = 500;
     EmptyStateComponent, RowActionsComponent, ConfirmDialogComponent, FormDialogComponent, DirectionPickerComponent, MoneyPipe, EnumLabelPipe, ActionButtonComponent, ],
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
-    <app-page-header [title]="'expense.list.title' | translate">
+    <app-page-header [title]="'expense.list.title' | translate" accent="expenses" iconName="expense">
       <div actions class="u-flex u-gap-2 u-flex-wrap">
         <!-- P-05/D-03: primary create + one secondary quick-expense;
              edit-requests moved into the "⋯" menu -->
@@ -194,7 +194,7 @@ const AMOUNT_DEBOUNCE_MS = 500;
              salaries cross-links are neutral figures — a green/amber total
              carried no meaning, least of all on a zero. -->
         <div class="kpi-grid">
-        <app-stat-tile [label]="'expense.list.filtered_total'" [value]="summaryValue('filtered_total')" [money]="true" accent="expenses" iconName="receipt-2" />
+        <app-stat-tile [label]="'expense.list.filtered_total'" [value]="summaryValue('filtered_total')" [money]="true" accent="expenses" iconName="expense" />
         <app-stat-tile [label]="'common.count'" [value]="summaryValue('count')" iconName="records" accent="expenses" />
         @if (summaryValue('purchases_total') !== '0') {
           <a class="tile-link" routerLink="/procurement/purchase" [title]="'common.open_page' | translate">
@@ -299,7 +299,7 @@ const AMOUNT_DEBOUNCE_MS = 500;
           [title]="'expense.list.empty_first' | translate"
           [hint]="'expense.list.empty_first_hint' | translate"
           accent="expenses"
-          iconName="receipt-2"
+          iconName="expense"
           [actionLabel]="canCreate() ? 'expense.list.create_first' : ''"
           [actionRoute]="canCreate() ? firstExpenseRoute : null"
         />
@@ -364,9 +364,7 @@ const AMOUNT_DEBOUNCE_MS = 500;
             />
           } @else {
             <div class="u-flex u-gap-2 u-center">
-              <svg width="24" height="24" aria-hidden="true">
-                <use href="assets/icons/sprite.svg#tabler-paperclip" />
-              </svg>
+              <i class="pi pi-paperclip" aria-hidden="true"></i>
               <span class="u-bidi">{{ p.name }}</span>
             </div>
             <p class="u-small u-muted">{{ 'expense.detail.attachment_file_hint' | translate }}</p>

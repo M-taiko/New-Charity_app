@@ -3,7 +3,7 @@ import { RouterLink } from '@angular/router';
 import { TranslatePipe, TranslateService } from '@ngx-translate/core';
 import { MenuModule } from 'primeng/menu';
 import type { MenuItem } from 'primeng/api';
-import { iconHref } from '@shared/ui/icon/icon-symbol';
+import { iconClass } from '@shared/ui/icon/icon-class';
 import { sameMenuItems } from '@shared/lib/menu-items';
 
 /** Row action severity follows the action-kind map (T6-13): danger red, success green, warn amber, info blue-teal. */
@@ -11,7 +11,7 @@ export type RowActionSeverity = 'default' | 'danger' | 'success' | 'warn' | 'inf
 
 /** One row action: route link or handler, icon button with visible label on small screens. */
 export interface RowActionItem {
-  /** tabler icon name, e.g. 'eye' */
+  /** icon-map key, e.g. 'view' */
   readonly icon: string;
   /** i18n key */
   readonly label: string;
@@ -48,9 +48,7 @@ export interface RowActionItem {
               [attr.tabindex]="action.disabled === true ? -1 : null"
               [attr.aria-disabled]="action.disabled === true ? true : null"
             >
-              <svg width="16" height="16" aria-hidden="true">
-                <use [attr.href]="iconHref(action.icon)" />
-              </svg>
+              <i [class]="iconClass(action.icon)" aria-hidden="true"></i>
             </a>
           } @else {
             <button
@@ -62,9 +60,7 @@ export interface RowActionItem {
               [disabled]="action.disabled === true"
               (click)="action.handler?.()"
             >
-              <svg width="16" height="16" aria-hidden="true">
-                <use [attr.href]="iconHref(action.icon)" />
-              </svg>
+              <i [class]="iconClass(action.icon)" aria-hidden="true"></i>
             </button>
           }
         } @else {
@@ -81,22 +77,17 @@ export interface RowActionItem {
         [attr.aria-expanded]="menuOpen"
         (click)="menu.toggle($event)"
       >
-        <svg width="16" height="16" aria-hidden="true">
-          <use href="assets/icons/sprite.svg#tabler-dots" />
-        </svg>
+        <i class="pi pi-ellipsis-v" aria-hidden="true"></i>
       </button>
       <!-- W8 (round 6): the popup every header menu uses. It is put under <body>, so it flips and stays
            inside the window — the hand-rolled panel sat inside the table cell, under three
            overflow:hidden ancestors, and the last rows' menus were cut off. Escape and an outside
            click close it (PrimeNG's), and the focus goes back to the button. -->
       <p-menu #menu appendTo="body" popup="true" [model]="menuItems()" (onShow)="menuOpen = true" (onHide)="close()">
-        <!-- one line per item: the sprite glyph is a block (the reset), so without the
-             inline-flex row it took a line of its own above the label -->
+        <!-- one line per item: the glyph and its label sit in one inline-flex row -->
         <ng-template pTemplate="item" let-item>
           <span class="row-actions-menu__item">
-            <svg width="16" height="16" aria-hidden="true">
-              <use [attr.href]="iconHref(item.id ?? '')" />
-            </svg>
+            <i [class]="iconClass(item.id ?? '')" aria-hidden="true"></i>
             <span class="row-actions-menu__item-label">{{ item.label }}</span>
           </span>
         </ng-template>
@@ -110,8 +101,8 @@ export interface RowActionItem {
   },
 })
 export class RowActionsComponent {
-  /** sprite href builder exposed to the template (B-01) */
-  readonly iconHref = iconHref;
+  /** glyph class builder exposed to the template (B-01) */
+  readonly iconClass = iconClass;
 
   private translate = inject(TranslateService);
 
@@ -127,7 +118,7 @@ export class RowActionsComponent {
 
   /**
    * The "⋯" popup's items (W8): the same actions as PrimeNG menu items. The icon's name rides in
-   * `id` — the item template draws it from the sprite, as the inline icons do — and the severity
+   * `id` — the item template draws it as a glyph, as the inline icons do — and the severity
    * class lands on the item, where the styles find it.
    */
   menuItems = computed<MenuItem[]>(() =>

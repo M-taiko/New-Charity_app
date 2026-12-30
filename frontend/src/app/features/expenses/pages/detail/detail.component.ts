@@ -36,7 +36,7 @@ import { reloadList } from '@shared/lib/list-state';
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
     <app-print-sheet [title]="'expense.detail.title' | translate">
-      <app-page-header [title]="headerTitle()" [subtitle]="safeValue()?.user ?? ''" accent="expenses" iconName="receipt-2">
+      <app-page-header [title]="headerTitle()" [subtitle]="safeValue()?.user ?? ''" accent="expenses" iconName="expense">
         <div actions class="u-flex u-gap-2 u-flex-wrap">
           <!-- T6-10: max 3 visible buttons; decisions live in the sticky bar -->
           <app-action-button kind="print" label="common.print" size="small" (action)="printPage()" />
@@ -67,7 +67,7 @@ import { reloadList } from '@shared/lib/list-state';
 
           <!-- summary band: amount / type / date / source -->
           <div class="kpi-grid">
-            <app-stat-tile [label]="'expense.detail.amount'" [value]="e.amount" [money]="true" accent="expenses" iconName="receipt-2" />
+            <app-stat-tile [label]="'expense.detail.amount'" [value]="e.amount" [money]="true" accent="expenses" iconName="expense" />
             <app-stat-tile [label]="'expense.detail.type'" [value]="typeLabel(e)" iconName="myExpense" accent="expenses" />
             <app-stat-tile [label]="'expense.detail.date'" [value]="fmtDate(e.expense_date)" iconName="calendar" accent="expenses" />
             <app-stat-tile [label]="'expense.detail.source_tile'" [value]="sourceLabel(e)" iconName="wallet" accent="expenses" />
@@ -156,9 +156,7 @@ import { reloadList } from '@shared/lib/list-state';
             />
           } @else {
             <div class="u-flex u-gap-2 u-center">
-              <svg width="24" height="24" aria-hidden="true">
-                <use href="assets/icons/sprite.svg#tabler-paperclip" />
-              </svg>
+              <i class="pi pi-paperclip" aria-hidden="true"></i>
               <span class="u-bidi">{{ attachmentName() }}</span>
             </div>
             <p class="u-small u-muted">{{ 'expense.detail.attachment_file_hint' | translate }}</p>

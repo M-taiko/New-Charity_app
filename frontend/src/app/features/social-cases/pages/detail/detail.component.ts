@@ -85,7 +85,7 @@ interface CaseDetail {
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
     <app-print-sheet [title]="'case.detail.title' | translate">
-      <app-page-header [title]="headerTitle()" accent="cases" iconName="heart-handshake">
+      <app-page-header [title]="headerTitle()" accent="cases" iconName="case">
         <div actions class="u-flex u-gap-2 u-flex-wrap">
           <!-- T6-10: max 3 visible buttons; decisions live in the sticky bar -->
           @if (canManage()) {
@@ -117,7 +117,7 @@ interface CaseDetail {
           <div class="u-mb-4"><app-status-stamp [status]="item.status" namespace="social_case" [large]="true" /></div>
 
           <div class="kpi-grid">
-            <app-stat-tile [label]="'case.form.monthly_income'" [value]="item.monthly_income" [money]="true" accent="cases" iconName="heart-handshake" />
+            <app-stat-tile [label]="'case.form.monthly_income'" [value]="item.monthly_income" [money]="true" accent="cases" iconName="case" />
             <app-stat-tile [label]="'case.form.monthly_expenses'" [value]="item.monthly_expenses" [money]="true" iconName="trendDown" accent="cases" />
             <app-stat-tile [label]="'case.detail.total_spent'" [value]="item.total_spent" [money]="true" iconName="expense" accent="cases" />
             <app-stat-tile [label]="'case.form.family_members_count'" [value]="item.family_members_count" iconName="users" accent="cases" />
@@ -125,7 +125,7 @@ interface CaseDetail {
 
           @if (managerWarning(item); as warning) {
             <div class="dialog__alert" role="alert">
-              <svg width="16" height="16" aria-hidden="true"><use href="assets/icons/sprite.svg#tabler-alert-triangle" /></svg>
+              <i class="pi pi-exclamation-triangle" aria-hidden="true"></i>
               <span><strong>{{ 'case.detail.manager_warning' | translate }}</strong> — {{ warning }}</span>
             </div>
           }
@@ -204,7 +204,7 @@ interface CaseDetail {
               <div class="u-column">
                 @for (d of item.documents; track d.id) {
                   <div class="attachments__file">
-                    <svg width="16" height="16" aria-hidden="true"><use href="assets/icons/sprite.svg#tabler-paperclip" /></svg>
+                    <i class="pi pi-paperclip" aria-hidden="true"></i>
                     <span class="attachments__name u-bidi">{{ d.name }}</span>
                     <span class="u-small u-muted">{{ label('case.enums.doc_type.' + d.type) }}</span>
                     <a [href]="storageUrl(d.path)" target="_blank" rel="noopener">{{ 'case.detail.view_document' | translate }}</a>

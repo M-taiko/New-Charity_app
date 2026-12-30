@@ -75,7 +75,7 @@ const amount = (value: string | number | boolean | null | undefined): string | n
           </div>
 
           <div class="u-mb-4"><app-status-stamp [status]="statusOf(item)" namespace="purchase_request" [large]="true" /></div>
-          <app-key-value-list [items]="keyValues(item)" />
+          <app-key-value-list class="facts-card" [items]="keyValues(item)" />
           <ng-content />
         </app-print-sheet>
 

@@ -39,9 +39,7 @@ function extension(name: string): string {
     <div class="u-column u-gap-2 u-full">
       @if (current() && !removed() && !picked()) {
         <div class="attachments__file">
-          <svg width="16" height="16" aria-hidden="true">
-            <use href="assets/icons/sprite.svg#tabler-paperclip" />
-          </svg>
+          <i class="pi pi-paperclip" aria-hidden="true"></i>
           <span class="attachments__name u-bidi">{{ current() }}</span>
           @if (downloadUrl()) {
             <a [href]="downloadUrl()" target="_blank" rel="noopener">
@@ -60,9 +58,7 @@ function extension(name: string): string {
           @if (previewUrl()) {
             <img [src]="previewUrl()" alt="" class="attachment-field__thumb" />
           } @else {
-            <svg width="16" height="16" aria-hidden="true">
-              <use href="assets/icons/sprite.svg#tabler-paperclip" />
-            </svg>
+            <i class="pi pi-paperclip" aria-hidden="true"></i>
           }
           <span class="attachment-field__meta">
             <span class="attachments__name u-bidi">{{ file.name }}</span>

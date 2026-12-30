@@ -35,6 +35,17 @@
   .bento {
     grid-template-columns: repeat(2, minmax(0, 1fr));
   }
+
+  /* a full-width section is full-width here too: the KPI strip squeezed into
+     one of the two columns broke its money values over two lines */
+  .bento__widget--full {
+    grid-column: 1 / -1;
+  }
+}
+
+/* the row in the card is the card's last word: no space kept under it */
+.bento__widget > .kpi-grid {
+  margin-block-end: 0;
 }
 
 @media (min-width: 1100px) {
@@ -50,9 +61,14 @@
     grid-column: span 8;
   }
 
+  /* a pair with nothing third beside it shares the row */
+  .bento__widget--half {
+    grid-column: span 6;
+  }
+
   /* full-width sections (KPI strip, insights, money flow) — spans 12 so no
      dead column sits beside them in the 12-col grid */
-  .bento__widget--full {
+  .bento .bento__widget--full {
     grid-column: span 12;
   }
 }
@@ -95,28 +111,6 @@
 
 .dash-viewall:hover {
   color: var(--color-primary);
-}
-
-/* KPI strip: mini tiles that count up and link to their page */
-.dash-kpis {
-  display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(150px, 1fr));
-  gap: var(--space-3);
-}
-
-.dash-kpi {
-  display: flex;
-  flex-direction: column;
-  gap: var(--space-1);
-  padding: var(--space-3);
-  border: 1px solid var(--color-hairline);
-  border-radius: var(--radius-m);
-  background: var(--color-surface-inset);
-  color: inherit;
-}
-
-a.dash-kpi:hover {
-  border-color: var(--color-control-border);
 }
 
 .dash-kpi__label {
@@ -180,14 +174,6 @@ a.dash-kpi:hover {
   flex-shrink: 0;
 }
 
-.dash-chip--muted svg {
-  color: var(--color-secondary);
-}
-
-.dash-chip--soft svg {
-  color: var(--color-text-muted);
-}
-
 /* ── B-12: flex children can always shrink (kept with the widget block above) ── */
 .bento__widget > .chart-card {
   min-width: 0;
@@ -218,8 +204,9 @@ a.dash-kpi:hover {
 }
 
 .dash-extra__summary::after {
-  content: '▾';
-  font-size: 12px;
+  content: '\e930';
+  font-family: primeicons, sans-serif;
+  font-size: 0.875rem;
   line-height: 1;
   transition: rotate var(--dur-fast) var(--ease-out);
 }
@@ -305,42 +292,6 @@ a.dash-kpi:hover {
   color: var(--color-text-muted);
 }
 
-/* the HTML legend under charts — color chip + label + value, never canvas dots */
-.dash-legend {
-  list-style: none;
-  margin: 0;
-  padding: 0;
-  display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(160px, 1fr));
-  gap: var(--space-1) var(--space-3);
-}
-
-.dash-legend li {
-  display: flex;
-  align-items: center;
-  gap: var(--space-2);
-  font-size: var(--text-2xs);
-}
-
-.dash-legend__chip {
-  width: 10px;
-  height: 10px;
-  border-radius: 2px;
-  flex-shrink: 0;
-}
-
-.dash-legend__label {
-  flex: 1;
-  min-width: 0;
-  overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
-}
-
-.dash-legend__value {
-  font-weight: 700;
-}
-
 /* ranked lists with progress bars (T6-60.5 — ratings are bars, not doughnuts) */
 .dash-rank {
   list-style: none;
@@ -351,7 +302,7 @@ a.dash-kpi:hover {
   gap: var(--space-2);
 }
 
-.dash-rank__title {
+.zad .dash-rank__title {
   font-size: var(--text-sm);
   margin: 0;
 }
@@ -442,51 +393,17 @@ a.dash-kpi:hover {
   }
 }
 
-/* T7-10: report navigation cards — sibling report pages, never header buttons */
-.report-cards {
-  display: grid;
-  grid-template-columns: repeat(auto-fill, minmax(220px, 1fr));
-  gap: var(--space-3);
-}
-
-.report-cards__item {
-  display: flex;
-  align-items: center;
-  gap: var(--space-3);
-  padding: var(--space-3) var(--space-4);
-  background: var(--color-surface);
-  border: 1px solid var(--color-hairline);
-  border-radius: var(--radius-l);
-  color: var(--color-text);
-  font-weight: 600;
-  font-size: var(--text-sm);
-  text-decoration: none;
-  transition: border-color var(--dur-fast) var(--ease-out), background-color var(--dur-fast) var(--ease-out);
-}
-
-.report-cards__item:hover {
-  border-color: var(--accent-reports);
-  background: var(--accent-reports-soft);
-}
-
-.report-cards__item:focus-visible {
-  outline: 2px solid var(--color-focus);
-  outline-offset: 2px;
-}
-
-.report-cards__label {
-  min-width: 0;
-  overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
-}
-
 /* ── Insights widget (T7-08): sparklines, deltas, aging, funnel ── */
 .dash-insights {
   display: grid;
   grid-template-columns: repeat(auto-fit, minmax(150px, 1fr));
   gap: var(--space-3);
   margin-block-end: var(--space-3);
+}
+
+/* four figures stand in one row, not three and a lone one */
+.dash-insights:has(> :nth-child(4):last-child) {
+  grid-template-columns: repeat(auto-fit, minmax(min(8rem, 100%), 1fr));
 }
 
 .dash-insight {
@@ -511,19 +428,6 @@ a.dash-kpi:hover {
   font-size: var(--text-md);
 }
 
-.dash-insight__delta {
-  font-size: var(--text-2xs);
-  font-weight: 600;
-}
-
-.dash-insight__delta.is-up {
-  color: var(--status-active-text);
-}
-
-.dash-insight__delta.is-down {
-  color: var(--status-danger-text);
-}
-
 /* report-page insight value tones (semantic money colors, RD-3.3) */
 .dash-insight__value.is-warn {
   color: var(--status-warning-text);
@@ -545,22 +449,9 @@ a.dash-kpi:hover {
   color: var(--color-primary);
 }
 
-.dash-spark {
-  width: 100%;
-  height: 24px;
-  margin-block-start: var(--space-1);
-}
-
-.dash-spark polyline {
-  fill: none;
-  stroke: var(--color-primary);
-  stroke-width: 2;
-  vector-effect: non-scaling-stroke;
-}
-
 .dash-insight-cols {
   display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(260px, 1fr));
+  grid-template-columns: repeat(auto-fit, minmax(min(260px, 100%), 1fr));
   gap: var(--space-4);
   margin-block-end: var(--space-3);
 }
@@ -599,18 +490,11 @@ a.dash-kpi:hover {
   font-size: var(--text-2xs);
 }
 
+/* the sentence ends with the amount — it wraps, an ellipsis cut exactly that */
 .dash-activity__text {
   flex: 1;
   min-width: 0;
-  overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
-}
-
-@media print {
-  .dash-spark {
-    display: none;
-  }
+  overflow-wrap: anywhere;
 }
 
 .dash-bars__notes {

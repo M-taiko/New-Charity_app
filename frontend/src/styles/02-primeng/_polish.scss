@@ -24,8 +24,6 @@
     opacity: 1;
   }
 
-  .sidebar__link-icon { color: inherit; }
-  .topbar svg { color: inherit; }
   .stat-tile__label svg { color: var(--palette-light); }
   .empty-state__pattern { color: var(--palette-sand); }
 
@@ -97,8 +95,6 @@
     opacity: 1;
   }
 
-  .sidebar__link-icon { color: inherit; }
-  .topbar svg { color: inherit; }
   .stat-tile__label svg { color: var(--palette-taupe); }
   .empty-state__pattern { color: var(--dark-4); }
 
@@ -145,40 +141,42 @@
     &:hover { background: var(--dark-2); }
   }
 }
-/* ── Checkboxes — one unified design app-wide (same as the login page) ── */
-/* PrimeNG 20 marks the root with data-p-checked; a hidden native input sits
-   inside — both selectors cover every state. */
+/* ── Checkboxes — the kit's z-check on PrimeNG's box: a 1.25rem box with the
+   xs radius and the primary fill; the check is drawn in the primary's contrast
+   ink (white in light, the dark ink in dark). One unified design app-wide
+   (same as the login page). PrimeNG 20 marks the root with data-p-checked; a
+   hidden native input sits inside — both selectors cover every state. */
 
 .p-checkbox {
-  width: 22px;
-  height: 22px;
+  width: 1.25rem;
+  height: 1.25rem;
   position: relative;
+  flex: none;
 }
 
 .p-checkbox .p-checkbox-box {
-  width: 22px;
-  height: 22px;
-  background: var(--color-surface-inset);
-  border: 2px solid var(--color-control-border);
-  border-radius: 5px;
+  width: 1.25rem;
+  height: 1.25rem;
+  background: var(--z-field-bg);
+  border: 2px solid var(--z-field-border-hover);
+  border-radius: var(--z-radius-xs);
   display: inline-flex;
   align-items: center;
   justify-content: center;
   position: relative;
-  transition: border-color 120ms ease, background-color 120ms ease, box-shadow 120ms ease;
+  transition: border-color var(--z-dur) ease, background-color var(--z-dur) ease;
 }
 
 .p-checkbox .p-checkbox-box:hover {
-  border-color: var(--color-primary);
-  box-shadow: 0 0 0 3px var(--color-primary-soft);
+  border-color: var(--z-primary);
 }
 
 /* checked — PrimeNG attribute, native input, and legacy class */
 .p-checkbox[data-p-checked='true'] .p-checkbox-box,
 .p-checkbox input:checked + .p-checkbox-box,
 .p-checkbox .p-checkbox-box.p-highlight {
-  background: var(--color-primary);
-  border-color: var(--color-primary);
+  background: var(--z-primary);
+  border-color: var(--z-primary);
   box-shadow: none;
 }
 
@@ -187,12 +185,12 @@
 .p-checkbox .p-checkbox-box.p-highlight::after {
   content: '';
   position: absolute;
-  width: 5px;
-  height: 9px;
-  border: solid var(--color-on-primary);
-  border-width: 0 2.5px 2.5px 0;
+  width: 0.375rem;
+  height: 0.625rem;
+  margin-block-start: -0.125rem;
+  border: solid var(--z-primary-contrast);
+  border-width: 0 2px 2px 0;
   transform: rotate(45deg);
-  margin-top: -2px;
 }
 
 .p-checkbox input:focus-visible + .p-checkbox-box {
@@ -201,7 +199,7 @@
 }
 
 .p-checkbox + span {
-  font-size: 14px;
+  font-size: var(--z-text-sm);
 }
 
 /* ── Hover states ───────────────────────────────────────────────── */
@@ -354,16 +352,17 @@
 
 /* ── one size for every control of a kind (W15 / round 6) ──
    `app-action-button` renders an anchor for a route and a real <button> for a
-   handler. PrimeNG's `.p-button-sm` lives in its cascade LAYER, and the reset's
-   unlayered `button { font: inherit }` outranks any layered rule — so the real
-   button kept the default size: 14px type in a 34px box beside its 12px / 30px
-   anchor twin. The same button then came in two sizes — in table rows, in
-   dialogs, wherever a handler sits beside a link of the same size.
-   Round 5 scoped the font fix to `button.p-button-sm`; round 6 (W15) makes the
-   small size the design's 30px box with a 20px label line everywhere, and the
-   default size the same 38px for anchors and real buttons alike. */
+   handler. PrimeNG's sizes live in its cascade LAYER, and the reset's unlayered
+   `button { font: inherit }` outranks any layered rule — so the real button
+   kept the default size beside its anchor twin. The same button then came in
+   two sizes — in table rows, in dialogs, wherever a handler sits beside a link
+   of the same size. The sizes are the pattern's now: a default button is the
+   z-btn box (one base line + its padding = --control-h), a small one the
+   z-btn-sm box, for anchors and real buttons alike. */
 .p-button {
   font-size: var(--p-button-font-size);
+  line-height: var(--z-leading-base);
+  min-block-size: var(--control-h);
 }
 
 /* W15 (round 6, F-167): a button's svg is a flex item beside the label — in a
@@ -391,8 +390,8 @@
 
 .p-button.p-button-sm {
   font-size: var(--p-button-sm-font-size);
-  line-height: 20px;
-  min-block-size: 30px;
+  line-height: var(--z-leading-sm);
+  min-block-size: calc(var(--z-sp-3) + var(--z-leading-sm) + 2px);
   padding-block: var(--p-button-sm-padding-y);
   white-space: nowrap;
   flex-shrink: 0;

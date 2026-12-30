@@ -64,7 +64,7 @@ interface DirectionsData {
   ],
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
-    <app-page-header [title]="'direction.list.title' | translate">
+    <app-page-header [title]="'direction.list.title' | translate" accent="reports" iconName="direction">
       <div actions>
         <p-button [label]="'direction.list.add_root' | translate" size="small" (click)="newNode(null, 'category')" />
       </div>
@@ -101,11 +101,11 @@ interface DirectionsData {
       [title]="(isCollapsed(row.id) ? 'direction.list.expand' : 'direction.list.collapse') | translate"
       (click)="toggleNode(row.id)"
     >
-      <!-- W15 (round 6, F-096): one size for icons of one role — the row
-           actions' icons are 16, this tree chevron was the odd 14 -->
-      <svg width="16" height="16" aria-hidden="true" [style.transform]="isCollapsed(row.id) ? 'none' : 'rotate(90deg)'">
-        <use href="assets/icons/sprite.svg#tabler-chevron-right" />
-      </svg>
+      <i
+        class="pi pi-angle-right"
+        aria-hidden="true"
+        [style.transform]="isCollapsed(row.id) ? 'none' : 'rotate(90deg)'"
+      ></i>
     </button>
   }
   <span>{{ row.name }}</span>

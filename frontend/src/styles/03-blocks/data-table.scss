@@ -1,8 +1,12 @@
-/* The ledger table (plan 11.1): hairline rules, margin double-rule, decimal-aligned numerals */
+/* The ledger table (plan 11.1): hairline rules, margin double-rule, decimal-aligned numerals.
+   Its values are the kit's table (z-table-wrap / z-toolbar / z-table): the card
+   radius, the surface-50 header band with muted 14px labels, 12/16px cells and
+   the hover tint. What the kit does not have — the pinned phone column, the
+   scroll edges, the bulk bar, the resizable columns — stays the app's. */
 .ledger-table {
-  background: var(--color-surface);
-  border: 1px solid var(--color-hairline);
-  border-radius: var(--radius-l);
+  background: var(--z-card);
+  border: 1px solid var(--z-border);
+  border-radius: var(--z-card-radius);
   overflow: hidden;
   /* the table card can always shrink to its column — the TABLE scrolls
      inside it, the page never does */
@@ -54,13 +58,12 @@
 }
 
 .ledger-table__header {
-  padding: var(--space-2) var(--space-4);
+  padding: var(--z-sp-4);
   display: flex;
   align-items: center;
-  gap: var(--space-2);
+  gap: var(--z-sp-2);
   flex-wrap: wrap;
-  background: var(--color-surface-inset);
-  border-block-end: 1px solid var(--color-hairline);
+  border-block-end: 1px solid var(--z-border);
 }
 
 .ledger-table__title {
@@ -69,12 +72,13 @@
 }
 
 .ledger-table__summary {
-  padding: var(--space-2) var(--space-4);
-  border-block-start: 1px solid var(--color-hairline);
-  background: var(--color-surface-inset);
-  font-size: var(--text-xs);
+  padding: var(--z-sp-3) var(--z-sp-4);
+  border-block-start: 1px solid var(--z-border);
+  background: var(--z-card-hover);
+  font-size: var(--z-text-sm);
+  color: var(--z-muted);
   display: flex;
-  gap: var(--space-4);
+  gap: var(--z-sp-4);
   flex-wrap: wrap;
 }
 
@@ -100,16 +104,16 @@
   width: 100%;
 }
 
-/* thead: surface-container band, label-md muted (RD-3.3 Stitch table spec).
+/* thead: the kit's header band — surface-50, muted 14px labels (z-table th).
    UX-6.3: sticky headers — the band stays visible while the card scrolls. */
 .ledger-table th {
-  font-size: var(--text-xs);
+  font-size: var(--z-text-sm);
   font-weight: 600;
-  color: var(--color-text-muted);
+  color: var(--z-muted);
   text-align: start;
-  padding: var(--space-2) var(--space-4);
-  background: var(--color-surface-inset);
-  border-block-end: 1px solid var(--color-hairline);
+  padding: var(--z-sp-3) var(--z-sp-4);
+  background: var(--z-surface-50);
+  border-block-end: 1px solid var(--z-border);
   /* The CELL lets text wrap (R3-04: nothing in a header is ever clipped). The header row itself
      does not — `.ledger-table__header-label` is one unbreakable box, so the name and its sort arrow
      stay on one line and the column grows to hold them. */
@@ -126,18 +130,30 @@
   z-index: 1;
 }
 
+.zad.zad-dark .ledger-table th {
+  background: var(--z-surface-900);
+}
+
 .ledger-table td {
-  padding: var(--space-2) var(--space-4);
-  border-block-end: 1px solid var(--color-hairline);
-  font-size: var(--text-xs);
+  padding: var(--z-sp-3) var(--z-sp-4);
+  border-block-end: 1px solid var(--z-border);
+  font-size: var(--z-text-sm);
+  vertical-align: middle;
 }
 
 .ledger-table tbody tr:hover td {
-  background: var(--color-surface-inset);
+  background: var(--z-card-hover);
+}
+
+/* the last row's line goes only where the card's own edge follows it: above a
+   totals row it is the separator, and on a scrolling phone table it closes the
+   pinned column */
+.ledger-table:not([data-scroll='true']) table:not(:has(> tfoot)) tbody tr:last-child td {
+  border-block-end: 0;
 }
 
 .ledger-table--compact td {
-  padding-block: var(--space-1);
+  padding-block: var(--z-sp-1);
 }
 
 /* flash once for newly created rows (plan 12.2) */
@@ -176,24 +192,24 @@
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  width: 30px;
-  height: 30px;
+  width: 1.875rem;
+  height: 1.875rem;
   padding: 0;
-  border: 1px solid transparent;
-  border-radius: var(--radius-s);
+  border: 0;
+  border-radius: var(--z-radius-pill);
   background: transparent;
-  color: var(--color-text-muted);
+  color: var(--z-muted);
   cursor: pointer;
-  transition: background-color var(--dur-fast) var(--ease-out), color var(--dur-fast) var(--ease-out);
+  transition: background-color var(--z-dur-fast) ease, color var(--z-dur-fast) ease;
 }
 
 .row-actions__btn:hover {
-  background: var(--color-surface-inset);
-  color: var(--color-text);
+  background: var(--z-card-hover);
+  color: var(--z-text);
 }
 
 .row-actions__btn:focus-visible {
-  outline: 2px solid var(--color-primary);
+  outline: 2px solid var(--z-focus-ring);
   outline-offset: 1px;
 }
 
@@ -236,18 +252,18 @@
   }
 }
 
-/* W15 (round 6, F-038–F-040): the rows-per-page select is a small control
-   between the 30px pager buttons — not the form default's 38px box */
+/* W15 (round 6, F-038–F-040): the rows-per-page select is the pattern's small
+   control (z-btn-sm's box) between the pager buttons — not the form default */
 .ledger-table .p-paginator .p-select,
 .notices .p-paginator .p-select {
-  min-block-size: 30px;
+  min-block-size: calc(var(--z-sp-3) + var(--z-leading-sm) + 2px);
 }
 
 .ledger-table .p-paginator .p-select-label,
 .notices .p-paginator .p-select-label {
-  font-size: var(--text-xs);
+  font-size: var(--z-text-sm);
   padding-block: 0;
-  min-block-size: 30px;
+  min-block-size: calc(var(--z-sp-3) + var(--z-leading-sm) + 2px);
   display: flex;
   align-items: center;
 }
@@ -368,6 +384,15 @@
     box-shadow: inset -1px 0 0 var(--color-hairline);
     /* a phone card is ~330px: the pinned column leaves most of it to scroll */
     max-width: 10rem;
+  }
+
+  /* …and the name that leads the row wraps inside it: cut off, it could not be
+     read by scrolling either — the column does not move */
+  .ledger-table[data-scroll='true'] .p-datatable-table td:first-child,
+  .ledger-table:where([data-selectable='true'])[data-scroll='true'] .p-datatable-table td:nth-child(2) {
+    min-width: 9rem;
+    white-space: normal;
+    overflow-wrap: break-word;
   }
 
   [dir='rtl'] .ledger-table[data-scroll='true'] .p-datatable-table :is(th, td):first-child,
@@ -587,10 +612,9 @@
    status, so they are not stamps): two at most, the rest folded into "+N"
    with every role in the container's tooltip. ── */
 .role-pills {
+  /* one line, like every other cell: the column grows and the table scrolls */
   display: inline-flex;
-  flex-wrap: wrap;
   gap: var(--space-1);
-  max-width: 100%;
 }
 
 .role-pill {
@@ -640,12 +664,12 @@
 /* global filter input in header — surface-container bg, outline border,
    radius-m, primary focus border with no ring (RD-3.3) */
 .ledger-table__filter {
-  padding: var(--space-1) var(--space-3);
-  border: 1px solid var(--color-hairline);
-  border-radius: var(--radius-m);
-  font-size: var(--text-xs);
-  background: var(--color-surface-inset);
-  color: var(--color-text);
+  padding: 0.375rem 0.625rem;
+  border: 1px solid var(--z-field-border);
+  border-radius: var(--z-control-radius);
+  font-size: var(--z-text-sm);
+  background: var(--z-field-bg);
+  color: var(--z-field-text);
   width: 140px;
   transition: width var(--dur-base) var(--ease-out), border-color var(--dur-fast) var(--ease-out);
 }
@@ -693,24 +717,23 @@
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  inline-size: 30px;
-  block-size: 30px;
-  border: 1px solid var(--color-hairline);
-  border-radius: var(--radius-m);
-  background: var(--color-surface-inset);
-  color: var(--color-text);
+  inline-size: 1.875rem;
+  block-size: 1.875rem;
+  border: 0;
+  border-radius: var(--z-control-radius);
+  background: transparent;
+  color: var(--z-text);
   cursor: pointer;
   flex-shrink: 0;
-  transition: background-color var(--dur-fast) var(--ease-out), border-color var(--dur-fast) var(--ease-out);
+  transition: background-color var(--z-dur-fast) ease;
 }
 
 .ledger-table__icon-btn:hover {
-  background: var(--color-surface-raised);
-  border-color: var(--color-control-border);
+  background: var(--z-card-hover);
 }
 
 .ledger-table__icon-btn:focus-visible {
-  outline: 2px solid var(--color-focus);
+  outline: 2px solid var(--z-focus-ring);
   outline-offset: 1px;
 }
 

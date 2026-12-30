@@ -39,7 +39,7 @@ const MAX_ROLE_PILLS = 2;
   ],
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
-    <app-page-header [title]="'user.list.title' | translate">
+    <app-page-header [title]="'user.list.title' | translate" accent="hr" iconName="users">
       <div actions class="u-flex u-gap-2">
 
       </div>

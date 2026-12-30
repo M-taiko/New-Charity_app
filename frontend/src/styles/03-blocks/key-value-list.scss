@@ -2,6 +2,7 @@
    w600 value at the end — wrapping to a second line only when a long value
    genuinely needs it. */
 .key-value-list {
+  margin: 0;
   display: grid;
   /* W17 (round 6, F-083): a 300px minimum track overflowed sideways at 1024 —
      the track may collapse to the container when there is no room for 300 */
@@ -29,7 +30,17 @@
 .key-value-list__value {
   font-size: var(--text-sm);
   font-weight: 600;
-  text-align: inline-end;
+  text-align: end;
   min-height: 1.4em;
   overflow-wrap: anywhere;
+}
+
+/* a record whose facts stand on the page itself: they take the page's card */
+.facts-card {
+  display: block;
+  margin-block-end: var(--z-page-gap);
+  padding: var(--z-sp-5);
+  border: 1px solid var(--z-border);
+  border-radius: var(--z-card-radius);
+  background: var(--z-card);
 }

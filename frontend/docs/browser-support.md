@@ -11,5 +11,13 @@ Baseline: Chrome 109, Edge 109, Firefox ESR 115, Safari 15.4 (`.browserslistrc`)
 - **CSS function scan**: PASS — no `color-mix()/oklch()/oklab()/lab()/lch()` in built CSS.
 - Full gate still requires a real Chrome 109 on Windows 7.
 
+## نمط Zad UI وبوابة Chrome 109 (2026-12)
+- النمط (نسخة مجمّدة في `src/styles/zad/`) يستخدم `color-mix()` (23 تصريحًا في قواعده + توكناته) و`light-dark()` مرة واحدة؛ كلاهما أحدث من البوابة. النسخة لا تُعدَّل، فالتطبيق يجيب عنها:
+  - **`05-zad/_remap.scss`**: كل توكن لوني يخلطه النمط معلن بقيمة صلبة أو `rgb(channels / N%)`.
+  - **`05-zad/_compat.scss`**: التصريحات الـ23 + `light-dark()` معاد كتابتها تحت `@supports not (color: color-mix(…))` بنفس المحددات، فلا تسري إلا حيث أسقط المتصفح تصريح النمط.
+- **`check:compat`** يستثني `src/styles/zad/` (نسخة حرفية من نمط خارجي) ويسمح بسطر `@supports not (…)` لأنه اختبار الخاصية لا استخدامها؛ كل CSS/TS الخاص بالتطبيق يبقى خاضعًا للبوابة كاملًا.
+- **قيد مسجّل — حلقة التركيز**: هالة تركيز النمط (اللون الأساسي بشفافية 25%) أقل من 3:1 على سطح البطاقة؛ يبقى مؤشر W16 (خط 2px بلون `--color-focus`) هو المعتمد لعناصر الإدخال.
+- البوابة الحقيقية على Win7/Chrome 109 ما زالت يدوية قبل كل إصدار (قائمة الفحص أدناه) — لم تُنفَّذ هنا.
+
 ## Source-level gate (2026-11-05, T7-01)
 - `npm run check:compat`: PASS across `src/` — the color-mix() soft tokens were replaced with channel-alpha rgb() (Chrome 65+), so stamps/chips keep their tint on Chrome 109.

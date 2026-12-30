@@ -1,0 +1,349 @@
+/* ============================================================================
+   Zad UI - design tokens.  FROZEN.  Do not edit values; apps change content,
+   never tokens.
+   Derived from Masar.ZadErp @ d4e64b8 (Angular 22, PrimeNG 22.1 / PrimeUI themes
+   3.0 "Aura" preset, Tailwind CSS 4.2) with the default layout config:
+   preset Aura - primary "sky" - surface "slate" - menuMode "static" - layoutTheme
+   "primaryColor". Colours are the resolved values of Zad's CSS variables.
+   Scope: everything is namespaced under ".zad" (the shell root element).
+   ============================================================================ */
+
+.zad {
+  /* ---- Typography -------------------------------------------------------- */
+  --z-font-family: Rubik, Helvetica, Arial, sans-serif;
+  --z-text-xs: 0.75rem;      --z-leading-xs: 1rem;
+  --z-text-sm: 0.875rem;     --z-leading-sm: 1.25rem;
+  --z-text-base: 1rem;       --z-leading-base: 1.5rem;
+  --z-text-lg: 1.125rem;     --z-leading-lg: 1.75rem;
+  --z-text-xl: 1.25rem;      --z-leading-xl: 1.75rem;
+  --z-text-2xl: 1.5rem;      --z-leading-2xl: 2rem;
+  --z-text-3xl: 1.875rem;    --z-leading-3xl: 2.25rem;
+  --z-text-4xl: 2.25rem;     --z-leading-4xl: 2.5rem;
+  /* Heading scale. Zad's base stylesheet is unlayered, so these sizes win over
+     any text-* utility a component puts on a heading. h2 is 2rem everywhere. */
+  --z-heading-weight: 600;
+  --z-heading-leading: 1.2;
+  --z-h1: 2.5rem;  --z-h2: 2rem;  --z-h3: 1.75rem;  --z-h4: 1.5rem;  --z-h5: 1.25rem;  --z-h6: 1rem;
+
+  /* ---- Radius (Aura) ------------------------------------------------------ */
+  --z-radius-xs: 2px;
+  --z-radius-sm: 4px;
+  --z-radius-md: 6px;     /* controls, buttons, inputs, nav rows, breadcrumb pill */
+  --z-radius-lg: 8px;
+  --z-radius-xl: 12px;    /* cards */
+  --z-radius-2xl: 16px;
+  --z-radius-3xl: 20px;
+  --z-radius-4xl: 24px;
+  --z-radius-pill: 999px;
+  --z-control-radius: var(--z-radius-md);
+  --z-card-radius: var(--z-radius-xl);
+
+  /* ---- Spacing (4px base) ------------------------------------------------- */
+  --z-sp-0-5: 0.125rem;
+  --z-sp-1: 0.25rem;
+  --z-sp-1-5: 0.375rem;
+  --z-sp-2: 0.5rem;
+  --z-sp-2-5: 0.625rem;
+  --z-sp-3: 0.75rem;
+  --z-sp-3-5: 0.875rem;
+  --z-sp-4: 1rem;
+  --z-sp-5: 1.25rem;
+  --z-sp-6: 1.5rem;
+  --z-sp-8: 2rem;
+  --z-sp-10: 2.5rem;
+  --z-sp-12: 3rem;
+
+  /* ---- Shell geometry ----------------------------------------------------- */
+  --z-topbar-h: 5rem;                 /* 6rem below the nav breakpoint */
+  --z-nav-w: 16rem;                   /* static sidebar */
+  --z-rail-w: 5rem;                   /* slim rail */
+  --z-plus-w: 7rem;                   /* slim-plus rail */
+  --z-overlay-w: 20rem;               /* overlay drawer */
+  --z-content-offset: 16rem;          /* inline-start padding of the content wrapper */
+  --z-content-pad: 2rem;              /* inner page padding */
+  --z-workspace-radius: 1.5rem;
+  --z-nav-bp: 960px;                  /* >= desktop sidebar, < mobile bottom sheet */
+  --z-page-gap: 1rem;                 /* app-page vertical rhythm */
+
+  /* ---- Elevation & motion ------------------------------------------------- */
+  --z-shadow-popover: 0 4px 6px -1px rgba(0, 0, 0, 0.1), 0 2px 4px -2px rgba(0, 0, 0, 0.1);
+  --z-shadow-modal: 0 20px 25px -5px rgba(0, 0, 0, 0.1), 0 8px 10px -6px rgba(0, 0, 0, 0.1);
+  --z-shadow-workspace: 0.5rem 0.75rem 1.5rem -0.5rem rgb(0 0 0 / 18%);
+  --z-shadow-dock: inset 0 1px 0 rgb(255 255 255 / 0.08), 0 6px 18px rgb(0 0 0 / 0.28);
+  --z-ease-out: cubic-bezier(0.16, 1, 0.3, 1);
+  --z-ease-out-quart: cubic-bezier(0.25, 1, 0.5, 1);
+  --z-dur-fast: 0.1s;                 /* topbar controls */
+  --z-dur: 0.2s;                      /* state change (Aura transition.duration) */
+  --z-dur-nav: 0.3s;                  /* drawer, rail slide */
+  --z-dur-section: 0.5s;              /* content offset when the sidebar mode changes */
+  --z-dur-collapse: 0.2s;             /* nav accordion / collapsible */
+
+  /* ---- Z-index (frozen ladder) -------------------------------------------- */
+  --z-i-breadcrumb: 3;
+  --z-i-sheet-mask: 997;
+  --z-i-nav-drawer: 998;
+  --z-i-nav-column: 999;
+  --z-i-topbar: 1000;
+  --z-i-dock-under-dialog: 1050;
+  --z-i-overlay-mask: 1100;         /* the overlay sidebar's own mask (PrimeNG's modal layer) */
+  --z-i-overlay: 1101;
+  --z-i-dock: 1200;
+  --z-i-popover: 1201;
+  --z-i-dialog-mask: 1210;
+  --z-i-dialog: 1211;
+  --z-i-toast: 1220;
+  --z-i-tooltip: 1300;
+
+  /* =========================================================================
+     LIGHT SCHEME (default)
+     ========================================================================= */
+  color-scheme: light;
+
+  /* Surface scale: Zad "slate" */
+  --z-surface-0: #ffffff;
+  --z-surface-50: #e7ecf4;
+  --z-surface-100: #d8dfea;
+  --z-surface-200: #bcc5d3;
+  --z-surface-300: #a3afc1;
+  --z-surface-400: #94a3b8;
+  --z-surface-500: #64748b;
+  --z-surface-600: #475569;
+  --z-surface-700: #334155;
+  --z-surface-800: #1e293b;
+  --z-surface-900: #0f172a;
+  --z-surface-950: #020617;
+
+  /* Semantic */
+  --z-ground: var(--z-surface-100);                 /* surface-ground: the page canvas */
+  --z-card: var(--z-surface-0);                     /* content.background */
+  --z-card-hover: var(--z-surface-100);             /* content.hover.background */
+  --z-border: var(--z-surface-200);                 /* content.border.color */
+  --z-text: var(--z-surface-700);                   /* text.color */
+  --z-text-hover: var(--z-surface-800);
+  /* One step darker than Zad's surface-500: on a light surface that grey falls under WCAG AA (4.5:1). */
+  --z-muted: #526075;
+  --z-muted-hover: var(--z-surface-600);
+  --z-mask: rgba(0, 0, 0, 0.4);
+
+  /* Form field (outlined) */
+  --z-field-bg: var(--z-surface-0);
+  --z-field-border: var(--z-surface-300);
+  --z-field-border-hover: var(--z-surface-400);
+  --z-field-text: var(--z-surface-700);
+  --z-field-placeholder: var(--z-surface-500);
+  --z-field-disabled-bg: var(--z-surface-200);
+  --z-field-disabled-text: var(--z-surface-500);
+
+  /* Scrollbar */
+  --z-scrollbar-thumb: var(--z-surface-400);
+  --z-scrollbar-track: color-mix(in srgb, var(--z-surface-500) 8%, transparent);
+
+  /* Skeleton */
+  --z-skeleton-bg: var(--z-surface-200);
+  --z-skeleton-sheen: rgba(255, 255, 255, 0.4);
+}
+
+/* ===========================================================================
+   DARK SCHEME  - add ".zad-dark" to the shell root
+   =========================================================================== */
+.zad.zad-dark {
+  color-scheme: dark;
+
+  --z-ground: var(--z-surface-950);
+  --z-card: var(--z-surface-900);
+  --z-card-hover: var(--z-surface-800);
+  --z-border: var(--z-surface-700);
+  --z-text: var(--z-surface-0);
+  --z-text-hover: var(--z-surface-0);
+  --z-muted: var(--z-surface-400);
+  --z-muted-hover: var(--z-surface-300);
+  --z-mask: rgba(0, 0, 0, 0.6);
+
+  --z-field-bg: var(--z-surface-950);
+  --z-field-border: var(--z-surface-600);
+  --z-field-border-hover: var(--z-surface-500);
+  --z-field-text: var(--z-surface-0);
+  --z-field-placeholder: var(--z-surface-400);
+  --z-field-disabled-bg: var(--z-surface-700);
+  --z-field-disabled-text: var(--z-surface-400);
+
+  --z-scrollbar-thumb: var(--z-surface-500);
+
+  /* The light grey glare on a dark card: the placeholder takes the card's own surface instead. */
+  --z-skeleton-bg: color-mix(in srgb, var(--z-surface-700) 65%, transparent);
+}
+
+/* ===========================================================================
+   PRIMARIES - Zad "sky" (Aura palette). Other hues follow the same pattern.
+   =========================================================================== */
+.zad {
+  --z-primary-50: #f0f9ff;
+  --z-primary-100: #e0f2fe;
+  --z-primary-200: #bae6fd;
+  --z-primary-300: #7dd3fc;
+  --z-primary-400: #38bdf8;
+  --z-primary-500: #0ea5e9;
+  --z-primary-600: #0284c7;
+  --z-primary-700: #0369a1;
+  --z-primary-800: #075985;
+  --z-primary-900: #0c4a6e;
+  --z-primary-950: #082f49;
+
+  /* Light theme reads one step darker than Zad's 500: as text on a light surface (a link, a
+     label, an active tab) the sky blue falls under WCAG AA (4.5:1). An app that keeps its own
+     brand re-points these three; the relationship (fill, then one step darker per state) stays. */
+  --z-primary: var(--z-primary-700);                /* primary.color */
+  --z-primary-contrast: #ffffff;                    /* primary.contrastColor */
+  --z-primary-hover: var(--z-primary-800);
+  --z-primary-active: var(--z-primary-900);
+  --z-highlight-bg: var(--z-primary-50);            /* highlight.background */
+  --z-highlight-bg-focus: var(--z-primary-100);
+  --z-highlight-text: var(--z-primary-700);
+  --z-highlight-text-focus: var(--z-primary-800);
+  --z-focus-ring: var(--z-primary);                 /* focus.ring.color */
+}
+.zad.zad-dark {
+  --z-primary: var(--z-primary-400);
+  --z-primary-contrast: var(--z-surface-900);
+  --z-primary-hover: var(--z-primary-300);
+  --z-primary-active: var(--z-primary-200);
+  --z-highlight-bg: color-mix(in srgb, var(--z-primary-400) 16%, transparent);
+  --z-highlight-bg-focus: color-mix(in srgb, var(--z-primary-400) 24%, transparent);
+  --z-highlight-text: rgba(255, 255, 255, 0.87);
+  --z-highlight-text-focus: rgba(255, 255, 255, 0.87);
+  --z-focus-ring: var(--z-primary);
+}
+
+/* ===========================================================================
+   NAVIGATION COLOURS
+   Default (no class) = "match theme" (neutral).  ".zad-nav-primary" = brand
+   colour, the default in Zad and the look of the approved screenshot.
+   =========================================================================== */
+.zad {
+  --z-nav-surface: var(--z-surface-0);
+  --z-nav-text: var(--z-surface-800);
+  --z-nav-text-muted: var(--z-surface-600);
+  --z-nav-active-bg: color-mix(in srgb, var(--z-primary-600) 10%, var(--z-surface-0));
+  --z-nav-active-text: var(--z-primary-800);
+  --z-nav-border: var(--z-surface-200);
+  --z-nav-focus-ring: var(--z-primary-700);
+  --z-nav-hover-bg: var(--z-surface-100);
+  /* Topbar controls share the nav surface ("v-menuitem" tokens in Zad) */
+  --z-bar-text: var(--z-text);
+  --z-bar-text-muted: var(--z-muted);
+  --z-bar-hover: color-mix(in srgb, var(--z-surface-100), transparent 20%);
+}
+.zad.zad-dark {
+  --z-nav-surface: var(--z-surface-900);
+  --z-nav-text: var(--z-surface-50);
+  --z-nav-text-muted: var(--z-surface-300);
+  --z-nav-active-bg: color-mix(in srgb, var(--z-primary-400) 16%, var(--z-surface-900));
+  --z-nav-active-text: var(--z-primary-300);
+  --z-nav-border: var(--z-surface-700);
+  --z-nav-focus-ring: var(--z-primary-400);
+  --z-nav-hover-bg: var(--z-surface-800);
+  --z-bar-hover: color-mix(in srgb, var(--z-surface-800), transparent 10%);
+}
+.zad.zad-nav-primary {
+  --z-nav-surface: var(--z-primary-700);
+  --z-nav-text: #ffffff;
+  --z-nav-text-muted: color-mix(in srgb, #fff 96%, var(--z-nav-surface));
+  --z-nav-active-bg: var(--z-primary-50);
+  --z-nav-active-text: var(--z-primary-900);
+  --z-nav-border: color-mix(in srgb, #fff 24%, var(--z-nav-surface));
+  --z-nav-focus-ring: #ffffff;
+  /* Darker, not lighter: a lighter tint would take white text below 4.5:1 */
+  --z-nav-hover-bg: color-mix(in srgb, #000 12%, var(--z-nav-surface));
+  --z-bar-text: var(--z-primary-contrast);
+  --z-bar-text-muted: color-mix(in srgb, var(--z-primary-contrast), transparent 20%);
+  --z-bar-hover: rgba(255, 255, 255, 0.15);
+}
+.zad.zad-nav-primary.zad-dark {
+  --z-nav-surface: color-mix(in srgb, var(--z-primary-700) 45%, var(--z-surface-950));
+  --z-nav-text: color-mix(in srgb, #fff 94%, var(--z-nav-surface));
+  --z-nav-text-muted: color-mix(in srgb, #fff 74%, var(--z-nav-surface));
+  --z-nav-active-bg: var(--z-primary-100);
+  --z-nav-active-text: var(--z-primary-950);
+  --z-nav-focus-ring: var(--z-primary-200);
+  --z-nav-hover-bg: color-mix(in srgb, var(--z-nav-text) 12%, var(--z-nav-surface));
+  --z-bar-text: #e8f3ff;                             /* literal in Zad */
+  --z-bar-text-muted: color-mix(in srgb, var(--z-primary-100) 72%, #ffffff);
+  --z-bar-hover: color-mix(in srgb, var(--z-nav-text) 12%, var(--z-nav-surface));
+}
+
+/* ===========================================================================
+   DATA COLOURS - Aura primitives, read through var(--p-<hue>-<step>) in Zad
+   =========================================================================== */
+.zad {
+  --z-emerald-50: #ecfdf5;  --z-emerald-100: #d1fae5; --z-emerald-200: #a7f3d0; --z-emerald-300: #6ee7b7; --z-emerald-400: #34d399; --z-emerald-500: #10b981; --z-emerald-600: #059669; --z-emerald-700: #047857; --z-emerald-800: #065f46; --z-emerald-900: #064e3b; --z-emerald-950: #022c22;
+  --z-green-50: #f0fdf4;    --z-green-100: #dcfce7;   --z-green-200: #bbf7d0;  --z-green-300: #86efac;  --z-green-400: #4ade80;  --z-green-500: #22c55e;  --z-green-600: #16a34a;  --z-green-700: #15803d;  --z-green-800: #166534;  --z-green-900: #14532d;  --z-green-950: #052e16;
+  --z-lime-50: #f7fee7;     --z-lime-100: #ecfccb;    --z-lime-200: #d9f99d;   --z-lime-300: #bef264;   --z-lime-400: #a3e635;   --z-lime-500: #84cc16;    --z-lime-600: #65a30d;   --z-lime-700: #4d7c0f;   --z-lime-800: #3f6212;   --z-lime-900: #365314;   --z-lime-950: #1a2e05;
+  --z-red-50: #fef2f2;      --z-red-100: #fee2e2;     --z-red-200: #fecaca;    --z-red-300: #fca5a5;    --z-red-400: #f87171;     --z-red-500: #ef4444;     --z-red-600: #dc2626;    --z-red-700: #b91c1c;    --z-red-800: #991b1b;    --z-red-900: #7f1d1d;    --z-red-950: #450a0a;
+  --z-orange-50: #fff7ed;   --z-orange-100: #ffedd5;  --z-orange-200: #fed7aa;  --z-orange-300: #fdba74;  --z-orange-400: #fb923c;  --z-orange-500: #f97316;  --z-orange-600: #ea580c;  --z-orange-700: #c2410c;  --z-orange-800: #9a3412;  --z-orange-900: #7c2d12;  --z-orange-950: #431407;
+  --z-amber-50: #fffbeb;    --z-amber-100: #fef3c7;   --z-amber-200: #fde68a;   --z-amber-300: #fcd34d;   --z-amber-400: #fbbf24;   --z-amber-500: #f59e0b;   --z-amber-600: #d97706;   --z-amber-700: #b45309;   --z-amber-800: #92400e;   --z-amber-900: #78350f;   --z-amber-950: #451a03;
+  --z-yellow-50: #fefce8;   --z-yellow-100: #fef9c3;  --z-yellow-200: #fef08a;  --z-yellow-300: #fde047;  --z-yellow-400: #facc15;  --z-yellow-500: #eab308;  --z-yellow-600: #ca8a04;  --z-yellow-700: #a16207;  --z-yellow-800: #854d0e;  --z-yellow-900: #713f12;  --z-yellow-950: #422006;
+  --z-teal-50: #f0fdfa;     --z-teal-100: #ccfbf1;    --z-teal-200: #99f6e4;   --z-teal-300: #5eead4;   --z-teal-400: #2dd4bf;   --z-teal-500: #14b8a6;   --z-teal-600: #0d9488;   --z-teal-700: #0f766e;   --z-teal-800: #115e59;   --z-teal-900: #134e4a;   --z-teal-950: #042f2e;
+  --z-cyan-50: #ecfeff;     --z-cyan-100: #cffafe;    --z-cyan-200: #a5f3fc;   --z-cyan-300: #67e8f9;   --z-cyan-400: #22d3ee;   --z-cyan-500: #06b6d4;   --z-cyan-600: #0891b2;   --z-cyan-700: #0e7490;   --z-cyan-800: #155e75;   --z-cyan-900: #164e63;   --z-cyan-950: #083344;
+  --z-blue-50: #eff6ff;     --z-blue-100: #dbeafe;    --z-blue-200: #bfdbfe;   --z-blue-300: #93c5fd;   --z-blue-400: #60a5fa;   --z-blue-500: #3b82f6;   --z-blue-600: #2563eb;   --z-blue-700: #1d4ed8;   --z-blue-800: #1e40af;   --z-blue-900: #1e3a8a;   --z-blue-950: #172554;
+  --z-sky-50: #f0f9ff;      --z-sky-100: #e0f2fe;     --z-sky-200: #bae6fd;    --z-sky-300: #7dd3fc;    --z-sky-400: #38bdf8;    --z-sky-500: #0ea5e9;    --z-sky-600: #0284c7;    --z-sky-700: #0369a1;    --z-sky-800: #075985;    --z-sky-900: #0c4a6e;    --z-sky-950: #082f49;
+  --z-indigo-50: #eef2ff;   --z-indigo-100: #e0e7ff;  --z-indigo-200: #c7d2fe;  --z-indigo-300: #a5b4fc;  --z-indigo-400: #818cf8;  --z-indigo-500: #6366f1;  --z-indigo-600: #4f46e5;  --z-indigo-700: #4338ca;  --z-indigo-800: #3730a3;  --z-indigo-900: #312e81;  --z-indigo-950: #1e1b4b;
+  --z-violet-50: #f5f3ff;   --z-violet-100: #ede9fe;  --z-violet-200: #ddd6fe;  --z-violet-300: #c4b5fd;  --z-violet-400: #a78bfa;  --z-violet-500: #8b5cf6;  --z-violet-600: #7c3aed;  --z-violet-700: #6d28d9;  --z-violet-800: #5b21b6;  --z-violet-900: #4c1d95;  --z-violet-950: #2e1065;
+  --z-purple-50: #faf5ff;   --z-purple-100: #f3e8ff;  --z-purple-200: #e9d5ff;  --z-purple-300: #d8b4fe;  --z-purple-400: #c084fc;  --z-purple-500: #a855f7;  --z-purple-600: #9333ea;  --z-purple-700: #7e22ce;  --z-purple-800: #6b21a8;  --z-purple-900: #581c87;  --z-purple-950: #3b0764;
+  --z-pink-50: #fdf2f8;     --z-pink-100: #fce7f3;    --z-pink-200: #fbcfe8;   --z-pink-300: #f9a8d4;   --z-pink-400: #f472b6;  --z-pink-500: #ec4899;   --z-pink-600: #db2777;   --z-pink-700: #be185d;   --z-pink-800: #9d174d;   --z-pink-900: #831843;   --z-pink-950: #500724;
+  --z-rose-50: #fff1f2;     --z-rose-100: #ffe4e6;    --z-rose-200: #fecdd3;   --z-rose-300: #fda4af;   --z-rose-400: #fb7185;  --z-rose-500: #f43f5e;   --z-rose-600: #e11d48;   --z-rose-700: #be123c;   --z-rose-800: #9f1239;   --z-rose-900: #881337;   --z-rose-950: #4c0519;
+
+  /* Chart series, in order (chartPalette().series) */
+  --z-series-1: var(--z-blue-500);
+  --z-series-2: var(--z-rose-500);
+  --z-series-3: var(--z-amber-500);
+  --z-series-4: var(--z-emerald-500);
+  --z-series-5: var(--z-violet-500);
+  --z-series-6: var(--z-cyan-500);
+  --z-series-7: var(--z-pink-500);
+  --z-series-8: var(--z-teal-500);
+  --z-series-9: var(--z-orange-500);
+  --z-series-10: var(--z-indigo-500);
+  --z-chart-positive: var(--z-emerald-400);
+  --z-chart-negative: var(--z-red-400);
+  --z-chart-muted: var(--z-surface-500);
+  /* Fiscal quarters (fixed, independent of the primary) */
+  --z-quarter-q1: #3b82f6;  --z-quarter-q2: #10b981;  --z-quarter-q3: #f59e0b;  --z-quarter-q4: #8b5cf6;
+}
+
+/* ===========================================================================
+   KIT TONES - the status colours the dashboard kit uses through Tailwind v4
+   utilities (resolved from Tailwind's OKLCH palette, so NOT the same values as
+   the Aura hues above). "soft" = tinted chip background + text.
+   =========================================================================== */
+.zad {
+  --z-good-soft-bg: #ecfdf5;            /* bg-emerald-50 */
+  --z-good-soft-text: #007a55;          /* text-emerald-700 */
+  --z-bad-soft-bg: #fef2f2;             /* bg-red-50 */
+  --z-bad-soft-text: #c10007;           /* text-red-700 */
+  --z-neutral-soft-bg: var(--z-surface-100);
+  --z-neutral-soft-text: var(--z-surface-600);
+  --z-good-text: #00a63e;               /* text-green-600 (briefing lines) */
+  --z-warn-text: #e17100;               /* text-amber-600 */
+  --z-bad-text: #e7000b;                /* text-red-600 */
+  --z-info-soft-bg: #f0f9ff;            /* bg-sky-50 (flow outlier note) */
+  --z-info-soft-text: #024a70;          /* text-sky-800 */
+  --z-link: var(--z-primary-700);       /* text-primary-700 ("See all" links) */
+  --z-warn-strong: #b45309;             /* text-orange-700 (ranked list tone) */
+  --z-danger-strong: #b91c1c;           /* text-red-700 */
+}
+.zad.zad-dark {
+  --z-good-soft-bg: rgb(0 188 125 / 0.1);   /* dark:bg-emerald-500/10 */
+  --z-good-soft-text: #00d492;              /* dark:text-emerald-400 */
+  --z-bad-soft-bg: rgb(251 44 54 / 0.1);    /* dark:bg-red-500/10 */
+  --z-bad-soft-text: #ff6467;               /* dark:text-red-400 */
+  --z-neutral-soft-bg: var(--z-surface-800);
+  --z-neutral-soft-text: var(--z-surface-300);
+  --z-good-text: #05df72;                   /* dark:text-green-400 */
+  --z-warn-text: #ffb900;                   /* dark:text-amber-400 */
+  --z-bad-text: #ff6467;                    /* dark:text-red-400 */
+  --z-info-soft-bg: rgb(0 166 244 / 0.1);   /* dark:bg-sky-500/10 */
+  --z-info-soft-text: #74d4ff;              /* dark:text-sky-300 */
+  --z-link: var(--z-primary-400);           /* dark:text-primary-400 */
+  --z-warn-strong: #ff8904;                 /* dark:text-orange-400 */
+  --z-danger-strong: #ff6467;               /* dark:text-red-400 */
+}

@@ -56,11 +56,11 @@ import { StatusStampComponent } from '../status-stamp/status-stamp.component';
       }
       @if (loading()) {
         <div class="quick-view__loading" role="status" [attr.aria-label]="'common.loading' | translate">
-          <div class="skeleton skeleton--text"></div>
-          <div class="skeleton skeleton--text"></div>
-          <div class="skeleton skeleton--text"></div>
-          <div class="skeleton skeleton--text"></div>
-          <div class="skeleton skeleton--text"></div>
+          <div class="skeleton z-skeleton skeleton--text"></div>
+          <div class="skeleton z-skeleton skeleton--text"></div>
+          <div class="skeleton z-skeleton skeleton--text"></div>
+          <div class="skeleton z-skeleton skeleton--text"></div>
+          <div class="skeleton z-skeleton skeleton--text"></div>
         </div>
       } @else {
         <ng-content />

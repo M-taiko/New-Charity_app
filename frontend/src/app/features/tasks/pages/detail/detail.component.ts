@@ -107,7 +107,7 @@ interface TaskDetail {
             </span>
           </div>
 
-          <app-key-value-list [items]="keyValues(item)" />
+          <app-key-value-list class="facts-card" [items]="keyValues(item)" />
 
           <section class="form-section u-mt-4">
             <h3 class="form-section__title">{{ 'task.detail.comments' | translate }} ({{ item.comments.length }})</h3>

@@ -1,6 +1,31 @@
-/* RD-3.8: dialogs at radius-xl (16px) on surface content */
-.dialog {
-  border-radius: var(--radius-xl);
+/* Dialogs are the kit's z-dialog values on PrimeNG's markup: the card radius
+   (from the preset), the modal shadow, the head / body / foot paddings and the
+   title's size. What the kit does not have — the phone's bottom sheet (UX-6.8)
+   and the app's alert and confirm blocks — follows. */
+.zad .p-dialog {
+  max-block-size: 90vh;
+  border: 1px solid var(--z-border);
+  box-shadow: var(--z-shadow-modal);
+}
+
+.zad .p-dialog-header {
+  padding: var(--z-sp-4) var(--z-sp-5) 0;
+}
+
+.zad .p-dialog-title {
+  font-size: var(--z-text-xl);
+  font-weight: 700;
+  line-height: 1.2;
+}
+
+.zad .p-dialog-content {
+  padding: var(--z-sp-4) var(--z-sp-5);
+  line-height: 1.5;
+}
+
+.zad .p-dialog-footer {
+  gap: 0.5rem;
+  padding: 0 var(--z-sp-5) var(--z-sp-5);
 }
 
 /* UX-6.8: on phones dialogs dock to the bottom as sheets with a drag handle */
@@ -14,8 +39,8 @@
     inline-size: 100vw !important;
     max-inline-size: 100vw !important;
     max-block-size: 88vh;
-    border-start-start-radius: var(--radius-xl);
-    border-start-end-radius: var(--radius-xl);
+    border-start-start-radius: var(--z-radius-2xl);
+    border-start-end-radius: var(--z-radius-2xl);
     border-end-start-radius: 0;
     border-end-end-radius: 0;
   }
@@ -26,30 +51,53 @@
   }
 }
 
+.dialog {
+  border-radius: var(--z-radius-xl);
+}
+
+/* ── The Zad UI pattern sizes a form's dialog by its number of fields
+   (form-dialog.component.ts): twice the width from six fields, the whole
+   screen from ten. The page lays its fields in one column (`u-column`); the
+   wider dialogs lay them in as many equal columns as hold a field, as the
+   pattern's `.z-dialog .z-grid-2` does. ── */
+.dialog--double .p-dialog-content > .u-column,
+.dialog--fullscreen .p-dialog-content > .u-column {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 15rem), 1fr));
+  align-items: start;
+}
+
+.dialog--fullscreen {
+  inset: 0;
+  border-radius: 0;
+}
+
 .dialog__alert {
-  border: 1.5px solid var(--palette-ink);
-  border-radius: var(--radius-m);
-  padding: var(--space-2) var(--space-3);
-  margin-block-end: var(--space-3);
-  font-size: var(--text-xs);
+  border: 1px solid var(--z-warn-strong);
+  border-radius: var(--z-radius-lg);
+  padding: var(--z-sp-2) var(--z-sp-3);
+  margin-block-end: var(--z-sp-3);
+  font-size: var(--z-text-sm);
   display: flex;
-  gap: var(--space-2);
+  gap: var(--z-sp-2);
   align-items: flex-start;
 }
 
-:root[data-theme='dark'] .dialog__alert {
-  border-color: var(--palette-cream);
+.dialog__alert > .pi {
+  flex: none;
+  color: var(--z-warn-text);
 }
 
 /* N-06: what a confirm is about — the amount of a money movement first */
 .confirm-details {
-  margin-block-end: var(--space-3);
-  padding: var(--space-2) var(--space-3);
-  border-radius: var(--radius-m);
-  background: var(--color-surface-inset);
+  margin-block-end: var(--z-sp-3);
+  padding: var(--z-sp-2) var(--z-sp-3);
+  border: 1px solid var(--z-border);
+  border-radius: var(--z-radius-lg);
+  background: var(--z-card-hover);
 }
 
 .confirm-details .key-value-list {
   grid-template-columns: 1fr;
-  gap: var(--space-2);
+  gap: var(--z-sp-2);
 }

@@ -82,7 +82,7 @@ interface ReturnRequestParams {
             <app-stat-tile [label]="'custody.return_requests.tab_pending'" [value]="summaryValue('pending_count')" accent="custodies" iconName="wallet" />
             <app-stat-tile [label]="'custody.return_requests.tab_approved'" [value]="summaryValue('approved_count')" iconName="approved" accent="custodies" />
             <app-stat-tile [label]="'custody.return_requests.tab_rejected'" [value]="summaryValue('rejected_count')" iconName="declined" accent="custodies" />
-            <app-stat-tile [label]="'custody.return_requests.total_amount'" [value]="summaryValue('total_pending_amount')" [money]="true" iconName="cash" accent="custodies" />
+            <app-stat-tile [label]="'custody.return_requests.total_amount'" [value]="summaryValue('total_pending_amount')" [money]="true" iconName="money" accent="custodies" />
           </div>
         }
 

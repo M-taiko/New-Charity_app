@@ -1,15 +1,18 @@
-// check-icons (B-01): every icon name used in src/app must resolve to a
-// symbol that exists in assets/icons/sprite.svg. A blank icon slot is a
-// silent visual bug — this makes it a build failure instead.
+// check-icons (B-01): every icon a template or a map names must be a glyph of
+// the Zad UI pattern's icon set — PrimeIcons, shipped frozen with the pattern
+// (src/styles/zad/icons/primeicons.css). A blank icon slot is a silent visual
+// bug — this makes it a build failure instead.
 //
 // Covered usages:
-//   - ICON_MAP itself (key → tabler name; build-icons checks @tabler, we
-//     check the generated sprite so `npm run icons` can never be forgotten)
+//   - ICON_MAP itself (key → PrimeIcons glyph)
 //   - `name="x"` on <app-icon …> in inline templates
 //   - `icon: 'x'` object members (action kinds, nav items, stamp shapes,
 //     row actions, dashboards)
 //   - `iconName: 'x'` / `iconName="x"`
-//   - static `sprite.svg#tabler-x` hrefs in templates
+//   - `iconClass('x')` calls and static `pi pi-x` classes written in templates
+//
+// A name is a semantic key of ICON_MAP or a glyph written straight; either way
+// what it resolves to must exist in the font.
 import { readdirSync, readFileSync, statSync } from 'node:fs';
 import { resolve, dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
@@ -17,25 +20,25 @@ import { fileURLToPath } from 'node:url';
 const here = dirname(fileURLToPath(import.meta.url));
 const root = resolve(here, '..');
 
-// ── 1. ICON_MAP + sprite ────────────────────────────────────────────────
+// ── 1. ICON_MAP + the PrimeIcons font ────────────────────────────────────
 const mapSource = readFileSync(resolve(root, 'src/app/shared/ui/icon/icon-map.ts'), 'utf8');
 const iconMap = new Map();
 for (const [, key, value] of mapSource.matchAll(/^\s{2}([A-Za-z0-9_]+):\s*'([a-z0-9-]+)',/gm)) {
   iconMap.set(key, value);
 }
 
-const spriteSource = readFileSync(resolve(root, 'src/assets/icons/sprite.svg'), 'utf8');
-const symbols = new Set([...spriteSource.matchAll(/id="tabler-([a-z0-9-]+)"/g)].map((m) => m[1]));
+const fontSource = readFileSync(resolve(root, 'src/styles/zad/icons/primeicons.css'), 'utf8');
+const glyphs = new Set([...fontSource.matchAll(/^\.pi-([a-z0-9-]+)::before/gm)].map((m) => m[1]));
 
 const problems = [];
 
-for (const [key, tabler] of iconMap) {
-  if (!symbols.has(tabler)) {
-    problems.push(`ICON_MAP.${key} -> 'tabler-${tabler}' is missing from the sprite (run: npm run icons)`);
+for (const [key, glyph] of iconMap) {
+  if (!glyphs.has(glyph)) {
+    problems.push(`ICON_MAP.${key} -> 'pi-${glyph}' is not a PrimeIcons glyph`);
   }
 }
 
-/** semantic key or raw tabler name -> sprite symbol */
+/** semantic key or glyph written straight -> the glyph */
 function resolveIcon(name) {
   return iconMap.get(name) ?? name;
 }
@@ -82,18 +85,22 @@ for (const file of tsFiles(resolve(root, 'src/app'))) {
   for (const m of source.matchAll(/\bicon:\s*'([a-z0-9-]+)'/g)) {
     record(m[1], `${rel} icon:`);
   }
-  // static sprite hrefs written straight into templates
-  for (const m of source.matchAll(/#tabler-([a-z0-9-]+)/g)) {
-    record(m[1], `${rel} #tabler-`);
+  // iconClass('x') — a glyph asked for by name
+  for (const m of source.matchAll(/\biconClass\('([a-z0-9-]+)'\)/g)) {
+    record(m[1], `${rel} iconClass()`);
+  }
+  // static `pi pi-x` classes written straight into a template
+  for (const m of source.matchAll(/class="[^"]*\bpi pi-([a-z0-9-]+)\b/g)) {
+    record(m[1], `${rel} pi pi-`);
   }
 }
 
 for (const [name, locations] of used) {
-  const symbol = resolveIcon(name);
-  if (!symbols.has(symbol)) {
+  const glyph = resolveIcon(name);
+  if (!glyphs.has(glyph)) {
     const note = iconMap.has(name)
-      ? `ICON_MAP key '${name}' -> 'tabler-${symbol}' not in sprite (run: npm run icons)`
-      : `'${name}' resolves to 'tabler-${symbol}' which is not in the sprite — add it to ICON_MAP or use iconHref()`;
+      ? `ICON_MAP key '${name}' -> 'pi-${glyph}' is not a PrimeIcons glyph`
+      : `'${name}' resolves to 'pi-${glyph}', which is not a PrimeIcons glyph — add it to ICON_MAP or pick a glyph the font has`;
     problems.push(`${note}\n    used at: ${[...new Set(locations)].slice(0, 5).join(', ')}`);
   }
 }
@@ -105,4 +112,4 @@ if (problems.length > 0) {
   }
   process.exit(1);
 }
-console.log(`check-icons: OK (${used.size} used names, ${symbols.size} sprite symbols)`);
+console.log(`check-icons: OK (${used.size} used names, ${glyphs.size} PrimeIcons glyphs)`);

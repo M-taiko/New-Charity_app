@@ -2,6 +2,13 @@
 // docs/browser-support.md). Fails on CSS color functions and JS APIs newer
 // than the baseline (Chrome 109 / Edge 109 / Firefox 115 / Safari 15.4) in
 // SCSS, CSS, TS and HTML — before anything reaches a build.
+//
+// The Zad UI pattern (src/styles/zad/) is a frozen copy of an upstream pattern,
+// not this app's source: it blends with color-mix(), which this gate forbids
+// here. The app answers for it instead — styles/05-zad/_remap.scss declares
+// every token it blends as a solid value, and _compat.scss restates its blended
+// rules under `@supports not (color: color-mix(…))`: that guard is the feature
+// test itself, not a use, and is allowed below.
 import { readdirSync, readFileSync, statSync } from 'node:fs';
 import { resolve, dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
@@ -42,10 +49,13 @@ const JS_FORBIDDEN = [
   /\.\s*isDisjointFrom\s*\(/,
 ];
 
+const FROZEN = join('src', 'styles', 'zad');
+
 function* srcFiles(dir) {
   for (const entry of readdirSync(dir)) {
     const full = join(dir, entry);
     if (statSync(full).isDirectory()) {
+      if (full.endsWith(FROZEN)) continue; // the pattern ships as it is
       yield* srcFiles(full);
     } else if (/\.(scss|css|ts|html)$/.test(entry)) {
       yield full;
@@ -91,7 +101,9 @@ for (const file of srcFiles(src)) {
   // Blank the comments with same-length whitespace so match offsets stay valid.
   const stripped = code
     .replace(/\/\*[\s\S]*?\*\//g, (m) => m.replace(/[^\n]/g, ' '))
-    .replace(/(^|[^:])\/\/[^\n]*/g, (m, p1) => p1 + ' '.repeat(m.length - p1.length));
+    .replace(/(^|[^:])\/\/[^\n]*/g, (m, p1) => p1 + ' '.repeat(m.length - p1.length))
+    // a guard that opens a fallback block is the feature test, not a use
+    .replace(/^[ \t]*@supports[ \t]+not[ \t]*\([ \t]*color:[ \t]*(?:color-mix|light-dark)\([^\n]*\{/gm, (m) => ' '.repeat(m.length));
 
   for (const rule of isCss ? CSS_FORBIDDEN : JS_FORBIDDEN) {
     for (const match of stripped.matchAll(new RegExp(rule.source, rule.flags.includes('g') ? rule.flags : rule.flags + 'g'))) {

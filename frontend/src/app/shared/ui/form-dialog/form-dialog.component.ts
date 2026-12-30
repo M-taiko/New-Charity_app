@@ -1,4 +1,16 @@
-import { ChangeDetectionStrategy, Component, DestroyRef, HostListener, computed, contentChildren, effect, inject, input, model, output } from '@angular/core';
+import {
+  ChangeDetectionStrategy,
+  Component,
+  DestroyRef,
+  HostListener,
+  computed,
+  contentChildren,
+  effect,
+  inject,
+  input,
+  model,
+  output,
+} from '@angular/core';
 import { FormsModule, NgControl } from '@angular/forms';
 import { TranslatePipe, TranslateService } from '@ngx-translate/core';
 import { DialogModule } from 'primeng/dialog';
@@ -18,13 +30,39 @@ import { announceInvalid } from '../form/valid-submit.directive';
  * and disables submit while sending (T25).
  *
  * N-06: `details` says what the form decides about, above its fields.
+ *
+ * The Zad UI pattern sizes a form's dialog by its number of fields: up to five
+ * the pattern's own dialog, six to nine twice the width, ten or more the whole
+ * screen with the page behind it held still — a long form is not a tall column
+ * of inputs whose buttons fall off a short screen.
  */
+const DOUBLE_FROM_FIELDS = 6;
+const FULLSCREEN_FROM_FIELDS = 10;
+
+type DialogSize = 'regular' | 'double' | 'fullscreen';
+
+/** each size as the pattern declares it for `.z-dialog`, `--double` and `--fullscreen` */
+const DIALOG_STYLE: Readonly<Record<DialogSize, Readonly<Record<string, string>>>> = {
+  regular: { width: 'min(32rem, 94vw)' },
+  double: { width: '94vw', 'max-width': '64rem' },
+  fullscreen: { width: '100vw', height: '100dvh', 'max-height': 'none' },
+};
+
 @Component({
   selector: 'app-form-dialog',
   standalone: true,
-  imports: [ SharedModule,TranslatePipe, DialogModule, DialogFocusRestoreDirective, ButtonModule, FormsModule, KeyValueListComponent],
+  imports: [
+    SharedModule,
+    TranslatePipe,
+    DialogModule,
+    DialogFocusRestoreDirective,
+    ButtonModule,
+    FormsModule,
+    KeyValueListComponent,
+  ],
   template: `
-    <p-dialog appendTo="body"
+    <p-dialog
+      appendTo="body"
       appDialogFocusRestore
       [closeAriaLabel]="'common.close' | translate"
       [visible]="visible()"
@@ -33,9 +71,9 @@ import { announceInvalid } from '../form/valid-submit.directive';
       [modal]="true"
       [draggable]="false"
       [resizable]="false"
-      styleClass="dialog"
+      [styleClass]="'dialog dialog--' + size()"
       [breakpoints]="{ '576px': '100vw' }"
-      [style]="{ width: 'min(560px, 94vw)' }"
+      [style]="dialogStyle()"
       [closable]="!sending()"
       [dismissableMask]="false"
       [closeOnEscape]="false"
@@ -48,9 +86,7 @@ import { announceInvalid } from '../form/valid-submit.directive';
       <ng-content />
       @if (alert()) {
         <div class="dialog__alert" role="alert">
-          <svg width="16" height="16" aria-hidden="true">
-            <use href="assets/icons/sprite.svg#tabler-alert-triangle" />
-          </svg>
+          <i class="pi pi-exclamation-triangle" aria-hidden="true"></i>
           <span>{{ alert() }}</span>
         </div>
       }
@@ -89,8 +125,15 @@ export class FormDialogComponent {
   /** fires on ANY hide (mask click, Esc, cancel button) — pages that need to react (T6-16) */
   dismissed = output();
 
-  /** every control the page projects into the dialog (W5): what the submit is checked against */
+  /** every control the page projects into the dialog (W5): what the submit is checked against — and what its size follows */
   private readonly controls = contentChildren(NgControl, { descendants: true });
+
+  readonly size = computed<DialogSize>(() => {
+    const fields = this.controls().length;
+    return fields >= FULLSCREEN_FROM_FIELDS ? 'fullscreen' : fields >= DOUBLE_FROM_FIELDS ? 'double' : 'regular';
+  });
+
+  readonly dialogStyle = computed<Readonly<Record<string, string>>>(() => DIALOG_STYLE[this.size()]);
   private readonly toast = inject(ToastService);
   private readonly translate = inject(TranslateService);
 
@@ -125,7 +168,9 @@ export class FormDialogComponent {
 
   /** the dialog lies under `<body>` (appendTo), not under this host: the top-most dialog on screen is the one being submitted */
   private scope(): ParentNode {
-    const shown = [...document.querySelectorAll<HTMLElement>('.p-dialog')].filter((dialog) => dialog.getClientRects().length > 0);
+    const shown = [...document.querySelectorAll<HTMLElement>('.p-dialog')].filter(
+      (dialog) => dialog.getClientRects().length > 0,
+    );
     return shown.at(-1) ?? document;
   }
 
@@ -180,8 +225,13 @@ export class FormDialogComponent {
         }
       });
     });
+    // the whole-screen form holds the page behind it still (the pattern's `zad-blocked`)
+    effect(() => {
+      document.body.classList.toggle('zad-blocked', this.visible() && this.size() === 'fullscreen');
+    });
     inject(DestroyRef).onDestroy(() => {
       this.unsaved.set(this.holder, false);
+      document.body.classList.remove('zad-blocked');
     });
   }
 
@@ -197,7 +247,9 @@ export class FormDialogComponent {
   @HostListener('document:keydown.escape')
   onEscape(): void {
     // an open dropdown or menu takes the Escape itself
-    if (document.querySelector('.p-select-overlay, .p-datepicker-panel, .p-menu-overlay, .p-multiselect-overlay') !== null) {
+    if (
+      document.querySelector('.p-select-overlay, .p-datepicker-panel, .p-menu-overlay, .p-multiselect-overlay') !== null
+    ) {
       return;
     }
     this.tryClose();

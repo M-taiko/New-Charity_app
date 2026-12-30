@@ -1,7 +1,20 @@
 import type { OnInit } from '@angular/core';
-import { ChangeDetectionStrategy, Component, computed, effect, inject, input, model, output } from '@angular/core';
+import {
+  afterRenderEffect,
+  ChangeDetectionStrategy,
+  Component,
+  computed,
+  effect,
+  inject,
+  input,
+  model,
+  output,
+  viewChild,
+} from '@angular/core';
+import type { ElementRef } from '@angular/core';
 import { Router } from '@angular/router';
 import { TranslatePipe } from '@ngx-translate/core';
+import { revealInStrip } from '@shared/lib/reveal-in-strip';
 
 /** One tab of an app-tabs bar (T6-11). */
 export interface AppTab {
@@ -29,7 +42,7 @@ export interface AppTab {
   standalone: true,
   imports: [TranslatePipe],
   template: `
-    <div class="app-tabs" role="tablist" (keydown)="onKeydown($event)">
+    <div #strip class="app-tabs" role="tablist" (keydown)="onKeydown($event)">
       @for (t of tabs(); track t.id) {
         <button
           type="button"
@@ -64,8 +77,15 @@ export class AppTabsComponent implements OnInit {
   tabChange = output<string>();
 
   private router = inject(Router);
+  private strip = viewChild<ElementRef<HTMLElement>>('strip');
 
   constructor() {
+    // the active tab (restored from the URL, say) may sit outside a narrow strip
+    afterRenderEffect(() => {
+      const tabId = `app-tab-${this.id()}-${this.active()}`;
+      revealInStrip(document.getElementById(tabId), this.strip()?.nativeElement ?? null);
+    });
+
     // mirror changes into the URL
     effect(() => {
       const active = this.active();

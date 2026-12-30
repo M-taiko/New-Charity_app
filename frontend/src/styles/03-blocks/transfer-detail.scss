@@ -69,10 +69,11 @@
   font-weight: 700;
 }
 
-/* the arrow the amount sits on — the sprite glyph, drawn in the brand colour */
+/* the arrow the amount sits on. The glyph is the "forward" arrow: the pattern
+   mirrors it in RTL, so it always points at the receiver */
 .transfer-detail__arrow {
-  width: 72px;
-  height: 28px;
+  font-size: 1.5rem;
+  line-height: 1;
   color: var(--color-primary);
 }
 
@@ -103,11 +104,15 @@
   }
 
   .transfer-detail__path {
-    flex-direction: column;
+    align-items: flex-start;
     min-inline-size: 0;
   }
 
   .transfer-detail__arrow {
+    rotate: 90deg;
+  }
+
+  [dir='rtl'] .transfer-detail__arrow {
     rotate: -90deg;
   }
 }

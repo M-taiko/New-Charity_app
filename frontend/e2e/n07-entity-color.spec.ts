@@ -80,7 +80,7 @@ async function login(page: Page): Promise<void> {
   await page.fill('input[type="password"]', PASSWORD);
   await page.click('button[type="submit"]');
   await page.waitForURL(/dashboard/, { timeout: 20_000 });
-  await page.locator('.sidebar__link').first().waitFor({ state: 'visible', timeout: 30_000 });
+  await page.locator('.z-nav-root-link').first().waitFor({ state: 'visible', timeout: 30_000 });
 }
 
 for (const theme of ['light', 'dark'] as const) {
@@ -212,7 +212,7 @@ const OUT = 'e2e/screenshots/n07';
 async function wholePage(page: Page, name: string): Promise<void> {
   mkdirSync(OUT, { recursive: true });
   await page.evaluate(() => document.fonts.ready);
-  const height = await page.evaluate(() => document.documentElement.scrollHeight);
+  const height = await page.evaluate(() => { const w = document.querySelector('.z-workspace'); return w ? Math.round(w.getBoundingClientRect().top + w.scrollHeight + 16) : document.documentElement.scrollHeight; });
   const width = page.viewportSize()?.width ?? 1280;
   await page.setViewportSize({ width, height });
   await page.waitForTimeout(300);

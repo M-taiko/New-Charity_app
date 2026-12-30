@@ -78,7 +78,7 @@ interface QuickDetail {
   ],
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
-    <app-page-header [title]="'case.mine.title' | translate" accent="cases" iconName="heart-handshake">
+    <app-page-header [title]="'case.mine.title' | translate" accent="cases" iconName="case">
       <div actions class="u-flex u-gap-2">
         <!-- N-08: the same rule as the empty state's call to action -->
         @if (canManage()) {
@@ -92,7 +92,7 @@ interface QuickDetail {
     <app-async-page [resource]="pageResource" variant="list" [empty]="isFirstRun">
       @if ((data.hasValue() ? data.value() : null); as page) {
         <div class="kpi-grid">
-          <app-stat-tile [label]="'case.list.total'" [value]="summaryValue('total')" accent="cases" iconName="heart-handshake" />
+          <app-stat-tile [label]="'case.list.total'" [value]="summaryValue('total')" accent="cases" iconName="case" />
           <app-stat-tile [label]="'case.list.pending'" [value]="summaryValue('pending')" iconName="pending" accent="cases" />
           <app-stat-tile [label]="'case.list.approved'" [value]="summaryValue('approved')" iconName="approved" accent="cases" />
           <app-stat-tile [label]="'case.list.rejected'" [value]="summaryValue('rejected')" iconName="declined" accent="cases" />
@@ -126,7 +126,7 @@ interface QuickDetail {
           [title]="'case.mine.empty_first' | translate"
           [hint]="'case.mine.empty_first_hint' | translate"
           accent="cases"
-          iconName="heart-handshake"
+          iconName="case"
           [actionLabel]="canManage() ? 'case.mine.create_first' : ''"
           [actionRoute]="canManage() ? firstCaseRoute : null"
         />
@@ -277,7 +277,7 @@ export class MyCasesPage {
   /** T4-24: family / details / edit / toggle-active / delete (Blade actions) */
   actionsFor(row: Row): RowActionItem[] {
     return [
-      { icon: 'users-group', label: 'case.actions.family', handler: () => { this.openFamily(row); } },
+      { icon: 'users', label: 'case.actions.family', handler: () => { this.openFamily(row); } },
       { icon: 'eye', label: 'case.actions.details', handler: () => { this.openDetails(row); } },
       { icon: 'pencil', label: 'common.edit', route: ['/social-cases', row.id, 'edit'], visible: this.canManage() },
       {

@@ -20,8 +20,8 @@ export interface DirectionSelection {
   standalone: true,
   imports: [TranslatePipe, SelectModule, FormsModule],
   template: `
-    <div class="u-column u-gap-2 u-full" role="group" [attr.aria-label]="'direction.picker.group' | translate">
-      <div>
+    <div class="u-column u-gap-3 u-full u-mt-2" role="group" [attr.aria-label]="'direction.picker.group' | translate">
+      <div class="field">
         <label class="field__label" [for]="idBase + '-l1'">
           {{ 'direction.picker.level_1' | translate }} <span class="field__required" aria-hidden="true">*</span>
         </label>
@@ -39,7 +39,7 @@ export interface DirectionSelection {
       </div>
 
       @if (level2().length) {
-        <div>
+        <div class="field">
           <label class="field__label" [for]="idBase + '-l2'">
             {{ 'direction.picker.level_2' | translate }}
           </label>
@@ -57,7 +57,7 @@ export interface DirectionSelection {
       }
 
       @if (level3().length) {
-        <div>
+        <div class="field">
           <label class="field__label" [for]="idBase + '-l3'">
             {{ 'direction.picker.level_3' | translate }}
           </label>
@@ -75,7 +75,7 @@ export interface DirectionSelection {
       }
 
       @if (items().length) {
-        <div>
+        <div class="field">
           <label class="field__label" [for]="idBase + '-item'">
             {{ 'direction.picker.item' | translate }} <span class="field__required" aria-hidden="true">*</span>
           </label>

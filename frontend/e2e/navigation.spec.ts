@@ -20,7 +20,7 @@ async function login(page: Page): Promise<void> {
   await page.fill('input[type="password"]', PASSWORD);
   await page.click('button[type="submit"]');
   await page.waitForURL(/dashboard/, { timeout: 20_000 });
-  await expect(page.locator('.sidebar__link').first()).toBeVisible({ timeout: 30_000 });
+  await expect(page.locator('.z-nav-root-link').first()).toBeVisible({ timeout: 30_000 });
   // let the preloader finish fetching every route chunk in the background
   await page.waitForLoadState('networkidle');
   await page.waitForTimeout(1_500);

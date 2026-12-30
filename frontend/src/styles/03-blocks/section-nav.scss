@@ -1,13 +1,14 @@
-/* section-nav (T6-10): the module sub-navigation — route-driven underline
-   links under the page header. Cross-page links live here, never as buttons. */
+/* section-nav (T6-10): the module sub-navigation — route-driven links under
+   the page header, in the kit's underline tab shape (z-tab): muted labels on the
+   hairline, the active one in the primary under a 2px line. Cross-page links
+   live here, never as buttons. */
 .section-nav {
   display: flex;
   align-items: stretch;
-  gap: var(--space-1);
-  border-block-end: 1px solid var(--color-hairline);
+  border-block-end: 1px solid var(--z-border);
   overflow-x: auto;
   scrollbar-width: none;
-  margin-block-start: var(--space-2);
+  margin-block: var(--z-sp-2) var(--z-page-gap);
 
   &::-webkit-scrollbar {
     display: none;
@@ -15,44 +16,36 @@
 }
 
 .section-nav__link {
-  padding: var(--space-2) var(--space-3);
-  color: var(--color-text-muted);
-  font-weight: 600;
-  font-size: var(--text-sm);
+  padding: 0.75rem 1.25rem;
+  margin-block-end: -1px;
+  border-block-end: 2px solid transparent;
+  color: var(--z-muted);
+  font-weight: 500;
+  font-size: var(--z-text-base);
   white-space: nowrap;
-  border-radius: var(--radius-s) var(--radius-s) 0 0;
   position: relative;
-  transition: color var(--dur-fast) var(--ease-out), background-color var(--dur-fast) var(--ease-out);
+  transition: color var(--z-dur-fast) ease;
 
   &:hover {
-    color: var(--color-text);
-    background: var(--color-surface-inset);
+    color: var(--z-text);
   }
 
   &:focus-visible {
-    outline: 2px solid var(--color-focus);
-    outline-offset: -2px;
+    outline: 0;
+    border-radius: var(--z-radius-sm);
+    box-shadow: inset 0 0 0 2px var(--z-focus-ring);
   }
 }
 
 .section-nav__link--active {
-  color: var(--color-primary);
-
-  &::after {
-    content: '';
-    position: absolute;
-    inset-inline: var(--space-2);
-    inset-block-end: -1px;
-    border-block-end: 3px solid var(--color-primary);
-    border-radius: 2px 2px 0 0;
-  }
+  color: var(--z-primary);
+  font-weight: 600;
+  border-block-end-color: var(--z-primary);
 }
 
 /* R4-05: the active tab is BRAND. It used to take the module accent (blue for
    HR, the only module that still has a section nav) while segmented links
-   highlight in brand brown. The sidebar is the exception since its 2026-12
-   redesign: its rows wear their module colour on the icon tile and the active
-   pill is tinted in it — a link's own text here stays brand. */
+   highlight in brand brown. A link's own text here stays brand. */
 
 @media print {
   .section-nav {

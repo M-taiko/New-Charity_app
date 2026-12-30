@@ -123,7 +123,7 @@ interface PollFeedMsg {
     }
   `,
   template: `
-    <app-page-header [title]="'chat.title' | translate">
+    <app-page-header [title]="'chat.title' | translate" accent="tasks" iconName="chat">
       <div actions>
         <p-button [appCan]="'may_broadcast'" [label]="'chat.poll.create' | translate" size="small" [text]="true" (onClick)="openPollDialog()">
           <ng-template pTemplate="icon"><app-icon name="list-check" [size]="16" /></ng-template>

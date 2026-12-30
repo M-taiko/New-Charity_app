@@ -70,9 +70,7 @@ export interface LineItem {
       </div>
       @if (mismatch()) {
         <div class="line-items__warning" role="status">
-          <svg width="14" height="14" aria-hidden="true">
-            <use href="assets/icons/sprite.svg#tabler-alert-triangle" />
-          </svg>
+          <i class="pi pi-exclamation-triangle" aria-hidden="true"></i>
           {{ 'expense.form.line_items.mismatch' | translate }}
         </div>
       }

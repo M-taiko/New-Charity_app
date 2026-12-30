@@ -1,0 +1,62 @@
+// ============================================================================
+// The app's extensions of the pattern's kit classes.
+
+// A shared component that wears a kit class (`z-tag`, `z-kpi`, `z-card`…) takes
+// its look from the pattern. What the pattern does not ship for it — a size, a
+// state, a slot the app's content needs — is added here, on the same class, and
+// wins only because this file loads after the frozen one (angular.json).
+// ============================================================================
+
+/* ── Tags: the large stamp (a detail page's status) ─────────────────────────── */
+.zad .stamp.stamp--lg {
+  padding: 0.25rem 0.625rem;
+  font-size: var(--z-text-sm);
+}
+
+.zad .stamp--lg > .pi {
+  font-size: 0.875rem;
+}
+
+/* ── Motion the kit brings (the KPI card's entrance, the skeleton's sheen) takes
+   the app's levels too: Off is completely static ── */
+:root[data-motion='off'] .zad .z-kpi,
+:root[data-motion='off'] .zad .z-skeleton::after,
+:root[data-motion='lite'] .zad .z-skeleton::after {
+  animation: none;
+}
+
+/* ── Tags written by a page itself (`<span class="stamp stamp--info">`): the kit
+   tag in the same five tones. `app-status-stamp` already wears z-tag. ── */
+:where(.zad) .stamp:not(.z-tag) {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.25rem;
+  padding: 0.125rem 0.375rem;
+  border-radius: var(--z-radius-3xl);
+  background: var(--z-neutral-soft-bg);
+  color: var(--z-neutral-soft-text);
+  font-size: var(--z-text-xs);
+  font-weight: 700;
+  line-height: 1.5;
+  white-space: nowrap;
+}
+
+.zad .stamp--success:not(.z-tag) {
+  background: var(--z-good-soft-bg);
+  color: var(--z-good-soft-text);
+}
+
+.zad .stamp--info:not(.z-tag) {
+  background: var(--z-info-soft-bg);
+  color: var(--z-info-soft-text);
+}
+
+.zad .stamp--pending:not(.z-tag) {
+  color: var(--status-warning-text);
+}
+
+.zad .stamp--danger:not(.z-tag) {
+  background: var(--z-bad-soft-bg);
+  color: var(--z-bad-soft-text);
+}

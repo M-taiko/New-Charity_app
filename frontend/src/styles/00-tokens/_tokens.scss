@@ -55,73 +55,58 @@
   --accent-reports: #4848a0; // indigo
   --accent-reports-rgb: 72 72 160;
 
-  // Sidebar accents for the rows without a module of the eight — the home
-  // row, transfers, the accounting directions and the administration branch —
-  // tuned two-level like the module set (each theme block repaints them).
-  --accent-gold: #d97706; // the home row
-  --accent-gold-rgb: 217 119 6;
-  --accent-sky: #0284c7; // transfers
-  --accent-sky-rgb: 2 132 199;
-  --accent-fuchsia: #a21caf; // accounting directions
-  --accent-fuchsia-rgb: 162 28 175;
-  --accent-slate: #475569; // administration
-  --accent-slate-rgb: 71 85 105;
-
   --palette-white-rgb: 255 255 255;
+  --palette-ink-rgb: 58 38 29;
 
-  // Shape (Stitch rounded sm/md/lg/xl)
-  --radius-s: 6px;
-  --radius-m: 8px;
-  --radius-l: 12px;
-  --radius-xl: 16px;
-  --radius-full: 999px;
+  // ── Zad ramps (05-zad/_remap.scss points the UI pattern's --z-* steps at these) ──
+  // A neutral ramp and a brand ramp, each in the pattern's 50–950 steps. Light is
+  // the warm paper scale under the brown brand; dark flips the neutral ramp (0 is
+  // the cream text, 950 the ground) and leads the brand ramp with the cream primary.
+  --neutral-ramp-0: var(--palette-white);
+  --neutral-ramp-50: #faf8f6;
+  --neutral-ramp-100: var(--palette-cream);
+  --neutral-ramp-200: var(--palette-sand);
+  --neutral-ramp-300: #cdc3b7;
+  --neutral-ramp-400: #a2968a;
+  --neutral-ramp-400-rgb: 162 150 138;
+  --neutral-ramp-500: var(--palette-mid);
+  --neutral-ramp-600: #5a534d;
+  --neutral-ramp-700: #1f1b18;
+  --neutral-ramp-800: #171310;
+  --neutral-ramp-800-rgb: 23 19 16;
+  --neutral-ramp-900: #0f0c0a;
+  --neutral-ramp-950: #070505;
 
-  // Control metrics — W15 (round 6): every one-line control (input, select,
-  // date picker, number input) shares ONE height; a p-select's label is a
-  // <span> the reset does not touch, hence 41.2 against the inputs' 37.8.
-  --control-h: 38px;
+  --brand-ramp-50: #f6f1ec;
+  --brand-ramp-100: var(--palette-primary-container);
+  --brand-ramp-200: #e3d8cd;
+  --brand-ramp-300: #7a5a47;
+  --brand-ramp-400: #6b4c3d;
+  --brand-ramp-400-rgb: 107 76 61;
+  --brand-ramp-500: var(--palette-brand);
+  --brand-ramp-600: var(--color-primary-hover);
+  --brand-ramp-600-rgb: 74 49 40;
+  --brand-ramp-700: var(--palette-ink);
+  --brand-ramp-800: #2c1b14;
+  --brand-ramp-800-rgb: 44 27 20;
+  --brand-ramp-900: #1f110b;
+  --brand-ramp-900-rgb: 31 17 11;
+  --brand-ramp-950: #130805;
+  --brand-ramp-rgb: 92 64 51; // the focus ring
 
-  // Spacing scale — 4px base (Stitch xs/sm/md/lg/xl = 4/8/16/24/32)
-  --space-1: 4px;
-  --space-2: 8px;
-  --space-3: 12px;
-  --space-4: 16px;
-  --space-5: 20px;
-  --space-6: 24px;
-  --space-8: 32px;
-  --space-10: 40px;
-  --space-14: 56px;
-  --space-18: 72px;
-
-  // Type scale (Stitch roles: label-sm 11 … display-sm 30)
-  --font-ui: 'IBM Plex Sans Arabic', 'Segoe UI', Tahoma, sans-serif;
-  --font-display: 'Cairo', 'IBM Plex Sans Arabic', 'Segoe UI', Tahoma, sans-serif;
-  --text-2xs: 12px;
-  --text-xs: 13px;
-  --text-sm: 14px;
-  --text-md: 16px;
-  --text-lg: 18px;
-  --text-xl: 20px;
-  --text-2xl: 24px;
-  --text-hero: 30px;
-
-  // Motion (Stitch fast = 150ms ease-out)
-  --dur-fast: 150ms;
-  --dur-base: 200ms;
-  --dur-slow: 320ms;
-  --ease-out: cubic-bezier(0.2, 0.7, 0.2, 1);
-  --ease-in-out: cubic-bezier(0.4, 0, 0.2, 1);
-
-  // Motion scale for JS hooks: 0 = off, 1 = lite, 2 = full
-  --motion-scale: 2;
-
-  // Layout (Stitch shell: 64px topbar, w-64 sidebar, max-w-7xl content)
-  --content-max: 1280px;
-  --sidebar-w: 256px;
-  --sidebar-w-collapsed: 64px;
-  --sidebar-item-radius: var(--radius-l); // nav rows and the 64px rail's pills
-  --topbar-h: 64px;
-  --gutter: 24px;
+  // Shell tints the pattern blends at run time (05-zad/_remap.scss re-points its
+  // --z-* tokens at these): the same blends resolved once, so Chrome 109 — which
+  // cannot blend — paints the same shell.
+  --zad-nav-tint: #efefef; // neutral shell: the open module's sticky header (ink 7%)
+  --zad-sheet-mask: #e0dfdf; // neutral shell: the mobile sheet's mask (ink 14%)
+  --zad-bar-hover: rgb(244 243 241 / 80%); // a bar button on the neutral shell
+  --zad-bar-search: rgb(244 243 241 / 44%); // the search box on the neutral shell
+  --zad-col-nav-muted: #f7f6f6; // coloured shell: white 96%
+  --zad-col-nav-border: #695a53; // coloured shell: white 24%
+  --zad-col-nav-hover: #33211a; // coloured shell: black 12%
+  --zad-col-nav-tint: #48352d; // coloured shell: the sticky header (white 7%)
+  --zad-col-sheet-mask: #56443d; // coloured shell: the mobile sheet's mask
+  --zad-col-bar-search: rgb(255 255 255 / 8%); // the search box on the coloured shell
 
   color-scheme: light;
 }
@@ -131,10 +116,10 @@
 :root[data-theme='light'] {
   --color-bg: var(--palette-cream);
   --color-surface: var(--palette-white); // surface-container-low — main cards
-  --color-surface-inset: #f8fafc; // surface-container — sub-cards/hover
-  --color-surface-raised: #e2e8f0; // surface-container-high
+  --color-surface-inset: var(--neutral-ramp-50); // surface-container — sub-cards/hover (the pattern's surface-50)
+  --color-surface-raised: var(--neutral-ramp-200); // surface-container-high
   --color-hairline: var(--palette-sand); // outline
-  --color-hairline-soft: #f1f5f9; // outline-variant
+  --color-hairline-soft: var(--neutral-ramp-50); // outline-variant
   --color-margin-rule: var(--palette-taupe);
   --color-control-border: var(--palette-sand);
   --color-text: #1f1b18; // on-surface
@@ -147,7 +132,6 @@
   --color-secondary: var(--palette-light);
   --color-secondary-soft: var(--palette-secondary-container);
   --color-on-secondary-soft: var(--palette-on-secondary-container);
-  --color-accent: var(--palette-light);
   --color-focus: var(--palette-brand);
 
   // Semantic pairs — Stitch solid foreground + solid tint background (RD-1.1)
@@ -176,10 +160,9 @@
   --status-danger-bg: #fff1f2;
   --status-danger-fg: #f43f5e;
   --status-danger-text: #be123c;
-  --status-neutral-bg: #e2e8f0;
+  --status-neutral-bg: #e2dcd4; // the sand step (check-contrast reads a literal here)
   --status-neutral-fg: #6e655e;
   --status-neutral-text: #57534e;
-  --notification-dot: #ef4444;
 
   // Chart palette (RD-1.1) — fed to Chart.js
   --chart-1: #5c4033;
@@ -208,22 +191,6 @@
   --accent-tasks-soft: rgb(var(--accent-tasks-rgb) / 12%);
   --accent-procurement-soft: rgb(var(--accent-procurement-rgb) / 12%);
   --accent-reports-soft: rgb(var(--accent-reports-rgb) / 10%);
-
-  // Sidebar: its own surface with a hairline edge, so the list always ends
-  // where the page begins — a ladder bg → hover → active (tinted, raised).
-  --sidebar-bg: var(--palette-white);
-  --sidebar-hover: var(--palette-secondary-container);
-  --sidebar-active-bg: var(--palette-white);
-  --sidebar-active-edge: transparent;
-  --sidebar-active-shadow: 0 1px 2px rgb(0 0 0 / 6%), 0 4px 12px rgb(0 0 0 / 8%);
-  --sidebar-accent-on: var(--palette-white); // the glyph on a solid accent tile
-  // an icon tile is its accent at a tint (14% on white; deeper on the darks below, so it still reads as colour)
-  --sidebar-tint: 14%;
-  --sidebar-tint-hover: 24%;
-  --sidebar-chevron-hover: rgb(0 0 0 / 6%);
-  --bell-unread-hover: var(--palette-sand); // the primary container, a step darker
-  // the header menus' panel (notification bell, user menu)
-  --popover-shadow: 0 2px 6px rgb(0 0 0 / 6%), 0 16px 40px rgb(0 0 0 / 14%);
 }
 
 // ── Dark theme — warm dark neutrals + cream primary (RD-1.1 dark table) ──
@@ -246,8 +213,54 @@
   --color-secondary: #b99b7c; // lightened #9A7B5C for dark surfaces
   --color-secondary-soft: rgb(185 155 124 / 16%);
   --color-on-secondary-soft: #f5efe8;
-  --color-accent: var(--color-secondary);
   --color-focus: #f5efe8;
+
+  --neutral-ramp-0: var(--palette-secondary-container);
+  --neutral-ramp-50: #f8f4f0;
+  --neutral-ramp-50-rgb: 248 244 240;
+  --neutral-ramp-100: #f1ebe5;
+  --neutral-ramp-200: #e5dcd4;
+  --neutral-ramp-300: #d2c7bd;
+  --neutral-ramp-400: var(--palette-taupe);
+  --neutral-ramp-400-rgb: 190 175 167;
+  --neutral-ramp-500: #6f665e;
+  --neutral-ramp-600: var(--dark-5);
+  --neutral-ramp-700: var(--dark-4);
+  --neutral-ramp-800: var(--dark-3);
+  --neutral-ramp-900: var(--dark-2);
+  --neutral-ramp-900-rgb: 32 30 27;
+  --neutral-ramp-950: var(--dark-0);
+
+  --brand-ramp-50: var(--palette-white);
+  --brand-ramp-100: var(--palette-white);
+  --brand-ramp-200: var(--palette-white);
+  --brand-ramp-300: #faf6f1;
+  --brand-ramp-300-rgb: 250 246 241;
+  --brand-ramp-400: var(--color-primary);
+  --brand-ramp-400-rgb: 245 239 232;
+  --brand-ramp-500: #d8cbc0;
+  --brand-ramp-600: #b99b7c;
+  --brand-ramp-700: #6b4a3b;
+  --brand-ramp-800: #4e3428;
+  --brand-ramp-900: var(--palette-ink);
+  --brand-ramp-950: #2a1a12;
+  --brand-ramp-950-rgb: 42 26 18;
+  --brand-ramp-rgb: 245 239 232; // the focus ring
+
+  --zad-nav-tint: #2f2d2a; // neutral shell: the open module's sticky header (cream 7%)
+  --zad-sheet-mask: #3e3c39; // neutral shell: the mobile sheet's mask (cream 14%)
+  --zad-bar-hover: rgb(42 40 37 / 90%); // a bar button on the neutral shell
+  --zad-bar-search: rgb(42 40 37 / 50%); // the search box on the neutral shell
+  --zad-col-nav-surface: #3a2a22; // coloured shell: brand-700 45% over the ground
+  --zad-col-nav-surface-rgb: 58 42 34;
+  --zad-col-nav-text: #f3f2f2; // coloured shell: white 94%
+  --zad-col-nav-text-rgb: 243 242 242;
+  --zad-col-nav-muted: #ccc8c6; // coloured shell: white 74%
+  --zad-col-nav-border: #695d57; // coloured shell: white 24%
+  --zad-col-nav-hover: #50423b; // coloured shell: text 12%
+  --zad-col-nav-tint: #473831; // coloured shell: the sticky header (text 7%)
+  --zad-col-sheet-mask: #54463f; // coloured shell: the mobile sheet's mask
+  --zad-col-bar-search: rgb(243 242 242 / 8%); // the search box on the coloured shell
 
   // Dark theme: lighter accent foregrounds (pass 4.5:1 on the dark surfaces)
   --accent-custodies: #5ec6ba;
@@ -295,7 +308,6 @@
   --status-neutral-bg: #2a2825;
   --status-neutral-fg: #beafa7;
   --status-neutral-text: #beafa7;
-  --notification-dot: #ef4444;
 
   // Chart palette — same hues at 400-level brightness (RD-1.1)
   --chart-1: #a1886f;
@@ -324,32 +336,55 @@
   --accent-procurement-soft: rgb(var(--accent-procurement-rgb) / 16%);
   --accent-reports-soft: rgb(var(--accent-reports-rgb) / 14%);
 
-  // Sidebar accents, the 400-level like every accent here (gold keeps the
-  // tile's yellow: it is a fill, never a bare glyph)
-  --accent-gold: #fcd34d;
-  --accent-gold-rgb: 252 211 77;
-  --accent-sky: #38bdf8;
-  --accent-sky-rgb: 56 189 248;
-  --accent-fuchsia: #e879f9;
-  --accent-fuchsia-rgb: 232 121 249;
-  --accent-slate: #94a3b8;
-  --accent-slate-rgb: 148 163 184;
-
-  // Sidebar ladder on the warm darks: dark-1 surface, dark-2 hover, dark-3
-  // active with a dark-4 edge.
-  --sidebar-bg: var(--dark-1);
-  --sidebar-hover: var(--dark-2);
-  --sidebar-active-bg: var(--dark-3);
-  --sidebar-active-edge: var(--dark-4);
-  --sidebar-active-shadow: 0 1px 2px rgb(0 0 0 / 50%);
-  --sidebar-accent-on: var(--dark-0); // accents are pastel here — the glyph takes the dark ink
-  --sidebar-tint: 30%;
-  --sidebar-tint-hover: 44%;
-  --sidebar-chevron-hover: rgb(var(--palette-white-rgb) / 8%);
-  --bell-unread-hover: var(--dark-4);
-  --popover-shadow: 0 2px 6px rgb(0 0 0 / 40%), 0 16px 40px rgb(0 0 0 / 55%);
-
   color-scheme: dark;
+}
+
+// ── Shape, spacing, type, motion and shell geometry follow the Zad UI pattern ──
+// The pattern owns these (styles/zad/css/zad-tokens.css, scoped to the `.zad`
+// root <body> carries), so the app's tokens are aliases of its --z-* steps
+// rather than values of their own. Custom properties resolve where they are
+// read, so this block may sit before the pattern's files in the bundle.
+.zad {
+  // controls take the control radius; cards, dialogs and table wraps the card radius
+  --radius-s: var(--z-radius-md);
+  --radius-m: var(--z-radius-lg);
+  --radius-l: var(--z-radius-xl);
+  --radius-xl: var(--z-radius-2xl);
+  --radius-full: var(--z-radius-pill);
+
+  // W15 (round 6) still holds: every one-line control shares ONE height — the
+  // pattern's is a .z-btn / .z-input: its padding, one base line and the border.
+  --control-h: calc(var(--z-sp-4) + var(--z-leading-base) + 2px);
+
+  --space-1: var(--z-sp-1);
+  --space-2: var(--z-sp-2);
+  --space-3: var(--z-sp-3);
+  --space-4: var(--z-sp-4);
+  --space-5: var(--z-sp-5);
+  --space-6: var(--z-sp-6);
+  --space-8: var(--z-sp-8);
+  --space-10: var(--z-sp-10);
+
+  // Rubik is the pattern's face for text and figures alike
+  --font-ui: var(--z-font-family);
+  --font-display: var(--z-font-family);
+  --text-2xs: var(--z-text-xs);
+  --text-xs: var(--z-text-xs);
+  --text-sm: var(--z-text-sm);
+  --text-md: var(--z-text-base);
+  --text-lg: var(--z-text-lg);
+  --text-xl: var(--z-text-xl);
+  --text-2xl: var(--z-text-2xl);
+  --text-hero: var(--z-text-3xl);
+
+  --dur-fast: var(--z-dur-fast);
+  --dur-base: var(--z-dur);
+  --ease-out: var(--z-ease-out);
+  --ease-in-out: var(--z-ease-out);
+
+  --topbar-h: var(--z-topbar-h);
+  --sidebar-w: var(--z-nav-w);
+  --sidebar-w-collapsed: var(--z-rail-w);
 }
 
 // Adaptive motion levels: --motion-scale 0/1/2 for JS hooks;

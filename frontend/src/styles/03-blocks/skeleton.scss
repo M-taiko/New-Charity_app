@@ -1,38 +1,20 @@
-.skeleton {
-  background: var(--color-surface-inset);
-  border-radius: var(--radius-m);
-  animation: skeleton-fade 1.4s var(--ease-in-out) infinite alternate;
-}
+/* Loading placeholders are the kit's z-skeleton (its block, the md radius, the
+   sheen); the app names their sizes. */
 
 .skeleton--text {
-  height: 14px;
+  height: 0.875rem;
 }
 
 .skeleton--title {
-  height: 24px;
+  height: 1.5rem;
   width: 40%;
 }
 
 .skeleton--tile {
-  height: 96px;
+  height: 6rem;
 }
 
 .skeleton--row {
-  height: 42px;
-  margin-block-end: var(--space-2);
-}
-
-@keyframes skeleton-fade {
-  from {
-    opacity: 1;
-  }
-
-  to {
-    opacity: 0.55;
-  }
-}
-
-:root[data-motion='off'] .skeleton,
-:root[data-motion='lite'] .skeleton {
-  animation: none;
+  height: 2.625rem;
+  margin-block-end: var(--z-sp-2);
 }

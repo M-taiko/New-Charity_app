@@ -1,62 +1,96 @@
 import { ChangeDetectionStrategy, Component, computed, input } from '@angular/core';
-import { iconHref } from './icon-symbol';
+import { iconClass } from './icon-class';
 
 /**
- * Icon from the generated Tabler sprite (plan 11.6). Domain concepts map to
- * icons once — see assets/icons/icon-map.ts and Appendix C of the plan.
+ * An icon of the Zad UI pattern's set: a PrimeIcons glyph (`<i class="pi pi-…">`).
+ * A concept maps to its glyph once — icon-map.ts.
  *
- * `chip` (T6-40) turns the icon into a domain accent chip — a tinted rounded
- * square in the module accent color — for stat tiles, page headers, section
- * nav and empty states: chip="custodies|expenses|treasury|cases|hr|tasks|procurement|reports".
+ * `size` is one of the kit's steps (12 / 14 / 16 / 18 / 20 px); it becomes a
+ * host class, never an inline value — the pattern's icon contract.
+ *
+ * `chip` (T6-40) paints the glyph in a module accent — for stat tiles, page
+ * headers, section nav and empty states: chip="custodies|expenses|treasury|cases|hr|tasks|procurement|reports".
  */
 
 /** the eight module accent keys (T6-40) — shared by every accent input (T7-09) */
 export type ModuleAccent = 'custodies' | 'expenses' | 'treasury' | 'cases' | 'hr' | 'tasks' | 'procurement' | 'reports';
+
+const SIZE_STEPS: readonly (readonly [number, string])[] = [
+  [12, 'icon--xs'],
+  [14, 'icon--sm'],
+  [16, 'icon--md'],
+  [18, 'icon--lg'],
+  [20, 'icon--xl'],
+];
+
 @Component({
   selector: 'app-icon',
   standalone: true,
-  template: `<svg [attr.width]="size()" [attr.height]="size()" aria-hidden="true" focusable="false">
-    <use [attr.href]="href()" />
-  </svg>`,
+  template: `<i [class]="glyph()" aria-hidden="true"></i>`,
   host: { '[class]': 'hostClass()' },
   styles: `
     :host {
       display: inline-flex;
       flex-shrink: 0;
+      font-size: 1rem;
     }
-    svg {
-      fill: none;
-      stroke: currentColor;
-      stroke-width: 1.8;
-      stroke-linecap: round;
-      stroke-linejoin: round;
+
+    /* the size is the host's: the glyph's own class sets a font size of its own,
+       which made every size come out the same */
+    :host > .pi {
+      font-size: inherit;
     }
+
+    :host(.icon--xs) {
+      font-size: 0.75rem;
+    }
+
+    :host(.icon--sm) {
+      font-size: 0.875rem;
+    }
+
+    :host(.icon--lg) {
+      font-size: 1.125rem;
+    }
+
+    :host(.icon--xl) {
+      font-size: 1.25rem;
+    }
+
     /* chip = the module accent as a PLAIN colored glyph — no box, no border,
        no tinted square behind the icon (the icon itself is the visual) */
     :host(.chip-icon) {
       color: var(--chip-fg, var(--color-primary));
     }
+
     :host(.chip-icon--custodies) {
       --chip-fg: var(--accent-custodies);
     }
+
     :host(.chip-icon--expenses) {
       --chip-fg: var(--accent-expenses);
     }
+
     :host(.chip-icon--treasury) {
       --chip-fg: var(--accent-treasury);
     }
+
     :host(.chip-icon--cases) {
       --chip-fg: var(--accent-cases);
     }
+
     :host(.chip-icon--hr) {
       --chip-fg: var(--accent-hr);
     }
+
     :host(.chip-icon--tasks) {
       --chip-fg: var(--accent-tasks);
     }
+
     :host(.chip-icon--procurement) {
       --chip-fg: var(--accent-procurement);
     }
+
     :host(.chip-icon--reports) {
       --chip-fg: var(--accent-reports);
     }
@@ -69,13 +103,11 @@ export class IconComponent {
   /** domain accent chip: custodies|expenses|treasury|cases|hr|tasks|procurement|reports */
   chip = input<ModuleAccent | ''>('');
 
-  href = computed(() => iconHref(this.name()));
+  readonly glyph = computed(() => iconClass(this.name()));
 
-  hostClass = computed(() => {
+  readonly hostClass = computed(() => {
+    const [, step] = SIZE_STEPS.find(([px]) => px === this.size()) ?? SIZE_STEPS[3];
     const chip = this.chip();
-    if (!chip) {
-      return '';
-    }
-    return this.size() <= 16 ? `chip-icon chip-icon--sm chip-icon--${chip}` : `chip-icon chip-icon--${chip}`;
+    return chip === '' ? step : `${step} chip-icon chip-icon--${chip}`;
   });
 }

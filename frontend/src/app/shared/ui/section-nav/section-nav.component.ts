@@ -2,6 +2,7 @@ import { ChangeDetectionStrategy, Component, computed, inject, input } from '@an
 import { RouterLink, RouterLinkActive } from '@angular/router';
 import { TranslatePipe } from '@ngx-translate/core';
 import { AuthService } from '@core/auth/auth.service';
+import { revealInStrip } from '@shared/lib/reveal-in-strip';
 
 /** One entry of a module's section nav (T6-10). */
 export interface SectionNavItem {
@@ -24,18 +25,18 @@ const SECTION_NAVS: Record<string, SectionNavItem[]> = {
     { label: 'nav.custodies', route: '/custodies', requires: 'may_manage_treasury', icon: 'wallet' },
     { label: 'nav.my_custodies', route: '/custodies/mine', icon: 'wallet' },
     { label: 'nav.custody_tracking', route: '/custodies/tracking', requires: 'may_view_all_records', icon: 'eye' },
-    { label: 'nav.custody_movements', route: '/custodies/movements', requires: 'may_view_all_records', icon: 'arrows-exchange' },
-    { label: 'custody.return_requests.title', route: '/custodies/return-requests', requires: 'may_view_all_records', icon: 'arrow-back-up' },
-    { label: 'nav.transfers', route: '/transfers', icon: 'arrows-exchange' },
+    { label: 'nav.custody_movements', route: '/custodies/movements', requires: 'may_view_all_records', icon: 'transfer' },
+    { label: 'custody.return_requests.title', route: '/custodies/return-requests', requires: 'may_view_all_records', icon: 'return' },
+    { label: 'nav.transfers', route: '/transfers', icon: 'transfer' },
   ],
   expenses: [
-    { label: 'nav.expenses', route: '/expenses', requires: 'may_view_all_expenses', icon: 'receipt-2' },
+    { label: 'nav.expenses', route: '/expenses', requires: 'may_view_all_expenses', icon: 'expense' },
     { label: 'nav.my_expenses', route: '/expenses/mine', icon: 'receipt' },
     { label: 'expense.edit_requests.title', route: '/expenses/edit-requests', requires: 'may_view_all_expenses', icon: 'pencil' },
   ],
   treasury: [
-    { label: 'nav.treasury', route: '/treasury', requires: 'may_manage_treasury', icon: 'building-bank' },
-    { label: 'treasury.transfer.title', route: '/treasury/transfer', requires: 'may_manage_treasury', icon: 'arrows-exchange' },
+    { label: 'nav.treasury', route: '/treasury', requires: 'may_manage_treasury', icon: 'treasury' },
+    { label: 'treasury.transfer.title', route: '/treasury/transfer', requires: 'may_manage_treasury', icon: 'transfer' },
   ],
   hr: [
     { label: 'nav.hr', route: '/hr', requires: 'may_manage_treasury', icon: 'briefcase' },
@@ -47,11 +48,11 @@ const SECTION_NAVS: Record<string, SectionNavItem[]> = {
   ],
   procurement: [
     { label: 'nav.purchase_requests', route: '/procurement/purchase', icon: 'shopping-cart' },
-    { label: 'nav.maintenance_requests', route: '/procurement/maintenance', icon: 'tool' },
-    { label: 'nav.suppliers', route: '/procurement/suppliers', requires: 'may_manage_treasury', icon: 'truck-delivery' },
+    { label: 'nav.maintenance_requests', route: '/procurement/maintenance', icon: 'maintenance' },
+    { label: 'nav.suppliers', route: '/procurement/suppliers', requires: 'may_manage_treasury', icon: 'suppliers' },
   ],
   cases: [
-    { label: 'nav.cases', route: '/social-cases', icon: 'heart-handshake' },
+    { label: 'nav.cases', route: '/social-cases', icon: 'case' },
     { label: 'nav.my_cases', route: '/social-cases/mine', icon: 'user' },
   ],
 };
@@ -61,13 +62,15 @@ const SECTION_NAVS: Record<string, SectionNavItem[]> = {
   standalone: true,
   imports: [RouterLink, RouterLinkActive, TranslatePipe],
   template: `
-    <nav class="section-nav" [class]="'section-nav--' + module()" [attr.aria-label]="'nav.' + module() | translate">
+    <nav #strip class="section-nav" [class]="'section-nav--' + module()" [attr.aria-label]="'nav.' + module() | translate">
       @for (item of items(); track item.route) {
         <a
+          #link
           class="section-nav__link"
           [routerLink]="item.route"
           routerLinkActive="section-nav__link--active"
           [routerLinkActiveOptions]="{ exact: true }"
+          (isActiveChange)="$event && reveal(link, strip)"
         >
           {{ item.label | translate }}
         </a>
@@ -81,6 +84,9 @@ export class SectionNavComponent {
   module = input.required<string>();
 
   private auth = inject(AuthService);
+
+  /** the link of the open page may start outside a narrow strip */
+  readonly reveal = revealInStrip;
 
   items = computed(() => {
     const nav = SECTION_NAVS[this.module()] ?? [];

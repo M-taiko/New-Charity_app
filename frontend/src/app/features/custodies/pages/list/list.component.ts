@@ -22,6 +22,7 @@ import { ReasonDialogComponent } from '@shared/ui/reason-dialog/reason-dialog.co
 import { MoneyPipe } from '@shared/pipes/money.pipe';
 import { KeyValueListComponent, type KeyValueItem } from '@shared/ui/key-value-list/key-value-list.component';
 import { StatusStampComponent } from '@shared/ui/status-stamp/status-stamp.component';
+import { fromPiasters, sumDecimals, toPiasters } from '@shared/lib/money-sum';
 import type { ActionResponse, ItemResponse, ListResponse } from '@shared/models/api.models';
 import { ActionButtonComponent } from '@shared/ui/actions/action-button.component';
 import { SplitActionButtonComponent } from '@shared/ui/actions/split-action-button.component';
@@ -58,8 +59,30 @@ interface Row {
   remaining: string;
   spent_percent: number;
   status: string;
-  status_detail: string | null;
   created_at: string | null;
+}
+
+/** a row as GET /custodies sends it: the record's own columns, with nothing derived */
+interface ApiRow extends Omit<Row, 'remaining' | 'spent_percent'> {
+  returned: string;
+  pending_return: string;
+  pending_transfer_out: string;
+}
+
+/**
+ * What the list shows beyond the record's columns, by the server's own rules
+ * (`Custody::getRemainingBalance()` and `CustodyController::row()`), counted in
+ * whole piasters. The page used to read these from the row, where they are not:
+ * every custody showed 0.00 left and no spending ratio.
+ */
+function toRow(custody: ApiRow): Row {
+  const received = toPiasters(custody.amount) + toPiasters(custody.transferred_in);
+  const out = [custody.spent, custody.transferred_out, custody.returned, custody.pending_return, custody.pending_transfer_out];
+  return {
+    ...custody,
+    remaining: fromPiasters(received - toPiasters(sumDecimals(out))),
+    spent_percent: received > 0 ? Math.round((toPiasters(custody.spent) / received) * 100) : 0,
+  };
 }
 
 /** paging, search and sort; the filters ride the request as filter[…] (T6-30) and are kept apart */
@@ -88,7 +111,7 @@ interface CustodyListParams {
   ],
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
-    <app-page-header [title]="'custody.list.title' | translate">
+    <app-page-header [title]="'custody.list.title' | translate" accent="custodies" iconName="custody">
       <div actions class="u-flex u-gap-2 u-flex-wrap">
         <!-- B-13/D-03/P-02: ONE primary (creation split) + a quiet "⋯" menu -->
         @if (canCreate()) {
@@ -364,7 +387,9 @@ export class CustodyListPage {
 
   data = resource<ListResponse<Row>, unknown>({
     loader: () =>
-      firstValueFrom(this.http.get<ListResponse<Row>>('/custodies', { params: { ...cleanParams(this.params()), ...filterParams(this.filters()) } })),
+      firstValueFrom(
+        this.http.get<ListResponse<ApiRow>>('/custodies', { params: { ...cleanParams(this.params()), ...filterParams(this.filters()) } }),
+      ).then((page) => ({ ...page, data: page.data.map(toRow) })),
   });
 
   canCreate = computed(() => this.auth.can('may_create_custody'));
@@ -475,7 +500,7 @@ export class CustodyListPage {
         visible: row.status === 'pending' && this.canApprove(),
       },
       {
-        icon: 'cash',
+        icon: 'money',
         label: 'custody.detail.return',
         route: ['/custodies', row.id],
         visible: this.isAgent() && this.openStates.includes(row.status),

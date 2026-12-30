@@ -17,7 +17,8 @@ const OUT = 'e2e/screenshots/n01';
 const TERM = 'حسام';
 const RAW_KEY = /[a-z_]+\.[a-z0-9_]+(?:\.[a-z0-9_]+)+/;
 
-const palette = (page: Page): Locator => page.locator('.p-dialog', { has: page.locator('.command-palette__input') });
+// the palette is the Zad UI pattern's search popover (the top bar's #search)
+const palette = (page: Page): Locator => page.locator('#search.command-palette');
 const input = (page: Page): Locator => palette(page).locator('input.command-palette__input');
 const options = (page: Page): Locator => palette(page).locator('[role="option"]');
 const headings = (page: Page): Locator => palette(page).locator('.command-palette__group');
@@ -58,7 +59,7 @@ async function mockSearch(page: Page, answer: (q: string) => Promise<{ data: unk
 
 async function openWithKeyboard(page: Page): Promise<void> {
   // the shortcut belongs to the top bar: it must be on screen before the key is pressed
-  await page.locator('.topbar__search').waitFor({ state: 'visible', timeout: 30_000 });
+  await page.locator('.z-search').waitFor({ state: 'visible', timeout: 30_000 });
   await page.keyboard.press('Control+k');
   await expect(palette(page)).toBeVisible({ timeout: 8_000 });
   await expect(input(page)).toBeFocused();
@@ -93,7 +94,8 @@ test('keyboard only: Ctrl+K opens it, two characters ask once, the arrows walk, 
   await expect(input(page)).toHaveAttribute('role', 'combobox');
   await expect(input(page)).toHaveAttribute('aria-controls', 'command-palette-list');
   await expect(palette(page).locator('#command-palette-list')).toHaveAttribute('role', 'listbox');
-  await expect(palette(page)).toHaveAttribute('aria-modal', 'true');
+  // the pattern's popover: a non-modal dialog panel of the shell
+  await expect(palette(page)).toHaveAttribute('role', 'dialog');
 
   // one character: nothing is asked, and the palette says why
   await page.keyboard.type(TERM.slice(0, 1));
@@ -246,7 +248,7 @@ test('an agent is led to their own lists, and is offered no group they may not s
 test('Escape closes the palette and the focus goes back to the search box that opened it', async ({ page }) => {
   test.setTimeout(120_000);
   await mockSearch(page, (q) => answerFor(q));
-  const trigger = page.locator('.topbar__search');
+  const trigger = page.locator('.z-search');
   await trigger.click();
   await expect(palette(page)).toBeVisible();
   await expect(input(page)).toBeFocused();

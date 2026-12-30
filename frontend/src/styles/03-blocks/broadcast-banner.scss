@@ -1,0 +1,53 @@
+/* The active urgent broadcast (T3-101): a slim dismissible bar under the
+   breadcrumb, at the top of the workspace's page. Its level is a kit tag. */
+.broadcast-banner {
+  display: flex;
+  align-items: center;
+  gap: var(--z-sp-3);
+  margin-block-end: var(--z-page-gap);
+  padding: var(--z-sp-2) var(--z-sp-3) var(--z-sp-2) var(--z-sp-4);
+  border: 1px solid var(--z-border);
+  border-radius: var(--z-card-radius);
+  background: var(--z-card);
+  font-size: var(--z-text-sm);
+}
+
+.broadcast-banner__icon {
+  flex: none;
+  color: var(--z-info-soft-text);
+}
+
+.broadcast-banner__title {
+  flex: none;
+  font-weight: 600;
+}
+
+/* the message keeps to one line here — the broadcasts page has it in full */
+.broadcast-banner__message {
+  flex: 1;
+  min-width: 0;
+  overflow: hidden;
+  color: var(--z-muted);
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.broadcast-banner__level {
+  flex: none;
+}
+
+.broadcast-banner__close {
+  flex: none;
+}
+
+@media (max-width: 640px) {
+  .broadcast-banner {
+    flex-wrap: wrap;
+  }
+
+  .broadcast-banner__message {
+    flex-basis: 100%;
+    order: 5;
+    white-space: normal;
+  }
+}

@@ -1,0 +1,779 @@
+/* ============================================================================
+   Zad UI - navigation: static sidebar, slim / slim-plus rails, overlay drawer,
+   mobile bottom sheet, the dock pill and the rail flyout.  FROZEN.
+   Ported rule-by-rule from Zad ERP @ d4e64b8:
+     styles/layout/components/_navigation.scss and _nav-tokens.scss
+   The same menu renders in every container; only the container changes.
+   Mode is set on the shell root: data-zad-nav="static|slim|slim-plus|overlay"
+   ============================================================================ */
+
+/* ---- Column: static sidebar, slim rail, slim-plus rail -------------------- */
+.zad .z-nav-column {
+  position: fixed;
+  inset-block: var(--z-topbar-h) 0;
+  inset-inline-start: 0;
+  width: var(--z-nav-w);
+  z-index: var(--z-i-nav-column);
+  display: flex;
+  flex-direction: column;
+  color: var(--z-nav-text);
+  user-select: none;
+  transition: inset-inline-start var(--z-dur-nav) ease;
+}
+.zad[data-zad-nav="slim"] .z-nav-column,
+.zad[data-zad-nav="slim-plus"] .z-nav-column { width: var(--z-rail-w); }
+.zad[data-zad-nav="slim-plus"] .z-nav-column { width: var(--z-plus-w); }
+.zad[data-zad-nav="overlay"] .z-nav-column { display: none; }
+
+/* The menu fills its container; only the list under a quick find scrolls. */
+.zad .z-nav-menu { display: flex; flex: 1; flex-direction: column; min-height: 0; }
+
+/* Slot hosts: the kit hides each slot by its rendered content (the vertical
+   list in slim modes, the rail in static); the hosts themselves must not
+   both keep flex:1 or they split the column in half. Only the host in use
+   may occupy the column. */
+.zad .z-nav-column > .z-nav-menu[data-zad-nav-slot='rail'] { display: none; }
+.zad[data-zad-nav='slim'] .z-nav-column > .z-nav-menu[data-zad-nav-slot='rail'],
+.zad[data-zad-nav='slim-plus'] .z-nav-column > .z-nav-menu[data-zad-nav-slot='rail'] { display: flex; }
+.zad[data-zad-nav='slim'] .z-nav-column > .z-nav-menu:not([data-zad-nav-slot]),
+.zad[data-zad-nav='slim-plus'] .z-nav-column > .z-nav-menu:not([data-zad-nav-slot]) { display: none; }
+
+.zad .z-nav-scroll {
+  flex: 1;
+  min-height: 0;
+  overflow-x: hidden;
+  overflow-y: auto;
+  /* No padding above the list: a sticky module header sticks to the padding edge */
+  padding: 0 0.5rem 1rem;
+  scrollbar-width: thin;
+}
+.zad[data-zad-nav="slim"] .z-nav-scroll,
+.zad[data-zad-nav="slim-plus"] .z-nav-scroll { padding: 0.5rem 0; scrollbar-width: none; }
+
+/* ---- Rows shared by every panel ------------------------------------------- */
+.zad .z-nav-vertical, .zad .z-nav-vertical nav, .zad .z-nav-accordion, .zad .z-nav-module,
+.zad .z-nav-panel, .zad .z-nav-section, .zad .z-nav-collapsible, .zad .z-nav-collapsible-inner,
+.zad .z-nav-list, .zad .z-nav-row, .zad .z-nav-sublabel { min-width: 0; }
+
+.zad .z-nav-section { break-inside: avoid; padding-block-end: 0.5rem; }
+.zad .z-nav-section--after-section {
+  margin-block-start: 0.5rem;
+  padding-block-start: 0.5rem;
+  border-block-start: 1px solid var(--z-nav-border);
+}
+.zad .z-nav-heading, .zad .z-nav-sublabel {
+  padding: 0.5rem 0.75rem 0.25rem;
+  font-size: var(--z-text-sm);
+  line-height: var(--z-leading-sm);
+  font-weight: 600;
+  color: var(--z-nav-text-muted);
+}
+.zad .z-nav-heading.is-current { color: var(--z-nav-text); font-weight: 700; }
+.zad .z-nav-sublabel.z-nav-indent { padding-inline-start: 2.25rem; }
+
+.zad .z-nav-heading-toggle {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+  width: 100%;
+  border: 0;
+  border-radius: var(--z-control-radius);
+  background: transparent;
+  font: inherit;
+  font-size: var(--z-text-sm);
+  font-weight: 600;
+  line-height: var(--z-leading-sm);
+  text-align: start;
+}
+.zad .z-nav-heading-text {
+  flex: 1;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.zad .z-nav-count { flex: none; font-weight: 400; }
+.zad .z-nav-chevron { flex: none; font-size: var(--z-text-sm); transition: transform var(--z-dur-collapse) ease-out; }
+.zad [aria-expanded="true"] > .z-nav-chevron { transform: rotate(180deg); }
+
+/* Height animates by the grid row (0fr to 1fr). Unfolding and folding take a moment longer
+   than the kit's own step and settle without a bounce; the same transition serves the full
+   sidebar, the overlay drawer and the sheet. */
+.zad .z-nav-collapsible {
+  display: grid;
+  grid-template-rows: 0fr;
+  visibility: hidden;
+  transition: grid-template-rows 0.28s var(--z-ease-out), visibility 0s linear 0.28s;
+}
+.zad .z-nav-collapsible.is-open {
+  grid-template-rows: 1fr;
+  visibility: visible;
+  transition: grid-template-rows 0.28s var(--z-ease-out);
+}
+.zad .z-nav-collapsible-inner { min-height: 0; overflow: hidden; }
+/* A section that was closed a moment ago unfolds from nothing, whatever state it was drawn in:
+   the kit rebuilds the menu on every change, which would swap one open state for another in a
+   single frame. `ZadUI` adds the class as it opens a section and takes it off as it closes. */
+.zad .z-nav-collapsible.is-unfolding { animation: z-nav-unfold 0.28s var(--z-ease-out); }
+@keyframes z-nav-unfold {
+  from { grid-template-rows: 0fr; }
+  to { grid-template-rows: 1fr; }
+}
+
+/* Module body follows the module's own open state. The module toggle only
+   flips .z-nav-module.is-open (which rotates the header arrow); without
+   these rules a closed module "expands" into an empty body, and a
+   rendered-open module never collapses. */
+.zad .z-nav-module.is-open > .z-nav-header-body > .z-nav-collapsible {
+  grid-template-rows: 1fr;
+  visibility: visible;
+}
+.zad .z-nav-module:not(.is-open) > .z-nav-header-body > .z-nav-collapsible {
+  grid-template-rows: 0fr;
+  visibility: hidden;
+}
+
+.zad .z-nav-list { display: flex; flex-direction: column; gap: 0.125rem; }
+.zad .z-nav-row { display: flex; align-items: center; border-radius: var(--z-control-radius); }
+.zad .z-nav-row.is-active { background: var(--z-nav-active-bg); }
+.zad .z-nav-row.is-active .z-nav-link { color: var(--z-nav-active-text); font-weight: 600; }
+.zad .z-nav-row.is-active .z-nav-star { color: var(--z-nav-active-text); }
+
+.zad .z-nav-link, .zad .z-nav-root-link {
+  display: flex;
+  flex: 1;
+  align-items: center;
+  gap: 0.75rem;
+  min-width: 0;
+  padding: 0.5rem 0.75rem;
+  border-radius: var(--z-control-radius);
+  color: var(--z-nav-text);
+  font-size: var(--z-text-sm);
+  line-height: var(--z-leading-sm);
+}
+.zad .z-nav-link:focus-visible, .zad .z-nav-root-link:focus-visible {
+  outline: 2px solid var(--z-nav-focus-ring);
+  outline-offset: -2px;
+}
+.zad .z-nav-row.is-active .z-nav-link:focus-visible,
+.zad .z-nav-root-link.is-active:focus-visible { outline-color: var(--z-nav-active-text); }
+.zad .z-nav-root-link.is-active {
+  background: var(--z-nav-active-bg);
+  color: var(--z-nav-active-text);
+  font-weight: 600;
+}
+.zad .z-nav-icon { flex: none; width: 1.25rem; font-size: 1.125rem; text-align: center; }
+.zad .z-nav-label {
+  flex: 1;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.zad .z-nav-star {
+  flex: none;
+  display: grid;
+  place-items: center;
+  width: 2rem;
+  height: 2rem;
+  margin-inline-end: 0.25rem;
+  padding: 0;
+  border: 0;
+  border-radius: var(--z-control-radius);
+  background: transparent;
+  color: var(--z-nav-text-muted);
+}
+.zad .z-nav-star .pi { font-size: var(--z-text-sm); }
+.zad .z-nav-star.is-on { color: var(--z-nav-text); }
+.zad:not(.zad-nav-primary) .z-nav-star.is-on { color: var(--z-nav-active-text); }
+.zad .z-nav-star:focus-visible { outline: 2px solid var(--z-nav-focus-ring); outline-offset: -2px; }
+
+/* ---- Vertical list: static, overlay drawer, mobile sheet ------------------ */
+.zad .z-nav-vertical { display: block; padding-block-start: 0.5rem; }
+.zad .z-nav-vertical nav { display: flex; flex-direction: column; gap: 0.125rem; }
+.zad .z-nav-root-links { gap: 0.125rem; }
+
+/* Modules are an accordion: header row + collapsible panel */
+.zad .z-nav-module { --z-nav-header-pad: 0.5rem 0.75rem; }
+.zad .z-nav-header {
+  display: flex;
+  flex-direction: row;
+  justify-content: space-between;
+  align-items: center;
+  gap: 0.75rem;
+  width: 100%;
+  padding: var(--z-nav-header-pad);
+  border: 0;
+  border-radius: var(--z-control-radius);
+  background: transparent;
+  color: var(--z-nav-text);
+  font: inherit;
+  font-size: var(--z-text-sm);
+  font-weight: 500;
+  line-height: var(--z-leading-sm);
+  text-align: start;
+}
+.zad .z-nav-header:focus-visible { outline: 2px solid var(--z-nav-focus-ring); outline-offset: -2px; }
+.zad .z-nav-header > .pi { font-size: var(--z-text-sm); color: var(--z-nav-text-muted); transition: transform var(--z-dur-collapse) ease-out; }
+.zad .z-nav-module.is-open > .z-nav-header > .pi { transform: rotate(180deg); }
+.zad .z-nav-header-body { padding: 0 0 0.5rem; color: var(--z-nav-text); }
+/* The open module's header stays at the top of the scroll area, marked by weight and a faint tint */
+.zad .z-nav-module.is-open > .z-nav-header {
+  position: sticky;
+  inset-block-start: 0;
+  z-index: 2;
+  background: color-mix(in srgb, var(--z-nav-text) 7%, var(--z-nav-surface));
+  font-weight: 700;
+}
+.zad .z-nav-module-title { display: flex; flex: 1; align-items: center; gap: 0.75rem; min-width: 0; }
+.zad .z-nav-module-title.is-active { font-weight: 700; }
+
+/* Hierarchy: module row level 0; loose pages, section headings and their items
+   level 1; one nested level 2. */
+.zad .z-nav-vertical { --z-nav-row-pad: 0.75rem; --z-nav-level-step: 1.25rem; }
+.zad .z-nav-vertical .z-nav-section--loose .z-nav-link,
+.zad .z-nav-vertical .z-nav-heading,
+.zad .z-nav-vertical .z-nav-section:not(.z-nav-section--loose) .z-nav-link,
+.zad .z-nav-vertical .z-nav-section:not(.z-nav-section--loose) .z-nav-sublabel {
+  padding-inline-start: calc(var(--z-nav-row-pad) + var(--z-nav-level-step));
+}
+.zad .z-nav-vertical .z-nav-section:not(.z-nav-section--loose) .z-nav-indent .z-nav-link,
+.zad .z-nav-vertical .z-nav-section:not(.z-nav-section--loose) .z-nav-sublabel.z-nav-indent {
+  padding-inline-start: calc(var(--z-nav-row-pad) + 2 * var(--z-nav-level-step));
+}
+/* Nested level inside any panel (the flyout has no module row above it). */
+.zad .z-nav-indent .z-nav-link { padding-inline-start: 2.25rem; }
+.zad .z-nav-flyout-body .z-nav-section--loose .z-nav-link,
+.zad .z-nav-flyout-body .z-nav-heading,
+.zad .z-nav-flyout-body .z-nav-section:not(.z-nav-section--loose) .z-nav-link,
+.zad .z-nav-flyout-body .z-nav-section:not(.z-nav-section--loose) .z-nav-sublabel {
+  padding-inline-start: 0.75rem;
+}
+
+/* "Quick access" row after Home: shaped like a module row, closed by default */
+.zad .z-nav-quick-header {
+  display: flex;
+  align-items: center;
+  gap: 0.75rem;
+  width: 100%;
+  min-width: 0;
+  padding: 0.5rem 0.75rem;
+  border: 0;
+  border-radius: var(--z-control-radius);
+  background: transparent;
+  color: var(--z-nav-text);
+  font: inherit;
+  font-size: var(--z-text-sm);
+  font-weight: 500;
+  line-height: var(--z-leading-sm);
+  text-align: start;
+}
+.zad .z-nav-quick-header:focus-visible { outline: 2px solid var(--z-nav-focus-ring); outline-offset: -2px; }
+.zad .z-nav-quick-list { padding-block-end: 0.25rem; }
+/* The note shown under the Quick access heading while no page is starred. */
+.zad .z-nav-quick-empty {
+  padding: 0.5rem 2rem 0.25rem;
+  font-size: var(--z-text-sm);
+  line-height: var(--z-leading-sm);
+  color: var(--z-nav-text-muted);
+}
+
+/* ---- One change of mode, one movement -------------------------------------- */
+/* The kit swaps the menu's faces (full list, icon rail, hidden under the drawer) from one frame
+   to the next while the page beside it still slides. The column now narrows and widens over
+   the same time, and each face fades with it, so nothing appears or vanishes ahead of the rest. */
+@media screen and (min-width: 960px) {
+  .zad .z-nav-column {
+    transition:
+      width var(--z-dur-nav) var(--z-ease-out),
+      inset-inline-start var(--z-dur-nav) ease,
+      opacity var(--z-dur-nav) ease,
+      visibility 0s linear var(--z-dur-nav);
+  }
+  .zad .z-nav-column > .z-nav-menu:not([data-zad-nav-slot]),
+  .zad[data-zad-nav="slim"] .z-nav-column > .z-nav-menu:not([data-zad-nav-slot]),
+  .zad[data-zad-nav="slim-plus"] .z-nav-column > .z-nav-menu:not([data-zad-nav-slot]) { display: flex; }
+  /* The rail lies over the full list; either one is seen through its own opacity. */
+  .zad .z-nav-column > .z-nav-menu[data-zad-nav-slot="rail"] {
+    display: flex;
+    position: absolute;
+    inset: 0;
+    opacity: 0;
+    visibility: hidden;
+    pointer-events: none;
+    transition: opacity var(--z-dur-nav) ease, visibility 0s linear var(--z-dur-nav);
+  }
+  .zad[data-zad-nav="slim"] .z-nav-column > .z-nav-menu[data-zad-nav-slot="rail"],
+  .zad[data-zad-nav="slim-plus"] .z-nav-column > .z-nav-menu[data-zad-nav-slot="rail"] {
+    opacity: 1;
+    visibility: visible;
+    pointer-events: auto;
+    transition: opacity var(--z-dur-nav) ease;
+  }
+  .zad .z-nav-column .z-nav-vertical { transition: opacity var(--z-dur-nav) ease, visibility 0s linear var(--z-dur-nav); }
+  .zad[data-zad-nav="slim"] .z-nav-column .z-nav-vertical,
+  .zad[data-zad-nav="slim-plus"] .z-nav-column .z-nav-vertical {
+    display: block;
+    opacity: 0;
+    visibility: hidden;
+  }
+  /* Under the overlay drawer the column fades instead of being pulled out, so closing the drawer
+     reveals it where it was rather than snapping it back. */
+  .zad[data-zad-nav="overlay"] .z-nav-column {
+    display: flex;
+    opacity: 0;
+    visibility: hidden;
+    pointer-events: none;
+  }
+}
+/* A link drawn as a rail item (Home, a one-page section) is a link like any other. */
+.zad a.z-nav-rail-item { text-decoration: none; }
+
+/* ---- Rail (slim / slim-plus) ---------------------------------------------- */
+/* One column, two faces: the vertical list in the docked sidebar, the rail in slim modes. */
+.zad .z-nav-rail { display: none; flex-direction: column; min-height: 100%; }
+.zad[data-zad-nav="slim"] .z-nav-rail, .zad[data-zad-nav="slim-plus"] .z-nav-rail { display: flex; }
+.zad[data-zad-nav="slim"] .z-nav-column .z-nav-vertical,
+.zad[data-zad-nav="slim-plus"] .z-nav-column .z-nav-vertical { display: none; }
+.zad .z-nav-panel[hidden] { display: none; }
+/* Module body and quick list collapse with the same grid-row animation as sections */
+.zad .z-nav-collapsible.is-open .z-nav-header-body, .zad .z-nav-header-body { display: block; }
+.zad .z-nav-scroll.z-fade-start { mask-image: linear-gradient(to bottom, transparent 0, #000 1.5rem); }
+.zad .z-nav-scroll.z-fade-end { mask-image: linear-gradient(to top, transparent 0, #000 1.5rem); }
+.zad .z-nav-scroll.z-fade-start.z-fade-end {
+  mask-image: linear-gradient(to bottom, transparent 0, #000 1.5rem, #000 calc(100% - 1.5rem), transparent 100%);
+}
+.zad .z-nav-rail-list {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  align-items: center;
+  gap: 0.5rem;
+}
+.zad .z-nav-rail-item {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 0.25rem;
+  width: 3.5rem;
+  height: 3.5rem;
+  padding: 0.25rem;
+  border: 0;
+  border-radius: var(--z-control-radius);
+  background: transparent;
+  color: var(--z-nav-text);
+  font: inherit;
+  font-size: var(--z-text-sm);
+  line-height: var(--z-leading-sm);
+}
+.zad .z-nav-rail-item.is-open { background: color-mix(in srgb, var(--z-nav-text) 10%, transparent); }
+.zad .z-nav-rail-item.is-selected { background: var(--z-nav-active-bg); color: var(--z-nav-active-text); font-weight: 600; }
+.zad .z-nav-rail-item:focus-visible { outline: 2px solid var(--z-nav-focus-ring); outline-offset: 2px; }
+.zad .z-nav-rail-icon { font-size: 1.5rem; }
+.zad[data-zad-nav="slim-plus"] .z-nav-rail-item {
+  width: 6.25rem;
+  height: auto;
+  min-height: 4.5rem;
+  padding: 0.5rem 0.25rem;
+}
+.zad .z-nav-rail-label { max-width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+/* Icons only: the label stays in the markup for assistive technology and the flyout's heading,
+   and is not drawn. Drawn in a 3.5rem item it was cut to its last letters. */
+.zad[data-zad-nav="slim"] .z-nav-rail-label { position: absolute; inline-size: 1px; block-size: 1px; overflow: hidden; clip-path: inset(50%); }
+
+/* ---- Flyout (rail): always the neutral set -------------------------------- */
+.zad .z-nav-flyout {
+  position: fixed;
+  z-index: var(--z-i-popover);
+  --z-nav-surface: var(--z-card);
+  --z-nav-text: var(--z-surface-800);
+  --z-nav-text-muted: var(--z-surface-600);
+  --z-nav-active-bg: color-mix(in srgb, var(--z-primary-600) 10%, var(--z-card));
+  --z-nav-active-text: var(--z-primary-800);
+  --z-nav-border: var(--z-surface-200);
+  --z-nav-focus-ring: var(--z-primary-700);
+  --z-nav-hover-bg: var(--z-surface-100);
+  --z-nav-row-pad: 0.75rem;
+  --z-nav-level-step: 1.25rem;
+  margin: 0;
+  border: 1px solid var(--z-nav-border);
+  border-radius: var(--z-radius-md);
+  background: var(--z-nav-surface);
+  color: var(--z-nav-text);
+  box-shadow: var(--z-shadow-popover);
+}
+.zad.zad-dark .z-nav-flyout {
+  --z-nav-text: var(--z-surface-50);
+  --z-nav-text-muted: var(--z-surface-300);
+  --z-nav-active-bg: color-mix(in srgb, var(--z-primary-400) 16%, var(--z-card));
+  --z-nav-active-text: var(--z-primary-300);
+  --z-nav-border: var(--z-surface-700);
+  --z-nav-focus-ring: var(--z-primary-400);
+  --z-nav-hover-bg: var(--z-surface-800);
+}
+.zad .z-nav-flyout { display: none; }
+.zad .z-nav-flyout.is-open { display: block; }
+.zad .z-nav-flyout::before, .zad .z-nav-flyout::after {
+  content: "";
+  position: absolute;
+  inset-block-end: auto;
+  inset-inline-end: 100%;
+  inset-inline-start: auto;
+  margin: 0;
+  width: 0;
+  height: 0;
+  border-style: solid;
+  border-color: transparent;
+  border-block-width: 10px;
+  border-inline-start-width: 0;
+  border-inline-end-width: 10px;
+}
+.zad .z-nav-flyout::before { top: calc(var(--z-arrow-top, 1.5rem) - 10px); border-inline-end-color: var(--z-nav-border); }
+.zad .z-nav-flyout::after {
+  top: calc(var(--z-arrow-top, 1.5rem) - 9px);
+  inset-inline-end: calc(100% - 1px);
+  border-block-width: 9px;
+  border-inline-end-width: 9px;
+  border-inline-end-color: var(--z-nav-surface);
+}
+.zad[dir="rtl"] .z-nav-flyout::before, .zad[dir="rtl"] .z-nav-flyout::after { inset-inline-end: auto; inset-inline-start: 100%; transform: scaleX(-1); }
+.zad .z-nav-flyout-body {
+  --z-nav-column-width: 16rem;
+  --z-nav-column-gap: 1.5rem;
+  box-sizing: content-box;
+  width: calc(var(--z-nav-columns, 1) * var(--z-nav-column-width) + (var(--z-nav-columns, 1) - 1) * var(--z-nav-column-gap));
+  max-width: calc(100vw - 2.5rem);
+  max-height: calc(100dvh - 3rem);
+  overflow-y: auto;
+  padding: 0.75rem;
+}
+.zad .z-nav-flyout-body .z-nav-panel { column-count: var(--z-nav-columns, 1); column-gap: var(--z-nav-column-gap); }
+.zad .z-nav-flyout-header {
+  display: flex;
+  align-items: center;
+  gap: 0.75rem;
+  margin-block-end: 0.5rem;
+  padding: 0.25rem 0.75rem 0.75rem;
+  border-block-end: 1px solid var(--z-nav-border);
+  font-size: var(--z-text-base);
+  font-weight: 600;
+}
+.zad .z-nav-flyout-header .z-nav-icon { font-size: 1.125rem; }
+.zad .z-nav-flyout-body:has(.z-segmented) { min-width: 21rem; }
+.zad .z-nav-flyout-tabs { flex: none; margin-inline-start: auto; }
+.zad .z-nav-flyout-body .z-nav-heading { color: var(--z-nav-text-muted); }
+
+/* ---- Drawer (overlay mode) and bottom sheet (mobile) ---------------------- */
+/* Overlay drawer: 20rem wide, full height over a full-screen mask (above the
+   topbar; the dock pill and popovers stay above it). Follows the layout theme. */
+.zad .z-nav-drawer {
+  position: fixed;
+  z-index: var(--z-i-overlay);
+  display: flex;
+  flex-direction: column;
+  top: 0;
+  bottom: 0;
+  inset-inline-start: 0;
+  width: var(--z-overlay-w);
+  background: var(--z-nav-surface);
+  color: var(--z-nav-text);
+  border-inline-end: 1px solid var(--z-nav-border);
+  box-shadow: var(--z-shadow-modal);
+  transform: translate3d(-100%, 0, 0);
+  transition: transform 0.3s cubic-bezier(0.32, 0.72, 0, 1);
+}
+/* RTL: the base anchors via logical properties (inline-start = right); only
+   the slide direction is physical, so flip just the transform. Flipping the
+   anchor too cancels the slide out and leaves the drawer on screen. */
+.zad[dir="rtl"] .z-nav-drawer {
+  transform: translate3d(100%, 0, 0);
+}
+.zad .z-nav-drawer.is-open { transform: translate3d(0, 0, 0); }
+/* A closed drawer is out of reach of the keyboard as well as of the eye: moved off-screen alone, its
+   links still took the focus. It reappears with the slide, and leaves once it has gone. */
+.zad .z-nav-drawer { visibility: hidden; transition: transform 0.3s cubic-bezier(0.32, 0.72, 0, 1), visibility 0s linear 0.3s; }
+.zad .z-nav-drawer.is-open { visibility: visible; transition: transform 0.3s cubic-bezier(0.32, 0.72, 0, 1); }
+.zad .z-nav-drawer-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-shrink: 0;
+  padding: 1rem 1rem 0.5rem 1.25rem;
+}
+.zad .z-nav-drawer-title { font-size: var(--z-text-base); font-weight: 600; }
+.zad .z-nav-drawer-brand { display: flex; flex-direction: column; align-items: flex-start; gap: 0.25rem; min-width: 0; }
+.zad .z-nav-drawer-brand .z-logo svg { width: 8rem; height: auto; fill: var(--z-nav-text); }
+.zad .z-nav-drawer-tenant {
+  overflow: hidden;
+  max-width: 100%;
+  color: var(--z-nav-text-muted);
+  font-size: var(--z-text-sm);
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.zad .z-nav-drawer-body { display: flex; flex: 1; flex-direction: column; min-height: 0; }
+.zad .z-nav-drawer .z-nav-scroll { padding-inline: 0; }
+.zad .z-overlay-mask {
+  position: fixed;
+  inset: 0;
+  z-index: var(--z-i-overlay-mask);
+  background: var(--z-mask);
+  opacity: 0;
+  pointer-events: none;
+  transition: opacity var(--z-dur-nav);
+}
+.zad[data-zad-drawer="open"] .z-overlay-mask { opacity: 1; pointer-events: auto; }
+
+/* Mobile bottom sheet: fills the viewport below the topbar in the topbar's own
+   surface, with no border, so header and sheet are one section. */
+.zad .z-nav-sheet {
+  z-index: var(--z-i-nav-drawer);
+  top: var(--z-topbar-h);
+  bottom: 0;
+  inset-inline-start: 0;
+  width: 100%;
+  height: auto;
+  max-height: none;
+  border: 0;
+  border-start-start-radius: 1.5rem;
+  border-start-end-radius: 1.5rem;
+  box-shadow: none;
+  transform: translate3d(0, 100%, 0);
+}
+.zad[dir="rtl"] .z-nav-sheet {
+  inset-inline-start: 0;
+  inset-inline-end: auto;
+  border-inline-start: 0;
+  transform: translate3d(0, 100%, 0);
+}
+.zad .z-nav-sheet.is-open { transform: translate3d(0, 0, 0); }
+.zad .z-nav-sheet { visibility: hidden; transition: transform 0.3s cubic-bezier(0.32, 0.72, 0, 1), visibility 0s linear 0.3s; }
+.zad .z-nav-sheet.is-open { visibility: visible; transition: transform 0.3s cubic-bezier(0.32, 0.72, 0, 1); }
+.zad .z-nav-sheet .z-nav-drawer-body { padding: 0 0.75rem 0; }
+.zad .z-nav-sheet .z-nav-scroll { padding-block-end: calc(4.5rem + env(safe-area-inset-bottom, 0px)); }
+/* The mask shows only in the two corners the sheet's curve leaves open */
+.zad .z-sheet-mask {
+  position: fixed;
+  inset: var(--z-topbar-h) 0 0 0;
+  z-index: var(--z-i-sheet-mask);
+  background: color-mix(in srgb, var(--z-nav-text) 14%, var(--z-nav-surface));
+  opacity: 0;
+  pointer-events: none;
+  transition: opacity var(--z-dur-nav);
+}
+.zad[data-zad-sheet="open"] .z-sheet-mask { opacity: 1; pointer-events: auto; }
+
+/* ---- Pill on the sidebar's bottom edge ------------------------------------ */
+.zad .z-dock {
+  --z-dock-size: 1.75rem;
+  --z-dock-width: calc(var(--z-dock-size) + 0.5rem);
+  position: fixed;
+  inset-block-end: calc(1rem + env(safe-area-inset-bottom, 0px));
+  inset-inline-start: calc(var(--z-nav-w) - var(--z-dock-width) / 2);
+  z-index: var(--z-i-dock);
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  width: var(--z-dock-width);
+  padding: 0.1875rem;
+  gap: 0.125rem;
+  border: 1px solid color-mix(in srgb, var(--z-nav-text) 16%, transparent);
+  border-radius: var(--z-radius-pill);
+  background: color-mix(in srgb, var(--z-nav-surface) 82%, transparent);
+  backdrop-filter: blur(10px) saturate(1.4);
+  color: var(--z-nav-text-muted);
+  box-shadow: var(--z-shadow-dock);
+  transition: inset-inline-start var(--z-dur-nav) ease, box-shadow var(--z-dur-fast) ease;
+}
+.zad .z-dock button {
+  display: grid;
+  place-items: center;
+  width: var(--z-dock-size);
+  height: var(--z-dock-size);
+  padding: 0;
+  border: 0;
+  border-radius: var(--z-radius-pill);
+  background: transparent;
+  color: inherit;
+  transition: background-color 0.15s ease, color 0.15s ease;
+}
+.zad .z-dock .pi { font-size: 0.8125rem; }
+.zad .z-dock-arrow { transition: transform var(--z-dur-nav) var(--z-ease-out-quart); }
+.zad .z-dock-arrow.is-flipped { transform: rotate(180deg); }
+.zad[dir="rtl"] .z-dock-arrow { transform: scaleX(-1); }
+.zad[dir="rtl"] .z-dock-arrow.is-flipped { transform: scaleX(-1) rotate(180deg); }
+.zad[data-zad-nav="slim"] .z-dock { inset-inline-start: calc(var(--z-rail-w) - var(--z-dock-width) / 2); }
+.zad[data-zad-nav="slim-plus"] .z-dock { inset-inline-start: calc(var(--z-plus-w) - var(--z-dock-width) / 2); }
+.zad[data-zad-nav="overlay"] .z-dock {
+  inset-inline-start: 0;
+  border-inline-start-width: 0;
+  border-start-start-radius: 0;
+  border-end-start-radius: 0;
+  padding-inline-start: 0.0625rem;
+}
+.zad[data-zad-nav="overlay"][data-zad-drawer="open"] .z-dock {
+  inset-inline-start: calc(var(--z-overlay-w) - var(--z-dock-width) / 2);
+  border-inline-start-width: 1px;
+  border-radius: var(--z-radius-pill);
+  padding-inline-start: 0.1875rem;
+}
+/* A dialog and a preview drawer are above the pill; the sidebar's overlay is not. */
+.zad[data-zad-dialog="open"] .z-dock { z-index: var(--z-i-dock-under-dialog); }
+@media (hover: hover) {
+  .zad .z-dock button:hover { background: var(--z-nav-hover-bg); color: var(--z-nav-text); }
+}
+/* Overlay mode: a thin strip along the start edge; resting on it opens the drawer */
+.zad .z-nav-edge {
+  position: fixed;
+  inset-block: var(--z-topbar-h) 0;
+  inset-inline-start: 0;
+  z-index: var(--z-i-nav-drawer);
+  width: 0.75rem;
+}
+
+/* ---- Dock menu: the sidebar style and colour choices ---------------------- */
+.zad .z-dock-menu {
+  position: fixed;
+  z-index: var(--z-i-popover);
+  min-width: 15rem;
+  padding: 0.375rem;
+  border: 1px solid var(--z-border);
+  border-radius: var(--z-radius-2xl);
+  background: var(--z-card);
+  color: var(--z-text);
+  box-shadow: var(--z-shadow-popover);
+}
+.zad .z-dock-menu h3 {
+  padding: 0.5rem 0.625rem 0.375rem;
+  font-size: var(--z-text-sm);
+  font-weight: 600;
+  color: var(--z-muted);
+}
+.zad .z-dock-option {
+  display: flex;
+  align-items: center;
+  gap: 0.75rem;
+  width: 100%;
+  padding: 0.5rem 0.625rem;
+  border: 0;
+  border-radius: 0.625rem;
+  background: transparent;
+  color: inherit;
+  font: inherit;
+  text-align: start;
+}
+.zad .z-dock-option:hover { background: var(--z-card-hover); }
+.zad .z-dock-option.is-current { background: var(--z-highlight-bg); color: var(--z-highlight-text); }
+.zad .z-dock-option.is-current .z-dock-option-label { font-weight: 600; }
+/* The mark names the layout in use alone: drawn on every option it reads as four selected layouts. */
+.zad .z-dock-check { margin-inline-start: auto; font-size: 0.8125rem; visibility: hidden; }
+.zad .z-dock-option.is-current .z-dock-check { visibility: visible; }
+.zad .z-dock-option-label { flex: 1; }
+.zad .z-dock-thumb {
+  position: relative;
+  flex: none;
+  width: 2.25rem;
+  height: 1.5rem;
+  overflow: hidden;
+  border: 1.5px solid currentColor;
+  border-radius: 0.375rem;
+  opacity: 0.85;
+}
+.zad .z-dock-thumb::before {
+  content: "";
+  position: absolute;
+  inset-block: 0;
+  inset-inline-start: 0;
+  width: 36%;
+  background: currentColor;
+  opacity: 0.55;
+}
+.zad .z-dock-thumb::after {
+  content: "";
+  position: absolute;
+  inset-block-start: 0.3125rem;
+  inset-inline-end: 0.25rem;
+  width: 38%;
+  height: 0.1875rem;
+  border-radius: var(--z-radius-pill);
+  background: currentColor;
+  box-shadow: 0 0.3125rem 0 currentColor;
+  opacity: 0.4;
+}
+.zad .z-dock-thumb[data-zad-mode="slim-plus"]::before { width: 24%; }
+.zad .z-dock-thumb[data-zad-mode="slim"]::before { width: 14%; }
+.zad .z-dock-swatch {
+  position: relative;
+  flex: none;
+  width: 2.25rem;
+  height: 1.5rem;
+  overflow: hidden;
+  border: 1.5px solid currentColor;
+  border-radius: 0.375rem;
+  background: var(--z-card);
+}
+.zad .z-dock-swatch::before {
+  content: "";
+  position: absolute;
+  inset-block: 0;
+  inset-inline-start: 0;
+  width: 36%;
+  background: light-dark(var(--z-surface-200), var(--z-surface-700));
+}
+.zad .z-dock-swatch[data-zad-theme="primaryColor"]::before { background: var(--z-primary); }
+
+/* ---- Touch: every tappable row is at least 44px, text steps up ------------ */
+@media (pointer: coarse), screen and (max-width: 959.98px) {
+  .zad .z-nav-link, .zad .z-nav-root-link, .zad .z-nav-heading-toggle,
+  .zad .z-nav-quick-header, .zad .z-nav-header { min-height: 44px; }
+  .zad .z-nav-rail-item { min-width: 44px; min-height: 44px; }
+  .zad .z-nav-link, .zad .z-nav-root-link, .zad .z-nav-heading-toggle,
+  .zad .z-nav-quick-header { font-size: var(--z-text-base); line-height: 1.5rem; }
+  .zad .z-nav-header { font-size: var(--z-text-base); }
+  .zad .z-nav-heading, .zad .z-nav-sublabel { font-size: var(--z-text-base); }
+  .zad .z-nav-icon { width: 1.5rem; font-size: 1.25rem; }
+  .zad .z-nav-star { width: 44px; height: 44px; }
+  .zad .z-nav-star .pi { font-size: var(--z-text-base); }
+  .zad .z-nav-list { gap: 0.25rem; }
+  .zad .z-nav-edge { display: none; }
+  .zad .z-dock { --z-dock-size: 44px; }
+}
+
+/* ---- Hover (pointer devices only) ----------------------------------------- */
+@media (hover: hover) {
+  .zad .z-nav-row:not(.is-active):hover,
+  .zad .z-nav-root-link:not(.is-active):hover,
+  .zad .z-nav-heading-toggle:hover,
+  .zad .z-nav-quick-header:hover,
+  .zad .z-nav-header:hover,
+  .zad .z-nav-rail-item:not(.is-selected):hover { background: var(--z-nav-hover-bg); }
+  .zad .z-nav-heading-toggle:hover { color: var(--z-nav-text); }
+  .zad .z-nav-star:hover { background: color-mix(in srgb, var(--z-nav-text) 14%, var(--z-nav-hover-bg)); color: var(--z-nav-text); }
+  .zad .z-nav-row.is-active .z-nav-star:hover { background: color-mix(in srgb, var(--z-nav-active-text) 14%, var(--z-nav-active-bg)); }
+}
+/* Stars stay out of the way on a fine pointer: hidden until the row is hovered
+   or holds focus, always visible and filled for a favourite. */
+@media (hover: hover) and (pointer: fine) {
+  .zad .z-nav-row { position: relative; }
+  .zad .z-nav-star.is-quiet { position: absolute; inset-inline-end: 0; opacity: 0; background: var(--z-nav-hover-bg); }
+  .zad .z-nav-row.is-active .z-nav-star.is-quiet { background: var(--z-nav-active-bg); }
+  .zad .z-nav-row:hover .z-nav-star.is-quiet,
+  .zad .z-nav-row:focus-within .z-nav-star.is-quiet { opacity: 1; }
+}
+
+/* ---- Mobile: the column is gone, the menu is the bottom sheet -------------- */
+@media screen and (max-width: 959.98px) {
+  .zad .z-nav-column, .zad .z-dock { display: none; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .zad .z-nav-column, .zad .z-nav-drawer, .zad .z-nav-sheet, .zad .z-dock,
+  .zad .z-nav-chevron, .zad .z-nav-collapsible, .zad .z-nav-collapsible.is-open,
+  .zad .z-nav-header > .pi, .zad .z-sheet-mask { transition: none; }
+  .zad .z-nav-collapsible.is-unfolding,
+  .zad .z-nav-column > .z-nav-menu[data-zad-nav-slot="rail"],
+  .zad .z-nav-column .z-nav-vertical,
+  .zad[data-zad-nav="slim"] .z-nav-column > .z-nav-menu[data-zad-nav-slot="rail"],
+  .zad[data-zad-nav="slim-plus"] .z-nav-column > .z-nav-menu[data-zad-nav-slot="rail"] { transition: none; animation: none; }
+}

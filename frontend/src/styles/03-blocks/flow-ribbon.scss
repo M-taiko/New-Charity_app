@@ -35,9 +35,8 @@
   }
 }
 
-.flow-ribbon__node-icon {
-  width: 12px;
-  height: 12px;
+.flow-ribbon__node > .flow-ribbon__node-icon {
+  font-size: 0.75rem;
 }
 
 .flow-ribbon__link {

@@ -1,13 +1,24 @@
 import { inject } from '@angular/core';
 import { ThemeService } from '@core/theme/theme.service';
 
+/** a token colour with an alpha channel — `#rrggbb` in, `rgba()` out (the Chrome 109 gate: no CSS color-mix) */
+export function chartAlpha(color: string, alpha: number): string {
+  const match = /^#?([0-9a-f]{6})$/i.exec(color.trim());
+  if (!match) {
+    return color;
+  }
+  const value = Number.parseInt(match[1], 16);
+  return `rgba(${(value >> 16) & 255}, ${(value >> 8) & 255}, ${value & 255}, ${alpha})`;
+}
+
 /**
- * Reads the --chart-* tokens from :root at call time (RD-1.6) so charts,
- * legends and segmented bars always paint in the active theme's palette —
- * never hardcoded hexes in components.
+ * Reads the --chart-* tokens at call time (RD-1.6) so charts, legends and
+ * segmented bars always paint in the active theme's palette — never hardcoded
+ * hexes in components. Read on <body>, the Zad UI pattern's root, where the
+ * app's tokens that follow the pattern live; :root's are inherited.
  */
 export function readChartPalette(length = 8): string[] {
-  const styles = getComputedStyle(document.documentElement);
+  const styles = getComputedStyle(document.body);
   return Array.from({ length }, (_, i) => styles.getPropertyValue(`--chart-${i + 1}`).trim()).filter(Boolean);
 }
 

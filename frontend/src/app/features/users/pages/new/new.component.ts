@@ -37,7 +37,7 @@ type UserForm = Record<string, string | number | boolean | null | undefined | st
   ],
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
-    <app-page-header [title]="isEdit() ? ('user.form.edit_title' | translate) : ('user.form.create_title' | translate)">
+    <app-page-header [title]="isEdit() ? ('user.form.edit_title' | translate) : ('user.form.create_title' | translate)" accent="hr" iconName="users">
       <div actions>
         <p-button [label]="'common.back_to_list' | translate" size="small" [text]="true" routerLink="/users" />
       </div>

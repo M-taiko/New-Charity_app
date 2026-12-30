@@ -1,9 +1,20 @@
-import { ChangeDetectionStrategy, Component, HostListener } from '@angular/core';
-import { RouterOutlet } from '@angular/router';
+import { ChangeDetectionStrategy, Component, HostListener, inject } from '@angular/core';
+import { DOCUMENT } from '@angular/common';
+import { ThemeService } from '@core/theme/theme.service';
+import { ShellComponent } from '@layout/shell/shell.component';
 
 /**
- * Route changes are an INSTANT SPA swap — the shell (sidebar, top bar) never
- * disappears and the new page's content replaces the old one in place.
+ * The root. Its one child is the shell, which wraps the router outlet and is
+ * never torn down: the shell (top bar, sidebar) never disappears, and a route
+ * change is an INSTANT SPA swap — the new page's content replaces the old one
+ * in place (plan 19).
+ *
+ * <body> is the Zad UI pattern's root element, `zad`: every token, base rule
+ * and its script are scoped to it, and `zad-nav-primary` (the coloured shell)
+ * is the pattern's default look, and the app's only one. The classes are set here rather than written in
+ * index.html on purpose: the script mounts itself on the first `.zad` it finds
+ * as it loads, and it must not find a root before the shell's markup exists.
+ * The shell mounts it once it has rendered.
  *
  * The previous version re-animated the whole <body> from `opacity: 0` on
  * every navigation and fired a View Transition whose callback did nothing,
@@ -16,14 +27,20 @@ import { RouterOutlet } from '@angular/router';
 @Component({
   selector: 'app-root',
   standalone: true,
-  imports: [RouterOutlet],
-  template: `<router-outlet />`,
+  imports: [ShellComponent],
+  template: `<app-shell />`,
   changeDetection: ChangeDetectionStrategy.OnPush,
 })
 export class AppComponent {
+  constructor() {
+    inject(DOCUMENT).body.classList.add('zad', 'zad-nav-primary');
+    // reads the saved theme and paints `zad-dark` on the root with it
+    inject(ThemeService);
+  }
+
   /**
    * Nothing in the app is draggable except table column headers (T6-17):
-   * kill every native drag (links, images, SVG icons, selected text) at the
+   * kill every native drag (links, images, icons, selected text) at the
    * source. Reordering a table column starts on the header cell, which
    * PrimeNG drives itself and which lives outside this listener's concern.
    */

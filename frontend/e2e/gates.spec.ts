@@ -157,6 +157,18 @@ test.describe('R4-01 theme gate', () => {
     expect(themeViolations('light', darkPage)).toContainEqual(expect.stringContaining('page is DARK'));
   });
 
+  test('the page is the workspace, not the coloured shell around it', async ({ page }) => {
+    const shell = (theme: string, ground: string): string =>
+      `<html data-theme="${theme}"><body style="background:#3a261d"><main><div class="z-workspace" style="background:${ground}">x</div></main></body></html>`;
+    await page.setContent(shell('light', '#f4f3f1'));
+    expect(themeViolations('light', await page.evaluate(measureTheme))).toEqual([]);
+    // a workspace left in the other theme's colour still fails, on both sides
+    await page.setContent(shell('light', '#12100e'));
+    expect(themeViolations('light', await page.evaluate(measureTheme))).toContainEqual(expect.stringContaining('page is DARK'));
+    await page.setContent(shell('dark', '#f4f3f1'));
+    expect(themeViolations('dark', await page.evaluate(measureTheme))).toContainEqual(expect.stringContaining('page is LIGHT'));
+  });
+
   test('the attribute alone is not enough - the paint is what is measured', () => {
     expect(themeViolations('dark', { ...darkPage, paintedBg: lightPage.paintedBg })).toContainEqual(
       expect.stringContaining('page is LIGHT'),
@@ -507,6 +519,10 @@ test.describe('R5-01 header action gate', () => {
     expect(actionAreaViolations(await page.evaluate(measureActionAreas))).toEqual([]);
     await page.setContent(headerPage(iconOnly + '<span class="spacer" style="width:12px;height:12px"></span>'));
     expect(actionAreaViolations(await page.evaluate(measureActionAreas))).toEqual(['empty element in the action area: span.spacer 12x12']);
+    // a PrimeIcons glyph is painted from its ::before — content all the same
+    const glyph = '<app-action-button><button class="p-button ghost" aria-label="MORE"><i class="pi pi-ellipsis-v" style="display:block;width:14px;height:14px"></i></button></app-action-button>';
+    await page.setContent(headerPage(glyph));
+    expect(actionAreaViolations(await page.evaluate(measureActionAreas))).toEqual([]);
   });
 });
 

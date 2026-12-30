@@ -1,0 +1,146 @@
+// ============================================================================
+// Zad UI pattern on the charity palette — the pattern without recolouring.
+
+// styles/zad/ is the frozen pattern and is never edited. This is the ONE place
+// its colour tokens are re-pointed at this app: every --z-* name stays, the
+// colour ones read the ramps and tints of 00-tokens/_tokens.scss, and the
+// geometry, spacing, radii, type scale, motion and icon tokens remain the
+// pattern's own. Status colours stay green / amber / rose.
+
+// The pattern blends some tokens with color-mix(); they are declared here as
+// channel-alpha colours or resolved tints, so no token depends on it and
+// Chrome 109 (docs/browser-support.md) paints the same shell.
+// ============================================================================
+
+/* ── Neutral shell (no `zad-nav-primary`) ───────────────────────────────────── */
+.zad {
+  // slate → the warm neutral ramp
+  --z-surface-0: var(--neutral-ramp-0);
+  --z-surface-50: var(--neutral-ramp-50);
+  --z-surface-100: var(--neutral-ramp-100);
+  --z-surface-200: var(--neutral-ramp-200);
+  --z-surface-300: var(--neutral-ramp-300);
+  --z-surface-400: var(--neutral-ramp-400);
+  --z-surface-500: var(--neutral-ramp-500);
+  --z-surface-600: var(--neutral-ramp-600);
+  --z-surface-700: var(--neutral-ramp-700);
+  --z-surface-800: var(--neutral-ramp-800);
+  --z-surface-900: var(--neutral-ramp-900);
+  --z-surface-950: var(--neutral-ramp-950);
+  --z-surface-400-rgb: var(--neutral-ramp-400-rgb);
+
+  // sky → the brand ramp
+  --z-primary-50: var(--brand-ramp-50);
+  --z-primary-100: var(--brand-ramp-100);
+  --z-primary-200: var(--brand-ramp-200);
+  --z-primary-300: var(--brand-ramp-300);
+  --z-primary-400: var(--brand-ramp-400);
+  --z-primary-500: var(--brand-ramp-500);
+  --z-primary-600: var(--brand-ramp-600);
+  --z-primary-700: var(--brand-ramp-700);
+  --z-primary-800: var(--brand-ramp-800);
+  --z-primary-900: var(--brand-ramp-900);
+  --z-primary-950: var(--brand-ramp-950);
+
+  // light theme: the brand as a fill, then one step darker per state — the
+  // pattern's own relationship (it uses sky 700 → 800 → 900 for the same reason)
+  --z-primary: var(--brand-ramp-500);
+  --z-primary-hover: var(--brand-ramp-600);
+  --z-primary-active: var(--brand-ramp-700);
+
+  // light theme: muted text reads one step darker than the 500 it is named
+  // after, so it passes AA on a card
+  --z-muted: var(--neutral-ramp-600);
+  --z-muted-hover: var(--neutral-ramp-700);
+
+  // channels of the colours the shell tints (05-zad/_compat.scss reads these)
+  --z-focus-ring-rgb: var(--brand-ramp-rgb);
+  --z-nav-text-rgb: var(--neutral-ramp-800-rgb);
+  --z-nav-surface-rgb: var(--palette-white-rgb);
+  --z-nav-active-text-rgb: var(--brand-ramp-800-rgb);
+  --z-bar-text-rgb: var(--neutral-ramp-800-rgb);
+  --z-nav-header-tint: var(--zad-nav-tint);
+  --z-sheet-mask: var(--zad-sheet-mask);
+  --z-bar-search: var(--zad-bar-search);
+
+  --z-nav-active-bg: rgb(var(--brand-ramp-600-rgb) / 10%); // the brand at 10% over the sidebar
+  --z-bar-hover: var(--zad-bar-hover);
+
+  // status text and tints are the app's own AA pairs on both themes
+  --z-good-soft-bg: var(--status-active-bg);
+  --z-good-soft-text: var(--status-active-text);
+  --z-bad-soft-bg: var(--status-danger-bg);
+  --z-bad-soft-text: var(--status-danger-text);
+  --z-info-soft-bg: var(--color-info-soft);
+  --z-info-soft-text: var(--status-info-text);
+  --z-good-text: var(--status-active-text);
+  --z-warn-text: var(--status-warning-text);
+  --z-bad-text: var(--status-danger-text);
+  --z-warn-strong: var(--status-warning-text);
+  --z-danger-strong: var(--status-danger-text);
+}
+
+.zad.zad-dark {
+  --z-surface-400-rgb: var(--neutral-ramp-400-rgb);
+
+  --z-focus-ring-rgb: var(--brand-ramp-rgb);
+  --z-nav-text-rgb: var(--neutral-ramp-50-rgb);
+  --z-nav-surface-rgb: var(--neutral-ramp-900-rgb);
+  --z-nav-active-text-rgb: var(--brand-ramp-300-rgb);
+  --z-bar-text-rgb: var(--brand-ramp-rgb);
+  --z-bar-search: var(--zad-bar-search);
+
+  // the cream primary's ink, and its 16% / 24% highlights
+  --z-primary-contrast: var(--palette-ink);
+  --z-highlight-bg: rgb(var(--brand-ramp-rgb) / 16%);
+  --z-highlight-bg-focus: rgb(var(--brand-ramp-rgb) / 24%);
+  --z-nav-active-bg: rgb(var(--brand-ramp-rgb) / 16%);
+  --z-bar-hover: var(--zad-bar-hover);
+
+  --z-good-soft-bg: var(--status-active-bg);
+  --z-good-soft-text: var(--status-active-text);
+  --z-bad-soft-bg: var(--status-danger-bg);
+  --z-bad-soft-text: var(--status-danger-text);
+  --z-info-soft-bg: var(--color-info-soft);
+  --z-info-soft-text: var(--status-info-text);
+  --z-good-text: var(--status-active-text);
+  --z-warn-text: var(--status-warning-text);
+  --z-bad-text: var(--status-danger-text);
+  --z-warn-strong: var(--status-warning-text);
+  --z-danger-strong: var(--status-danger-text);
+}
+
+/* ── Coloured shell (`zad-nav-primary`, the pattern's default) ──────────────── */
+// The bar and the sidebar sit on the brand's deepest step (ink); the active
+// pill is the ramp's lightest, so it keeps its contrast with the surface.
+.zad.zad-nav-primary {
+  --z-nav-text-rgb: var(--palette-white-rgb);
+  --z-nav-surface-rgb: var(--palette-ink-rgb);
+  --z-nav-active-text-rgb: var(--brand-ramp-900-rgb);
+  --z-bar-text-rgb: var(--palette-white-rgb);
+  --z-nav-header-tint: var(--zad-col-nav-tint);
+  --z-sheet-mask: var(--zad-col-sheet-mask);
+  --z-bar-search: var(--zad-col-bar-search);
+
+  --z-nav-text-muted: var(--zad-col-nav-muted);
+  --z-nav-border: var(--zad-col-nav-border);
+  --z-nav-hover-bg: var(--zad-col-nav-hover);
+  --z-bar-text-muted: rgb(var(--palette-white-rgb) / 80%);
+}
+
+.zad.zad-nav-primary.zad-dark {
+  --z-nav-surface: var(--zad-col-nav-surface);
+  --z-nav-text: var(--zad-col-nav-text);
+  --z-nav-text-muted: var(--zad-col-nav-muted);
+  --z-nav-hover-bg: var(--zad-col-nav-hover);
+  --z-nav-border: var(--zad-col-nav-border);
+  --z-nav-surface-rgb: var(--zad-col-nav-surface-rgb);
+  --z-nav-text-rgb: var(--zad-col-nav-text-rgb);
+  --z-nav-active-text-rgb: var(--brand-ramp-950-rgb);
+
+  // the bar speaks the cream primary here, not the pattern's sky-tinted white
+  --z-bar-text: var(--color-primary);
+  --z-bar-text-rgb: var(--brand-ramp-rgb);
+  --z-bar-text-muted: rgb(var(--brand-ramp-rgb) / 80%);
+  --z-bar-hover: var(--zad-col-nav-hover);
+}

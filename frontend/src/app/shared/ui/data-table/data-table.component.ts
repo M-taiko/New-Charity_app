@@ -230,9 +230,7 @@ export class TableFooterCellDirective {
             [attr.aria-label]="'common.more_actions' | translate"
             [title]="'common.more_actions' | translate"
           >
-            <svg width="16" height="16" aria-hidden="true">
-              <use href="assets/icons/sprite.svg#tabler-dots-vertical" />
-            </svg>
+            <i class="pi pi-ellipsis-v" aria-hidden="true"></i>
           </button>
           <p-menu #settingsMenu appendTo="body" [model]="settingsItems()" popup="true" />
         </div>
@@ -458,7 +456,7 @@ export class TableFooterCellDirective {
           <tr>
             <td [colSpan]="tableColumnCount()">
               @for (s of [1, 2, 3, 4, 5]; track s) {
-                <div class="skeleton skeleton--row"></div>
+                <div class="skeleton z-skeleton skeleton--row"></div>
               }
             </td>
           </tr>

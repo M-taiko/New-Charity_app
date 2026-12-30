@@ -48,7 +48,7 @@ interface GovData {
   ],
   template: `
     <app-print-sheet orientation="landscape" [title]="'report.governorates.title' | translate">
-      <app-page-header [title]="'report.governorates.title' | translate" accent="reports" iconName="report-analytics">
+      <app-page-header [title]="'report.governorates.title' | translate" accent="reports" iconName="reports">
         <div actions><p-button [label]="'common.print' | translate" size="small" [outlined]="true" (click)="printPage()" /></div>
       </app-page-header>
 
@@ -77,7 +77,7 @@ interface GovData {
           </div>
 
           <div class="kpi-grid">
-            <app-stat-tile [label]="'report.governorates.col_total'" [value]="d.grand_total.total" accent="reports" iconName="report-analytics" />
+            <app-stat-tile [label]="'report.governorates.col_total'" [value]="d.grand_total.total" accent="reports" iconName="reports" />
             <app-stat-tile [label]="'report.governorates.col_approved'" [value]="d.grand_total.approved" iconName="approved" accent="reports" />
             <app-stat-tile [label]="'report.governorates.col_pending'" [value]="d.grand_total.pending" iconName="pending" accent="reports" />
             <app-stat-tile [label]="'report.governorates.col_rejected'" [value]="d.grand_total.rejected" iconName="declined" accent="reports" />
@@ -107,7 +107,7 @@ interface GovData {
           </app-data-table>
         }
         <div empty>
-          <app-empty-state [title]="'report.governorates.empty'" [text]="'common.no_data'" accent="reports" iconName="report-analytics" />
+          <app-empty-state [title]="'report.governorates.empty'" [text]="'common.no_data'" accent="reports" iconName="reports" />
         </div>
       </app-async-page>
     </app-print-sheet>

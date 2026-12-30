@@ -1,6 +1,6 @@
 // Settings (plan 20): organization name, email, logo.
 // T4-20: async-page form states; T4-23: app-form-section + app-field.
-import { Component, inject, resource, signal, viewChild } from '@angular/core';
+import { Component, effect, inject, resource, signal, viewChild } from '@angular/core';
 import { FormsModule } from '@angular/forms';
 import { TranslatePipe } from '@ngx-translate/core';
 import { HttpClient, HttpErrorResponse } from '@angular/common/http';
@@ -16,7 +16,12 @@ import { serverFieldError } from '@shared/lib/server-field-errors';
 import { FormSectionComponent } from '@shared/ui/form-section/form-section.component';
 import { UnsavedChangesDirective } from '@shared/ui/form/unsaved-changes.directive';
 import { CanDirective } from '@core/permissions/permissions';
-import type { ActionResponse } from '@shared/models/api.models';
+import type { ActionResponse, ItemResponse } from '@shared/models/api.models';
+
+interface OrganizationSettings {
+  organization_name?: string | null;
+  organization_email?: string | null;
+}
 
 /** Settings (plan 20): organization name, email, logo. */
 @Component({
@@ -24,7 +29,7 @@ import type { ActionResponse } from '@shared/models/api.models';
   standalone: true,
   imports: [TranslatePipe, FormsModule, ButtonModule, InputTextModule, FileUploadModule, PageHeaderComponent, AsyncPageComponent, FieldComponent, FormSectionComponent, UnsavedChangesDirective, CanDirective],
   template: `
-    <app-page-header [title]="'settings.title' | translate" />
+    <app-page-header [title]="'settings.title' | translate" accent="hr" iconName="sliders" />
 
     <app-async-page [resource]="settings" variant="form">
       <form (ngSubmit)="saveInfo()" appUnsavedChanges>
@@ -62,19 +67,21 @@ export class SettingsPage {
   /** W6: the info form reports its unsaved input; a save that was answered clears it */
   private readonly unsaved = viewChild(UnsavedChangesDirective);
 
-  settings = resource<Record<string, string | undefined>, unknown>({
-    loader: () => firstValueFrom(this.http.get<Record<string, string | undefined>>('/settings')),
+  settings = resource<OrganizationSettings, unknown>({
+    loader: () => firstValueFrom(this.http.get<ItemResponse<OrganizationSettings>>('/settings')).then((res) => res.data),
   });
 
   constructor() {
-    // prefill once loaded
-    setTimeout(() => {
-      const values = this.settings.value();
-      if (values) {
-        this.orgName.set(values.organization_name ?? '');
-        this.orgEmail.set(values.organization_email ?? '');
+    // the form takes what is saved the moment it arrives. It used to look once,
+    // 800ms after opening and one level too high in the answer: the fields stood
+    // empty, and saving them erased the organisation's name and address.
+    effect(() => {
+      const saved = this.settings.hasValue() ? this.settings.value() : null;
+      if (saved) {
+        this.orgName.set(saved.organization_name ?? '');
+        this.orgEmail.set(saved.organization_email ?? '');
       }
-    }, 800);
+    });
   }
 
   onLogoSelect(event: { files?: File[] }): void {

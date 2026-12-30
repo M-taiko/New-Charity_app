@@ -1,6 +1,149 @@
 # Design system — "مؤسسة نجيب سليم الخيرية"
 
+## The Zad UI pattern (2026-12) — the shell, the kit, the icons and the type
+
+The app's interface is the **Zad UI pattern**: a frozen UI system whose files
+live in the workspace as a byte-identical copy and are never edited.
+
+| Path | What |
+|---|---|
+| `src/styles/zad/` | the pattern's CSS (`zad-tokens`, `zad-shell`, `zad-nav`, `zad-kit`, `zad-controls`), the Rubik variable font, PrimeIcons |
+| `src/assets/zad/js/` | its scripts — `zad-ui.js` (shell behaviour), `chart-presets.js`, `zad-render.js` (the pattern's nav renderer, kept as the source of truth for the nav markup) and `zad-ui.d.ts` (their types) |
+| `src/styles/05-zad/` | the only place the pattern is adapted to this app (four partials below) |
+
+Load order (`angular.json`): the app's `main.scss`, then the pattern's files in
+its own order, then `05-zad/zad-theme.scss`.
+
+**The contract.** Tokens, shell, nav, dashboard kit, controls, icons and chart
+styling are FROZEN — values, class names and structure are the pattern's. The
+brand, the nav model, routes, user, languages, notifications, chart data and
+every page's text are the app's. The content section is free, built from the
+kit's classes and tokens.
+
+**Colours — the pattern without recolouring** (`05-zad/_remap.scss`). Every
+`--z-*` token keeps its name; the colour ones are re-pointed at the palette
+below: two ramps added to `_tokens.scss` (`--neutral-ramp-*`, the warm paper
+scale; `--brand-ramp-*`, brown in light and cream-led in dark) and the shell
+tints the pattern blends, resolved once (`--zad-*`). Slate → the neutral ramp,
+sky → the brand ramp; status colours stay green / amber / rose; the coloured
+shell (`zad-nav-primary`, the pattern's default) is the brand's ink. The
+geometry, spacing, radii, type scale, motion and icon tokens stay the
+pattern's, and the app's own tokens of those kinds are aliases of them (end of
+`_tokens.scss`).
+
+**Chrome 109** (`05-zad/_compat.scss`). The pattern blends with
+`color-mix()`; the remap declares the blended tokens solid, and the blended
+rule values plus one `light-dark()` are restated under
+`@supports not (color: color-mix(…))` with the pattern's own selectors.
+
+**Where the base rules meet the app** (`05-zad/_bridge.scss`). The pattern's
+base rules are unlayered and load last: an anchor with no class (a record link
+in a table or a list) keeps the link colour, PrimeNG's own anchors keep their
+paint (`color: revert-layer`), and the KPI label and unit read as muted text
+(the pattern's light ramp step is 1.7:1 under the warm palette).
+
+**The shell.** `<body class="zad zad-nav-primary zad-dark?">` is the pattern's
+root, set by `AppComponent`; `ZadUI.mount()` runs once, after the shell's first
+render (`ShellComponent` → `afterNextRender`, with the top bar in the DOM —
+the script measures it), and the shell is never torn down. Pages that stand
+without the chrome (`login`, `forbidden`, `not-found`) carry
+`data: { shellless: true }`. The nav's markup is the pattern's renderer's
+(`zad-render.js`): a module is the accordion's direct child
+(`div[appNavModule]`), because the script looks modules up that way.
+
+- **Top bar** in the pattern's fixed order: brand (the NS stamp + the
+  organisation's name) → open-page tabs → search (`#search`, the command
+  palette; Ctrl/Cmd+K is the script's) → language → dark toggle → notifications →
+  account.
+- **Open-page tabs are a working set, not a history.** A page is kept in the bar
+  only by a Ctrl+click (Cmd+click) on a link of the sidebar; visiting a page
+  records nothing; closing a tab only takes it out of the bar; the set survives
+  a reload (the pattern's `zad-tabs`). The pattern's script draws the strip;
+  `layout/tabs/open-tabs.component.ts` is the strip's host (`ul.z-tabs`) and
+  does what only the app can: a tab's link and a Ctrl+clicked sidebar link are
+  routed through Angular (heard before the script, which then only keeps the
+  tab), the tab of the page on screen — or of the record under it — is marked
+  after each navigation, the close buttons are named in Arabic, and the set
+  leaves with the person who kept it.
+- **Sidebar** (`layout/nav`): Home, **Quick access directly under it** (its own
+  item: the starred pages — until the first star, the role's most-used four —
+  each with its star), then the modules as an accordion whose branches are
+  sections; the pending counts ride the section headings. At most two modules
+  are unfolded — the page's own (its header cannot fold it) and one opened by
+  hand, which a navigation clears: that is the script's rule. The page's section
+  opens by itself and a click folds or unfolds any section (`NavStateService`); a
+  section is a row of its module — glyph, name, count pill, chevron — and its pages
+  hang from a guide line under the glyph (`05-zad/_nav.scss`);
+  the stars are the app's state. A page kept in Quick access is lit there alone.
+- **One nav mode.** The pattern's others (slim, slim-plus, overlay), its dock pill,
+  the neutral colour and the fullscreen button are not offered (owner's decision,
+  2026-12): `mountZadUi()` drops a choice kept from before. Below 960px the phone
+  sheet is the navigation.
+- **The breadcrumb** is the open page's path as the sidebar tells it: its
+  section (a heading — never a link), the pages above the record (links), then
+  the page on screen (never a link); each separator travels inside its crumb's
+  step. Sticky, `is-stuck` under scroll (the script's).
+- **Popovers** of the bar open under their own button (the script places them);
+  `core/zad/zad-popover.directive.ts` moves the focus in, traps Tab, and gives
+  the focus back to the opener.
+- A phone hides the language button; the bar is as tall as what it wraps — the script
+  measures it and publishes `--z-topbar-h`.
+
+**The kit on the app's components.** A shared component wears the kit's class
+and keeps its own BEM names as the hooks the gates and the specs read:
+`app-page-header` → `z-page-head` / `z-page-desc` / `z-page-actions`;
+`app-stat-tile` → `z-kpi` (glow, tone chip, 30px figure with its unit, the
+spark pinned to the card's bottom edge, `z-kpi-foot` and `z-kpi-delta`);
+`app-status-stamp` → `z-tag z-tag-rounded` with `-good / -info / -warn / -bad`;
+`app-empty-state` → `z-empty`; placeholders → `z-skeleton`; toasts →
+`z-toasts` / `z-toast-{info|success|danger}`; the chart card, the form
+section and the table card are the `z-card` values; tabs and the section nav
+are `z-tab`'s underline shape; PrimeNG takes its radii, control sizes, overlay
+radius and dialog paddings from the pattern's tokens through the preset
+(`core/theme/brand-preset.ts`). The KPI **grid** stays the app's own: it counts
+its tiles so the last row is never a lone card (the pattern's grid is a fixed
+1 / 2 / 3).
+
+**Charts** follow the pattern's rules with the charity's hues (`--chart-*`):
+11px muted ticks with 8px padding, a dashed grid at 16% of the muted tone and
+no border line; bars radius 6, at most 22px thick, a single-series row whose
+older bars fade toward 55% and the previous period muted at 30%; the donut's
+74% cutout, radius 8, spacing 3. **One tooltip for every chart**: the kit's
+`.z-chart-tooltip`, driven from Chart.js through `ZadUI.chartTip` — a heading
+naming the item, a line a series (its colour dot, its name, its money-formatted
+figure), placed above the pointer and kept inside the window.
+Tokens are read on `<body>` (the pattern's root).
+
+**Dialogs** stay PrimeNG's (focus restore, the phone sheet, the unsaved-changes
+question) at the pattern's `z-dialog` values, and take the pattern's rule that
+**a form's dialog is sized by its number of fields** (`app-form-dialog` counts
+its controls): up to five the pattern's dialog (32rem), six to nine twice the
+width (64rem, the fields in equal columns), ten or more the whole screen with
+the page behind it held still (`zad-blocked`).
+
+**Deliberate departures and kit gaps, recorded.** (1) The focus indicator of
+the five one-line control shapes stays W16's 2px outline — the pattern's 25%
+halo measures under 3:1 on the card. (2) PrimeNG dialogs stay PrimeNG's.
+(3) A button's label weight stays 600 (W14) where the pattern says 500. (4) The
+brand mark is the NS stamp in the pattern's logo slot; the pattern's is a wide
+wordmark. (5) In light theme the brand is the fill (500) and goes one step
+darker per state — the pattern's own relationship, with its sky 700 → 800 → 900
+— and muted text reads one step darker (`--neutral-ramp-600`), as the pattern
+does for AA. Two things the frozen script (1.1.0) does not do, kept on the
+app's side and worth carrying back into the pattern: **Quick access's heading
+has no handler** — `NavStateService.toggleQuick()` folds and unfolds it; **the
+strip's close buttons are named in English** ("Close …") — the tabs component
+names them in Arabic as they are drawn.
+
+---
+
 ## The Stitch redesign (RD phases — light + dark)
+
+> Historical: everything below describes the 2026-11/12 redesign that the
+> pattern now sits on. Its **colours** are still the app's (the re-pointing
+> above reads them); its **shell, fonts, icons and per-block geometry** are
+> superseded by the pattern — the sidebar, header menus, Tabler sprite and
+  IBM Plex / Cairo statements below are kept for the record only.
 
 The app runs on the **Naguib Selim Foundation** Stitch design system in BOTH
 themes. Every color lives in `_tokens.scss` once per theme; components and
@@ -26,8 +169,7 @@ per theme; tinted mini-card borders `--tint-blue/rose/green/amber-border`.
 
 ### Typography & shape (RD-1.4/1.5)
 
-- **Cairo** 600/700 (self-hosted subset, preloaded) is the display face for
-  titles/KPI figures; **IBM Plex Sans Arabic** 400/600 is body/UI.
+- ~~**Cairo** 600/700 … **IBM Plex Sans Arabic** 400/600~~ — superseded: the face is **Rubik** (the pattern's), for text and figures alike.
 - Type roles: page title = 24/32 w700 (`--text-2xl`), card title 18 w600,
   labels 12 w500/600, body 14; `tabular-nums` everywhere numbers compare.
 - Radii: `--radius-s 6 / m 8 / l 12 / xl 16 / full`. Motion fast = 150ms
@@ -440,7 +582,7 @@ fail there is not a gate** (`npm run e2e -- gates.spec.ts`, 60 tests).
 | page header holds the page (round 6) | a table, the state wrapper, the tab bar, a form, a KPI grid, a tile or a chart card is inside `app-page-header`. Three pages shipped with the header never closed — the table came out 0px wide and the page looked empty, through 288 green visits, because `<main>` still had its text. `npm run check:headers` catches it at the source first. |
 | table header is one row (round 6) | a sort arrow sits on a line of its own under its name, a name runs on more than one line, or a header is clipped — at both widths |
 | page at its top | a fresh navigation does not land at scrollY 0 |
-| the older gates | sideways scroll (also while loading), console/page errors, raw i18n keys, empty `<main>`, focus stolen on load, unresolved sprite refs, ellipsized numbers/dates, more than one active sidebar item, sidebar pitch > 48px, clipped header/action cells (1280), dashboard tile geometry and donut centre, unequal card heights and a row touching the next block, action buttons of different width (1280), a mobile-card variant |
+| the older gates | sideways scroll (also while loading), console/page errors, raw i18n keys, empty `<main>`, focus stolen on load, icons that are not PrimeIcons glyphs, ellipsized numbers/dates, more than one active sidebar item, sidebar pitch > 48px, clipped header/action cells (1280), dashboard tile geometry and donut centre, unequal card heights and a row touching the next block, action buttons of different width (1280), a mobile-card variant |
 
 Two things the matrix cannot see have a spec of their own, because a picture
 never shows them:

@@ -2,10 +2,15 @@ import { Injectable, signal } from '@angular/core';
 
 type Theme = 'light' | 'dark';
 
+/** the Zad UI pattern's own storage key — its toggle (ZadUI) reads it before the shell mounts */
+const ZAD_THEME_KEY = 'zad-theme';
+
 /**
- * Light/dark switching (plan 13). index.html applies the class before first
- * paint; this service owns changes after boot. Theme change is instant —
- * no animation, by design.
+ * Light/dark switching (plan 13). index.html applies the theme before first
+ * paint; this service owns it after boot and is the single source of truth —
+ * including for the Zad UI pattern, whose shell reads `zad-dark` on <body> and
+ * whose top-bar toggle reports back through the shell (the `zad:theme` event).
+ * Theme change is instant — no animation, by design.
  */
 @Injectable({ providedIn: 'root' })
 export class ThemeService {
@@ -27,6 +32,12 @@ export class ThemeService {
 
   private apply(theme: Theme): void {
     document.documentElement.setAttribute('data-theme', theme);
+    document.body.classList.toggle('zad-dark', theme === 'dark');
+    try {
+      localStorage.setItem(ZAD_THEME_KEY, theme);
+    } catch {
+      // storage blocked — the class on <body> still carries the theme for this session
+    }
     const meta = document.querySelector('meta[name="theme-color"]');
     meta?.setAttribute('content', theme === 'dark' ? '#12100E' : '#F4F3F1');
   }

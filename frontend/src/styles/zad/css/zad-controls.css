@@ -1,0 +1,482 @@
+/* ============================================================================
+   Zad UI Pattern - Controls  (FROZEN)
+   Buttons, inputs, segmented control, checkbox, switch, tags, badges, popover,
+   dialog, tooltip, toast, tabs, table. Ported from the Aura preset that Zad renders
+   (same paddings, radii, colours, focus rings). Scope: under `.zad`.
+   ============================================================================ */
+
+/* --- 1. BUTTON ------------------------------------------------------------- */
+.zad .z-btn {
+  display: inline-flex; align-items: center; justify-content: center; gap: .5rem;
+  position: relative; overflow: hidden; cursor: pointer; user-select: none;
+  padding: .5rem .75rem; border: 1px solid transparent; border-radius: var(--z-control-radius);
+  font: inherit; font-size: 1rem; font-weight: 500; line-height: 1.5; font-family: inherit;
+  color: var(--z-primary-contrast); background: var(--z-primary); border-color: var(--z-primary);
+  text-decoration: none; white-space: nowrap;
+  /* A button keeps its whole label: a crowded row wraps instead of cutting every button in it short. */
+  flex-shrink: 0; max-inline-size: 100%;
+  transition: background .2s, color .2s, border-color .2s, outline-color .2s, box-shadow .2s;
+  outline-color: transparent;
+}
+.zad .z-btn > .pi { font-size: 1rem; line-height: 1; }
+.zad .z-btn:not(:disabled, .is-disabled):hover  { background: var(--z-primary-hover); border-color: var(--z-primary-hover); }
+.zad .z-btn:not(:disabled, .is-disabled):active { background: var(--z-primary-active); border-color: var(--z-primary-active); }
+.zad .z-btn:focus-visible { box-shadow: 0 0 0 .25rem color-mix(in srgb, var(--z-focus-ring) 25%, transparent); outline: 0 none; }
+.zad .z-btn:disabled, .zad .z-btn.is-disabled { cursor: default; opacity: .6; }
+/* secondary */
+.zad .z-btn-secondary {
+  background: var(--z-surface-100); border-color: var(--z-surface-100); color: var(--z-surface-600);
+}
+.zad .z-btn-secondary:not(:disabled, .is-disabled):hover  { background: var(--z-surface-200); border-color: var(--z-surface-200); color: var(--z-surface-700); }
+.zad .z-btn-secondary:not(:disabled, .is-disabled):active { background: var(--z-surface-300); border-color: var(--z-surface-300); color: var(--z-surface-800); }
+.zad.zad-dark .z-btn-secondary { background: var(--z-surface-800); border-color: var(--z-surface-800); color: var(--z-surface-300); }
+.zad.zad-dark .z-btn-secondary:not(:disabled, .is-disabled):hover  { background: var(--z-surface-700); border-color: var(--z-surface-700); color: var(--z-surface-200); }
+.zad.zad-dark .z-btn-secondary:not(:disabled, .is-disabled):active { background: var(--z-surface-600); border-color: var(--z-surface-600); color: var(--z-surface-100); }
+/* text + outlined */
+.zad .z-btn-text { background: transparent; border-color: transparent; color: var(--z-primary); }
+.zad .z-btn-text:not(:disabled, .is-disabled):hover  { background: var(--z-highlight-bg); color: var(--z-primary-hover); border-color: transparent; }
+.zad .z-btn-text:not(:disabled, .is-disabled):active { background: var(--z-highlight-bg-focus); color: var(--z-primary-active); border-color: transparent; }
+.zad .z-btn-outlined { background: transparent; border-color: var(--z-primary); color: var(--z-primary); }
+.zad .z-btn-outlined:not(:disabled, .is-disabled):hover  { background: var(--z-highlight-bg); color: var(--z-primary-hover); border-color: var(--z-primary-hover); }
+.zad .z-btn-danger { background: var(--z-danger-strong); border-color: var(--z-danger-strong); color: #fff; }
+.zad .z-btn-danger:not(:disabled, .is-disabled):hover { filter: brightness(.94); }
+/* Primary-coloured words on a light surface need one more step than the same colour used as a fill. */
+.zad:not(.zad-dark) :is(.z-btn-outlined:not(.z-btn-danger), .z-btn-text, .z-tab.is-active) { color: var(--z-primary-800); }
+.zad:not(.zad-dark) .z-btn-outlined:not(.z-btn-danger) { border-color: var(--z-primary-400); }
+/* shapes + sizes */
+.zad .z-btn-icon-only { width: 2.25rem; padding-inline: 0; gap: 0; flex: none; }
+.zad .z-btn-rounded { border-radius: 2rem; }
+.zad .z-btn-rounded.z-btn-icon-only { height: 2.25rem; }
+.zad .z-btn-sm { font-size: .875rem; padding: .375rem .625rem; }
+.zad .z-btn-sm > .pi { font-size: .875rem; }
+.zad .z-btn-sm.z-btn-icon-only { width: 1.75rem; }
+.zad .z-btn-sm.z-btn-rounded.z-btn-icon-only { height: 1.75rem; }
+.zad .z-btn-lg { font-size: 1.125rem; padding: .625rem 1rem; }
+.zad .z-btn-lg > .pi { font-size: 1.125rem; }
+.zad .z-btn-lg.z-btn-icon-only { width: 2.625rem; }
+.zad .z-btn-lg.z-btn-rounded.z-btn-icon-only { height: 2.625rem; }
+.zad .z-btn-fluid { width: 100%; }
+.zad .z-btn-fluid.z-btn-icon-only { width: 2.25rem; }
+.zad .z-btn .pi:last-child:not(:first-child) { order: 1; }   /* trailing icon */
+/* A row of buttons. Not the top bar's `z-btn-bar`: that is one button of the bar, and it lights
+   up as a whole when the pointer is over any part of it. */
+.zad .z-button-row {
+  display: flex; flex-wrap: wrap; align-items: center; justify-content: center; gap: .5rem;
+  min-block-size: 3.14rem; min-inline-size: 0; padding: .875rem;
+}
+.zad .z-card-actions .z-button-row { min-block-size: 0; padding: 0; }
+.zad input[type='file'] { min-inline-size: 0; max-inline-size: 100%; }
+@media (max-width: 40rem) {
+  .zad .z-btn { white-space: normal; }
+  /* A label longer than the screen folds; inside a table the row keeps its height and scrolls. */
+  .zad .z-table .z-btn { white-space: nowrap; }
+  .zad .z-card-actions .z-button-row { justify-content: flex-start; }
+}
+
+/* --- 2. SEGMENTED CONTROL  (p-selectbutton) ------------------------------- */
+.zad .z-seg { display: inline-flex; user-select: none; vertical-align: bottom; border-radius: var(--z-control-radius); }
+.zad .z-seg-item {
+  display: inline-flex; cursor: pointer; position: relative; overflow: hidden;
+  padding: .25rem; border: 1px solid var(--z-surface-100); border-inline-start-width: 0;
+  background: var(--z-surface-100); color: var(--z-surface-500);
+  font: inherit; font-size: 1rem; font-weight: 500; line-height: 1.5;
+  transition: background .2s, color .2s, border-color .2s, outline-color .2s, box-shadow .2s;
+  outline-color: transparent;
+}
+.zad .z-seg-item:first-child { border-inline-start-width: 1px; border-start-start-radius: var(--z-control-radius); border-end-start-radius: var(--z-control-radius); }
+.zad .z-seg-item:last-child  { border-start-end-radius: var(--z-control-radius); border-end-end-radius: var(--z-control-radius); }
+.zad .z-seg-item > span { display: inline-flex; align-items: center; justify-content: center; gap: .5rem; padding: .125rem .625rem; border-radius: var(--z-control-radius); }
+.zad .z-seg-item:not(:disabled, .is-checked):hover { background: var(--z-surface-100); color: var(--z-surface-700); }
+.zad .z-seg-item.is-checked { background: var(--z-surface-0); border-color: var(--z-surface-100); color: var(--z-surface-900); }
+.zad .z-seg-item.is-checked > span { background: var(--z-surface-800); box-shadow: 0 1px 2px 0 rgba(0,0,0,.02), 0 1px 2px 0 rgba(0,0,0,.04); }
+/* The chosen option is a dark chip in both themes, so in light theme its label must not be dark too. */
+.zad:not(.zad-dark) .z-seg-item.is-checked > span { color: var(--z-surface-0); }
+.zad.zad-dark .z-seg-item { background: var(--z-surface-950); border-color: var(--z-surface-950); color: var(--z-surface-400); }
+.zad.zad-dark .z-seg-item:not(:disabled, .is-checked):hover { color: var(--z-surface-300); }
+.zad.zad-dark .z-seg-item.is-checked { background: var(--z-surface-950); color: var(--z-surface-0); }
+.zad.zad-dark .z-seg-item.is-checked > span { background: var(--z-surface-800); }
+.zad .z-seg-item:focus-visible { position: relative; z-index: 1; box-shadow: 0 0 0 .25rem color-mix(in srgb, var(--z-focus-ring) 25%, transparent); outline: 0 none; }
+.zad .z-seg-item > span > .pi { font-size: 1rem; color: var(--z-surface-500); }
+.zad .z-seg-item.is-checked > span > .pi { color: inherit; }
+.zad .z-seg-fluid { display: flex; width: 100%; }
+.zad .z-seg-fluid > .z-seg-item { flex: 1 1 0; }
+
+/* --- 3. TEXT FIELD --------------------------------------------------------- */
+.zad .z-input {
+  font: inherit; font-size: 1rem; color: var(--z-field-text); background: var(--z-field-bg);
+  padding: .5rem .75rem; border: 1px solid var(--z-field-border); border-radius: var(--z-control-radius);
+  appearance: none; outline-color: transparent; box-shadow: 0 0 #0000, 0 0 #0000, 0 1px 2px 0 rgba(18,18,23,.05);
+  transition: background .2s, color .2s, border-color .2s, outline-color .2s, box-shadow .2s;
+}
+.zad .z-input::placeholder { color: var(--z-field-placeholder); }
+.zad .z-input:enabled:hover  { border-color: var(--z-field-border-hover); }
+.zad .z-input:enabled:focus  { border-color: var(--z-primary); box-shadow: 0 0 0 .25rem color-mix(in srgb, var(--z-focus-ring) 25%, transparent); outline: 0 none; }
+.zad .z-input.is-invalid { border-color: var(--z-danger-strong); }
+.zad .z-input:disabled { opacity: 1; background: var(--z-field-disabled-bg); color: var(--z-field-disabled-text); cursor: default; }
+.zad .z-input-sm { font-size: .875rem; padding: .375rem .625rem; }
+.zad .z-input-lg { font-size: 1.125rem; padding: .625rem 1rem; }
+.zad .z-input-fluid { width: 100%; }
+/* field with leading icon */
+.zad .z-field { position: relative; display: inline-flex; align-items: center; }
+.zad .z-field > .z-input { padding-inline-start: 2.25rem; width: 100%; }
+.zad .z-field > .pi { position: absolute; inset-inline-start: .75rem; color: var(--z-surface-400); pointer-events: none; }
+.zad .z-field > .z-input:focus ~ .pi, .zad .z-field > .pi.has-focus { color: var(--z-primary); }
+.zad select.z-input { padding-inline-end: 2.25rem;
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='14' height='14' viewBox='0 0 24 24' fill='none' stroke='%2394a3b8' stroke-width='2.2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M6 9l6 6 6-6'/%3E%3C/svg%3E");
+  background-repeat: no-repeat; background-position: right .75rem center; }
+.zad .z-field-label { display: block; font-size: 1rem; font-weight: 500; margin-bottom: .5rem; }
+/* A field's own message sits under it, not at the top of the form: what is wrong, where to look. */
+.zad .z-field-error { display: flex; align-items: center; gap: .375rem; margin-top: .3rem; font-size: var(--z-text-sm); color: var(--z-bad-text); }
+.zad .z-field-hint { margin-top: .3rem; font-size: var(--z-text-sm); color: var(--z-muted); }
+
+/* --- 4. CHECKBOX + SWITCH (native, restyled to Aura) ---------------------- */
+.zad .z-check { display: inline-flex; align-items: center; gap: .5rem; cursor: pointer; font-size: 1rem; }
+.zad .z-check > input { appearance: none; width: 1.25rem; height: 1.25rem; margin: 0; flex: none; cursor: pointer;
+  border: 2px solid var(--z-field-border-hover); border-radius: var(--z-radius-xs); background: var(--z-field-bg); display: grid; place-content: center;
+  transition: background .2s, border-color .2s, box-shadow .2s; }
+.zad .z-check > input::before { content: ""; width: .75rem; height: .75rem; transform: scale(0); transition: transform .15s;
+  background: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%230f172a' stroke-width='3.4' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M5 12l5 5L20 7'/%3E%3C/svg%3E") center / contain no-repeat; }
+.zad .z-check > input:checked { background: var(--z-primary); border-color: var(--z-primary); }
+.zad .z-check > input:checked::before { transform: scale(1); }
+.zad .z-check > input:focus-visible { outline: 0 none; box-shadow: 0 0 0 .25rem color-mix(in srgb, var(--z-focus-ring) 25%, transparent); }
+.zad .z-switch { position: relative; display: inline-block; width: 2.25rem; height: 1.25rem; flex: none; }
+.zad .z-switch > input { appearance: none; margin: 0; width: 100%; height: 100%; cursor: pointer; border-radius: 2rem;
+  background: var(--z-surface-300); transition: background .2s, box-shadow .2s; }
+.zad .z-switch > input::after { content: ""; position: absolute; top: .1875rem; inset-inline-start: .1875rem; width: .875rem; height: .875rem; border-radius: 50%;
+  background: #fff; transition: transform .2s; box-shadow: 0 1px 2px rgba(0,0,0,.2); }
+.zad .z-switch > input:checked { background: var(--z-primary); }
+.zad .z-switch > input:checked::after { transform: translateX(1rem); }
+.zad .z-switch > input:focus-visible { outline: 0 none; box-shadow: 0 0 0 .25rem color-mix(in srgb, var(--z-focus-ring) 25%, transparent); }
+.zad[dir="rtl"] .z-switch > input:checked::after { transform: translateX(-1rem); }
+
+/* --- 5. TAG + BADGE -------------------------------------------------------- */
+.zad .z-tag { display: inline-flex; align-items: center; justify-content: center; gap: .25rem;
+  padding: .125rem .375rem; border-radius: var(--z-control-radius); font-size: .75rem; font-weight: 700; line-height: 1.5; white-space: nowrap;
+  background: var(--z-neutral-soft-bg); color: var(--z-neutral-soft-text); }
+.zad .z-tag > .pi { font-size: .625rem; }
+.zad .z-tag-rounded { border-radius: var(--z-radius-3xl); }
+.zad .z-tag-good    { background: var(--z-good-soft-bg);     color: var(--z-good-soft-text); }
+.zad .z-tag-bad     { background: var(--z-bad-soft-bg);      color: var(--z-bad-soft-text); }
+.zad .z-tag-warn    { background: var(--z-neutral-soft-bg);   color: var(--z-warn-text); }
+.zad:not(.zad-dark) .z-tag-warn { color: var(--z-amber-800); }
+.zad .z-tag-info    { background: var(--z-info-soft-bg);     color: var(--z-info-soft-text); }
+.zad .z-tag-primary { background: var(--z-info-soft-bg);     color: var(--z-primary-700); }
+.zad.zad-dark .z-tag-primary { color: var(--z-primary-300); }
+.zad .z-tag-contrast { background: var(--z-surface-950); color: var(--z-surface-0); }
+.zad.zad-dark .z-tag-contrast { background: var(--z-surface-0); color: var(--z-surface-950); }
+.zad .z-badge { display: inline-flex; align-items: center; justify-content: center; border-radius: var(--z-radius-md);
+  padding: 0 .375rem; min-width: 1.25rem; height: 1.25rem; font-size: .625rem; font-weight: 700; line-height: 1;
+  background: var(--z-primary); color: var(--z-primary-contrast); }
+.zad .z-badge-danger { background: var(--z-danger-strong); color: #fff; }
+.zad .z-badge-success { background: var(--z-tw-green-600, #00a63e); color: var(--z-surface-0); }
+.zad .z-badge-contrast { background: var(--z-surface-950); color: var(--z-surface-0); }
+.zad.zad-dark .z-badge-contrast { background: var(--z-surface-0); color: var(--z-surface-950); }
+.zad .z-badge-sm { font-size: .5rem; min-width: 1.125rem; height: 1.125rem; }
+.zad .z-badge-lg { font-size: .75rem; min-width: 1.5rem; height: 1.5rem; }
+.zad .z-badge-dot { width: .5rem; min-width: .5rem; height: .5rem; border-radius: 50%; padding: 0; }
+
+/* --- 6. POPOVER (menus, panels opened from the bar) ------------------------ */
+.zad .z-popover {
+  position: absolute; z-index: var(--z-i-popover); min-width: 12rem;
+  background: var(--z-card); color: var(--z-text); border: 1px solid var(--z-border);
+  border-radius: var(--z-radius-lg); box-shadow: var(--z-shadow-popover); padding: var(--z-sp-2);
+  margin-top: .5rem; display: none;
+}
+.zad .z-popover.is-open { display: block; }
+.zad .z-popover--bar { position: fixed; top: calc(var(--z-topbar-h) - .75rem); inset-inline-end: 1rem; margin: 0; }
+.zad .z-menu { display: flex; flex-direction: column; gap: 2px; padding: 0; margin: 0; list-style: none; }
+.zad .z-menu-item { display: flex; align-items: center; gap: .5rem; width: 100%; padding: .5rem .75rem; border-radius: var(--z-radius-sm);
+  color: var(--z-text); font-size: 1rem; text-decoration: none; cursor: pointer; background: none; border: 0; font: inherit; text-align: start; }
+.zad .z-menu-item > .pi { color: var(--z-surface-400); font-size: 1rem; }
+.zad .z-menu-item:hover, .zad .z-menu-item:focus-visible { background: var(--z-highlight-bg); color: var(--z-highlight-text); outline: 0 none; }
+.zad .z-menu-item.is-active { background: var(--z-highlight-bg); }
+.zad .z-menu-item:hover > .pi { color: var(--z-primary); }
+.zad .z-menu-sep { height: 1px; background: var(--z-border); margin: var(--z-sp-1) 0; }
+.zad .z-menu-item-danger { color: var(--z-danger-strong); }
+.zad .z-menu-item-danger > .pi { color: var(--z-danger-strong); }
+.zad .z-menu-end { margin-inline-start: auto; color: var(--z-muted); font-size: .875rem; }
+.zad .z-popover-head { display: flex; align-items: center; justify-content: space-between; gap: var(--z-sp-2); padding: .5rem .75rem; font-weight: 600; }
+.zad .z-popover-head .z-link { font-weight: 500; }
+
+/* --- 7. DIALOG ------------------------------------------------------------- */
+.zad .z-dialog-mask { position: fixed; inset: 0; z-index: var(--z-i-dialog-mask); background: var(--z-mask);
+  display: none; align-items: center; justify-content: center; padding: var(--z-sp-5); }
+.zad .z-dialog-mask.is-open { display: flex; }
+/* Sized by what is left of the screen once the browser's own bars are drawn. The mask is a
+   direct child of the root: rendered inside a sticky, animated or scrolling part of a page, the
+   dialog is held under the menu and the top bar instead of over them. */
+.zad .z-dialog {
+  width: min(100%, 32rem); max-height: 90dvh; display: flex; flex-direction: column;
+  background: var(--z-card); color: var(--z-text); border: 1px solid var(--z-border); border-radius: var(--z-radius-xl);
+  box-shadow: var(--z-shadow-modal);
+}
+/* A dialog takes the focus itself when it holds nothing to fill in; it needs no ring around it. */
+.zad .z-dialog:focus { outline: none; }
+.zad .z-dialog-head { display: flex; align-items: center; justify-content: space-between; gap: var(--z-sp-2); padding: var(--z-sp-4) var(--z-sp-5) 0; }
+.zad .z-dialog-title { font-size: var(--z-text-xl); font-weight: 700; min-inline-size: 0; }
+.zad .z-dialog-body { padding: var(--z-sp-4) var(--z-sp-5); overflow: auto; line-height: 1.5; }
+.zad .z-dialog-foot { display: flex; justify-content: flex-end; flex-wrap: wrap; gap: .5rem; padding: 0 var(--z-sp-5) var(--z-sp-5); }
+/* A form sits between the head and the foot. As a flex item that may not shrink, it would push
+   the buttons off a short screen. */
+.zad .z-dialog > form { display: flex; flex-direction: column; min-height: 0; }
+/* The size of a form's dialog follows the number of its fields, so a long form is not a tall
+   column of inputs. `ZadUI.fitForm(dialog)` sets the class from what is rendered: up to five
+   fields, the kit's own dialog; six to nine, twice the width; ten or more, the whole screen (the
+   margin keeps it a dialog on every screen, and the page behind it is held still). */
+.zad .z-dialog--double { width: 100%; max-width: 64rem; }
+.zad .z-dialog--fullscreen { width: 100%; height: 100%; max-height: none; }
+.zad .z-dialog--fullscreen > form { flex: 1 1 auto; min-height: 0; }
+@media (max-width: 40rem) {
+  .zad .z-dialog-mask:has(> .z-dialog--fullscreen) { padding: var(--z-sp-2); }
+  .zad .z-dialog-foot > .z-btn { flex: 1 1 auto; }
+}
+/* Fields in a dialog lie in as many columns as hold a whole one in the room there is. */
+.zad .z-dialog .z-grid-2 { grid-template-columns: repeat(auto-fit, minmax(min(100%, 15rem), 1fr)); }
+
+/* --- 8. TOOLTIP + TOAST ---------------------------------------------------- */
+.zad .z-tooltip { position: fixed; z-index: var(--z-i-tooltip); pointer-events: none;
+  background: var(--z-surface-700); color: var(--z-surface-0); padding: .375rem .625rem; border-radius: var(--z-radius-sm);
+  font-size: .875rem; box-shadow: var(--z-shadow-popover); display: none;
+  /* A control's few words, or a table cell's whole sentence: a long one folds, and stays inside the window. */
+  max-inline-size: min(28rem, calc(100vw - 2rem)); white-space: normal; overflow-wrap: anywhere; text-align: start; }
+.zad .z-tooltip.is-open { display: block; }
+.zad .z-tooltip::before { content: ""; position: absolute; inset-inline-start: 50%; bottom: -.3125rem; margin-inline-start: -.3125rem; width: .625rem; height: .625rem;
+  background: inherit; transform: rotate(45deg); }
+.zad .z-tooltip.is-below::before { bottom: auto; top: -.3125rem; }
+.zad .z-toasts { position: fixed; z-index: var(--z-i-toast); top: calc(var(--z-topbar-h) + 1rem); inset-inline-end: 1.25rem;
+  display: flex; flex-direction: column; gap: .75rem; width: min(22rem, calc(100vw - 2rem)); pointer-events: none; }
+.zad .z-toast { display: flex; align-items: flex-start; gap: .75rem; padding: var(--z-sp-4) var(--z-sp-5);
+  background: var(--z-card); color: var(--z-text); border: 1px solid var(--z-border); border-radius: var(--z-radius-lg);
+  box-shadow: var(--z-shadow-popover); border-inline-start-width: 4px; pointer-events: auto; }
+.zad .z-toast > .pi { font-size: var(--z-text-xl); }
+.zad .z-toast-info    { border-inline-start-color: var(--z-primary); }    .zad .z-toast-info > .pi    { color: var(--z-primary); }
+.zad .z-toast-success { border-inline-start-color: var(--z-good-text); }  .zad .z-toast-success > .pi { color: var(--z-good-text); }
+.zad .z-toast-warn    { border-inline-start-color: var(--z-warn-strong); } .zad .z-toast-warn > .pi    { color: var(--z-warn-text); }
+.zad .z-toast-danger  { border-inline-start-color: var(--z-danger-strong); } .zad .z-toast-danger > .pi  { color: var(--z-bad-text); }
+.zad .z-toast-body { flex: 1 1 auto; display: flex; flex-direction: column; gap: 2px; font-size: var(--z-text-sm); }
+.zad .z-toast-body > b { font-size: var(--z-text-base); font-weight: 600; }
+.zad .z-toast-body > span { color: var(--z-muted); }
+/* The button carries the icon classes itself, and the shell's button reset (`font-family: inherit`) outranks
+   `.pi`: without this its glyph never drew. */
+.zad button.z-toast-close { margin-inline-start: auto; color: var(--z-muted); font-family: 'primeicons'; font-size: .875rem; }
+
+/* --- 9. TABS (in-content, p-tabs) ------------------------------------------ */
+.zad .z-tabs { display: flex; flex-direction: column; }
+.zad .z-tabs-list { display: flex; gap: 0; border-bottom: 1px solid var(--z-border); margin: 0; padding: 0; list-style: none; min-inline-size: max-content; }
+.zad .z-tab { display: inline-flex; align-items: center; gap: .5rem; padding: .75rem 1.25rem; margin-bottom: -1px; cursor: pointer;
+  color: var(--z-muted); font-size: 1rem; font-weight: 500; border-bottom: 1px solid transparent; text-decoration: none; white-space: nowrap; }
+.zad .z-tab > .pi { font-size: .875rem; }
+.zad .z-tab:hover { color: var(--z-text); }
+.zad .z-tab.is-active { color: var(--z-primary); border-bottom-color: var(--z-primary); }
+.zad .z-tab:focus-visible { outline: 0 none; box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--z-focus-ring) 25%, transparent); border-radius: var(--z-radius-sm); }
+.zad .z-tabs-panels { padding-top: var(--z-sp-4); }
+.zad .z-panel[hidden] { display: none; }
+/* Tabs inside a page or a dialog share a class with the top bar's open-page tabs, whose side
+   margins, flex growth and place at the end of the wrapped bar are not theirs. */
+.zad :is(.z-page, .z-dialog) .z-tabs { order: 0; flex: none; margin: 0; }
+@media (max-width: 40rem) {
+  .zad .z-tab { padding-inline: .75rem; }
+}
+
+/* --- 10. TABLE (Zad list tables) ------------------------------------------- */
+.zad .z-table-wrap { overflow: auto; border: 1px solid var(--z-border); border-radius: var(--z-card-radius); background: var(--z-card); }
+.zad .z-table { width: 100%; border-collapse: collapse; font-size: var(--z-text-base); }
+.zad .z-table th { text-align: start; padding: var(--z-sp-3) var(--z-sp-4); font-weight: 600; color: var(--z-muted); font-size: var(--z-text-sm);
+  background: var(--z-surface-50); border-bottom: 1px solid var(--z-border); white-space: nowrap; position: sticky; top: 0; }
+.zad.zad-dark .z-table th { background: var(--z-surface-900); }
+.zad .z-table td { padding: var(--z-sp-3) var(--z-sp-4); border-bottom: 1px solid var(--z-border); vertical-align: middle; }
+.zad .z-table tbody tr:last-child td { border-bottom: 0; }
+.zad .z-table tbody tr:hover { background: var(--z-card-hover); }
+/* A cell's text stays on one line and the table scrolls sideways under its heading (the heading
+   is sticky), instead of each column folding into a tall, narrow stack. */
+.zad .z-table th, .zad .z-table td { white-space: nowrap; }
+.zad .z-table .is-num { text-align: end; font-variant-numeric: tabular-nums; }
+.zad .z-table .is-actions { text-align: end; white-space: nowrap; }
+/* Each cell's content sits in one `.z-cell`: a run of text read in the direction it was written
+   and aligned with its column. Free text that runs past a readable width is cut with an ellipsis
+   and shown whole by the kit's tooltip; a figure column is never cut; a column meant to be read
+   in full (`is-wrap` on the td) folds inside its cell instead. */
+.zad .z-table .z-cell { unicode-bidi: isolate; max-inline-size: 26rem; overflow: hidden; text-overflow: ellipsis; }
+.zad .z-table td.is-num .z-cell { max-inline-size: none; }
+.zad .z-table td.is-wrap .z-cell { max-inline-size: none; white-space: normal; overflow: visible; text-overflow: clip; }
+.zad[dir="ltr"] .z-table td:not(.is-num) > .z-cell { text-align: left; }
+.zad[dir="rtl"] .z-table td:not(.is-num) > .z-cell { text-align: right; }
+/* Figure columns keep the place they had on a right-to-left page: at the far end of the cell. */
+.zad[dir="rtl"] .z-table td.is-num > .z-cell { text-align: left; }
+/* A sortable heading is a `button.z-sort`; the heading the list is ordered by carries
+   `aria-sort` and reads as the active one. */
+.zad .z-sort { display: inline-flex; align-items: center; gap: .375rem; padding: 0; border: 0; background: none; color: inherit; font: inherit; cursor: pointer; }
+.zad .z-sort:hover { color: var(--z-text); }
+.zad .z-sort:focus-visible { outline: 2px solid var(--z-focus-ring); outline-offset: 2px; border-radius: var(--z-radius-xs); }
+.zad .z-sort > .pi { font-size: .75rem; }
+.zad .z-table th[aria-sort] { color: var(--z-primary); background: var(--z-highlight-bg); }
+.zad .z-table th[aria-sort] .z-sort { color: inherit; font-weight: 700; }
+.zad .z-table th[aria-sort] .z-sort > .pi { color: var(--z-primary); }
+.zad .z-toolbar { display: flex; align-items: center; gap: var(--z-sp-2); padding: var(--z-sp-4); border-bottom: 1px solid var(--z-border); flex-wrap: wrap; }
+.zad .z-toolbar > .z-spacer { flex: 1 1 auto; }
+/* The paginator stays put while the table above it scrolls sideways, and folds on a narrow one. */
+.zad .z-paginator { position: sticky; inset-inline-start: 0; display: flex; align-items: center; justify-content: space-between;
+  flex-wrap: wrap; gap: var(--z-sp-2) var(--z-sp-4); padding: var(--z-sp-3) var(--z-sp-4);
+  color: var(--z-muted); font-size: var(--z-text-sm); border-top: 1px solid var(--z-border); }
+.zad .z-pager { display: inline-flex; flex-wrap: wrap; gap: 2px; }
+.zad .z-pager > button { min-width: 2rem; height: 2rem; padding: 0 .5rem; display: inline-grid; place-items: center; border: 0; border-radius: var(--z-radius-sm);
+  background: none; color: var(--z-text); cursor: pointer; font: inherit; }
+.zad .z-pager > button:hover { background: var(--z-card-hover); }
+.zad .z-pager > button.is-active { background: var(--z-highlight-bg); color: var(--z-highlight-text); }
+.zad .z-pager > button:disabled { opacity: .5; cursor: default; }
+@media (max-width: 40rem) {
+  .zad .z-paginator { justify-content: center; }
+}
+
+/* --- 11. LIST TOOLBAR  (the row above every list) --------------------------- */
+/* One layout for them all: the search and the list's actions share the first line, the filters
+   wrap on the second. Each filter is a caption (`.z-list-toolbar-label`) over its control
+   (`.z-list-toolbar-control` on the control), and every control is one height, so a line reads
+   straight whatever it holds. */
+.zad .z-list-toolbar {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  align-items: end;
+  gap: .75rem;
+  padding: var(--z-sp-4);
+  border-bottom: 1px solid var(--z-border);
+}
+.zad .z-list-toolbar-search { display: flex; grid-column: 1; grid-row: 1; min-width: 0; max-width: 24rem; }
+.zad .z-list-toolbar-search > .z-field { width: 100%; }
+.zad .z-list-toolbar-filters { display: flex; grid-column: 1 / -1; grid-row: 2; flex-wrap: wrap; align-items: flex-end; gap: .75rem; min-width: 0; }
+/* With no search to open the first line, the filters take its place beside the actions. */
+.zad .z-list-toolbar:not(:has(> .z-list-toolbar-search)) > .z-list-toolbar-filters { grid-column: 1; grid-row: 1; }
+.zad .z-list-toolbar-field { display: flex; flex-direction: column; gap: .25rem; min-width: 0; }
+.zad .z-list-toolbar-label { font-size: var(--z-text-xs); font-weight: 500; line-height: 1.25; color: var(--z-muted); }
+.zad .z-list-toolbar-control { min-width: 9.5rem; }
+.zad .z-list-toolbar-control-date { min-width: 8.5rem; }
+.zad .z-list-toolbar-control-short { flex: none; min-width: 6.5rem; }
+.zad .z-list-toolbar-end { display: flex; grid-column: 2; grid-row: 1; flex-wrap: wrap; align-items: center; justify-content: flex-end; gap: .5rem; }
+@media (max-width: 40rem) {
+  .zad .z-list-toolbar { grid-template-columns: minmax(0, 1fr); padding: var(--z-sp-3); }
+  .zad .z-list-toolbar-search { grid-row: 1; max-width: none; }
+  .zad .z-list-toolbar-end { grid-column: 1; grid-row: 2; justify-content: flex-start; }
+  .zad .z-list-toolbar-filters,
+  .zad .z-list-toolbar:not(:has(> .z-list-toolbar-search)) > .z-list-toolbar-filters {
+    grid-column: 1;
+    grid-row: 3;
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(min(100%, 8.5rem), 1fr));
+  }
+  .zad .z-list-toolbar-field > .z-list-toolbar-control { inline-size: 100%; min-inline-size: 0; text-overflow: ellipsis; }
+  /* Filters and actions beside a page title share the width there. */
+  .zad .z-page-actions { inline-size: 100%; }
+  .zad .z-page-actions > .z-list-toolbar-field { flex: 1 1 8.5rem; }
+}
+
+/* --- 12. MULTI-SELECT  (a field for several answers) ------------------------ */
+/* A closed field like the kit's input; the choices open under it on the kit's popover layer. */
+.zad .z-multi { position: relative; display: flex; flex-direction: column; }
+.zad .z-multi-trigger {
+  display: flex; align-items: center; gap: .5rem; width: 100%; min-height: 2.5rem;
+  padding: .5rem .75rem; border: 1px solid var(--z-field-border); border-radius: var(--z-control-radius);
+  background: var(--z-field-bg); color: var(--z-field-text); font: inherit; text-align: start;
+  box-shadow: 0 1px 2px 0 rgba(18, 18, 23, 0.05);
+  transition: border-color .2s, box-shadow .2s;
+}
+.zad .z-multi-trigger:hover { border-color: var(--z-field-border-hover); }
+.zad .z-multi-trigger:focus-visible, .zad .z-multi-trigger.is-open {
+  border-color: var(--z-primary); box-shadow: 0 0 0 .25rem color-mix(in srgb, var(--z-focus-ring) 25%, transparent); outline: 0 none; }
+.zad .z-multi-trigger.is-invalid { border-color: var(--z-danger-strong); }
+.zad .z-multi-summary { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.zad .z-multi-chevron { flex: none; color: var(--z-surface-400); transition: transform .15s ease-out; }
+.zad .z-multi-trigger.is-open .z-multi-chevron { transform: rotate(180deg); }
+.zad .z-multi-list {
+  position: absolute; inset-block-start: calc(100% + .25rem); inset-inline: 0; z-index: var(--z-i-popover);
+  max-height: 15rem; overflow-y: auto; padding: var(--z-sp-2);
+  border: 1px solid var(--z-border); border-radius: var(--z-radius-lg); background: var(--z-card); box-shadow: var(--z-shadow-popover);
+}
+.zad .z-multi-option { display: flex; align-items: center; gap: .625rem; padding: .5rem .75rem; border-radius: var(--z-radius-sm); cursor: pointer; }
+/* An option with a line of detail under its name keeps its box level with the name, not the middle of both. */
+.zad .z-multi-option:has(.z-multi-text > :nth-child(2)) { align-items: flex-start; }
+.zad .z-multi-option:has(.z-multi-text > :nth-child(2)) > input { margin-block-start: .1875rem; }
+.zad .z-multi-option:hover, .zad .z-multi-option:focus-within { background: var(--z-highlight-bg); color: var(--z-highlight-text); }
+.zad .z-multi-option.is-disabled { cursor: default; opacity: .6; }
+.zad .z-multi-text { display: flex; flex-direction: column; min-width: 0; }
+.zad .z-multi-text > .z-card-hint { font-size: var(--z-text-sm); color: var(--z-muted); }
+
+/* --- 13. CHART TOOLTIP + POINTER AREAS ------------------------------------- */
+.zad .z-chart-tooltip {
+  position: fixed; z-index: var(--z-i-tooltip); display: none; flex-direction: column; gap: .125rem;
+  max-inline-size: 20rem; padding: .5rem .75rem; border-radius: var(--z-radius-sm);
+  background: var(--z-surface-700); color: var(--z-surface-0); font-size: .875rem; line-height: 1.4;
+  box-shadow: var(--z-shadow-popover); pointer-events: none;
+}
+.zad .z-chart-tooltip.is-open { display: flex; }
+.zad .z-chart-tooltip > b { font-weight: 600; }
+.zad .z-chart-tooltip-row { display: flex; align-items: center; gap: .5rem; white-space: nowrap; }
+.zad .z-chart-tooltip-dot { flex: none; width: .5rem; height: .5rem; border-radius: 50%; }
+.zad .z-chart-tooltip-label { opacity: .85; }
+.zad .z-chart-tooltip-value { margin-inline-start: auto; font-weight: 600; }
+/* Where the pointer is read over a bar chart: one see-through column a bar. */
+.zad .z-chart-hit-area { position: absolute; inset: 0; display: flex; }
+.zad .z-chart-hit-column:hover { fill: color-mix(in srgb, var(--z-text) 5%, transparent); }
+
+/* --- 14. LOADING PLACEHOLDERS  (shaped like the content) -------------------- */
+/* A table, a card, a record: each loads in its own shape, not one grey bar for all. `.z-skeleton`
+   is one shape; a block (`.z-skeleton-block`) is one light crossing all of its shapes at once. */
+.zad .z-skeleton-block { --z-skeleton-sweep: var(--z-card); position: relative; overflow: hidden; }
+.zad .z-skeleton-block-ground { --z-skeleton-sweep: var(--z-ground); }
+.zad .z-skeleton-block::after {
+  content: ""; position: absolute; inset: 0; pointer-events: none;
+  background: linear-gradient(90deg, transparent, color-mix(in srgb, var(--z-skeleton-sweep) 65%, transparent), transparent);
+  transform: translateX(-100%);
+  animation: z-skeleton-sweep 1.8s ease-in-out infinite;
+}
+.zad[dir="rtl"] .z-skeleton-block::after { animation-direction: reverse; }
+@keyframes z-skeleton-sweep { from { transform: translateX(-100%); } to { transform: translateX(100%); } }
+.zad .z-skeleton-block .z-skeleton { flex: none; max-inline-size: 100%; }
+.zad .z-skeleton-block .z-skeleton::after { content: none; }
+.zad .z-skeleton-block .z-table th { z-index: 1; }
+.zad .z-skeleton-block.z-kpi { animation: none; }
+.zad .z-skeleton-line { display: flex; align-items: center; block-size: 1.5rem; }
+.zad .z-skeleton-line > .z-skeleton { inline-size: 100%; block-size: .75rem; }
+.zad .z-skeleton-line-sm, .zad .z-skeleton-line-hint { block-size: 1.3125rem; }
+.zad .z-skeleton-line-hint { margin-block-start: var(--z-sp-1); }
+.zad .z-skeleton-line-sm > .z-skeleton, .zad .z-skeleton-line-hint > .z-skeleton { block-size: .625rem; }
+.zad .z-skeleton-line-title { block-size: 2.125rem; }
+.zad .z-skeleton-line-title > .z-skeleton { block-size: 1.25rem; }
+.zad .z-skeleton-line-figure { block-size: 2.375rem; }
+.zad .z-skeleton-line-figure > .z-skeleton { block-size: 1.5rem; }
+.zad .z-skeleton-rows { pointer-events: none; }
+.zad .z-skeleton-rows .is-num > * { margin-inline-start: auto; }
+.zad .z-skeleton-rows .is-num > .z-skeleton-line { justify-content: flex-end; }
+/* Data that arrives at once shows no placeholder at all: its place is kept, the shapes come a moment later. */
+.zad .z-skeleton-fade { animation: z-skeleton-in 0.25s ease-out 0.12s backwards; }
+@keyframes z-skeleton-in { from { opacity: 0; } }
+/* A ring with a hole, for the donut chart. */
+.zad .z-skeleton-ring { border-radius: 50%; mask: radial-gradient(closest-side, transparent 66%, #000 67%); }
+
+/* --- 15. RECORD KIT  (a record's facts and its history) --------------------- */
+.zad .z-fact-list { display: grid; grid-template-columns: repeat(auto-fit, minmax(13rem, 1fr)); gap: 1rem 1.5rem; }
+.zad .z-fact { display: flex; flex-direction: column; gap: .25rem; min-width: 0; }
+.zad .z-fact-term { font-size: var(--z-text-sm); color: var(--z-muted); }
+.zad .z-fact-value { font-size: var(--z-text-base); color: var(--z-text); overflow-wrap: anywhere; }
+.zad .z-fact-value-num { font-variant-numeric: tabular-nums; }
+.zad .z-timeline { display: flex; flex-direction: column; gap: 1rem; list-style: none; }
+.zad .z-timeline-row { display: grid; grid-template-columns: auto minmax(0, 1fr); gap: .75rem; align-items: start; }
+.zad .z-timeline-dot {
+  display: grid; place-items: center; width: 2rem; height: 2rem; border-radius: 50%;
+  background: var(--z-highlight-bg); color: var(--z-primary); font-size: var(--z-text-xs);
+}
+
+/* --- 16. MIXED-DIRECTION TEXT ---------------------------------------------- */
+/* A run of record text (`.z-bidi-text`, with `dir` set from its first strong letter) is its own
+   unit: read in the direction it was written, aligned with the rest of the column. Without the
+   isolation, punctuation around Latin text and figures — a minus sign, a bracket, the code after
+   a name — drifts to the other end on a right-to-left page. */
+.zad .z-bidi-text { unicode-bidi: isolate; }
+/* Codes, phone numbers and e-mail addresses are Latin and left-to-right in every locale; without
+   this an Arabic page reorders "+20 100 1234567" around the plus sign. */
+.zad .z-ltr-text { direction: ltr; unicode-bidi: isolate; white-space: nowrap; }
+
+@media (prefers-reduced-motion: reduce) {
+  .zad .z-skeleton-block::after { content: none; }
+  .zad .z-skeleton-fade { animation: none; }
+  .zad .z-multi-trigger, .zad .z-multi-chevron { transition: none; }
+}

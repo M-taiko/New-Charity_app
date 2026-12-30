@@ -31,7 +31,7 @@ interface Row {
   ],
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
-    <app-page-header [title]="'activity.title' | translate" />
+    <app-page-header [title]="'activity.title' | translate" accent="tasks" iconName="activity" />
 
     <app-async-page [resource]="data" variant="list">
       @if ((data.hasValue() ? data.value() : null); as page) {

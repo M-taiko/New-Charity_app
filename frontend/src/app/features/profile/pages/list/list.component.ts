@@ -48,7 +48,7 @@ import { AvatarComponent } from '@shared/ui/avatar/avatar.component';
     }
   `,
   template: `
-    <app-page-header [title]="'profile.title' | translate" />
+    <app-page-header [title]="'profile.title' | translate" accent="hr" iconName="profile" />
     <section class="form-section">
       <h3 class="form-section__title">{{ 'profile.title' | translate }}</h3>
       <app-key-value-list [items]="[

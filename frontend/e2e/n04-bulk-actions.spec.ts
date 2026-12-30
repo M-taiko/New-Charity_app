@@ -321,7 +321,7 @@ for (const theme of ['light', 'dark'] as const) {
       expect(new Set(tint).size, 'every rendered cell of a selected row has the same background').toBe(1);
       await page.screenshot({ path: `${OUT}/selection__${theme}__${width}.png`, animations: 'disabled' });
       // the bar is on screen whatever the scroll, inside the viewport, above what sits at the bottom
-      await page.evaluate(() => window.scrollTo(0, 500));
+      await page.evaluate(() => (document.querySelector('.z-workspace') as HTMLElement | null)?.scrollTo(0, 500));
       await page.waitForTimeout(400);
       const box = (await bar(page).boundingBox())!;
       expect(box.y).toBeGreaterThanOrEqual(0);

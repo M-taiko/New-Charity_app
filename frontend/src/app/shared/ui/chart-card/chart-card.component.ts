@@ -1,25 +1,15 @@
-import type {
-  ElementRef,
-  OnDestroy} from '@angular/core';
-import {
-  ChangeDetectionStrategy,
-  Component,
-  computed,
-  effect,
-  inject,
-  input,
-  signal,
-  viewChild,
-} from '@angular/core';
+import type { ElementRef, OnDestroy } from '@angular/core';
+import { ChangeDetectionStrategy, Component, computed, effect, inject, input, signal, viewChild } from '@angular/core';
 import { TranslatePipe, TranslateService } from '@ngx-translate/core';
 import { ButtonModule } from 'primeng/button';
 import { RouterLink } from '@angular/router';
 import { MoneyPipe } from '@shared/pipes/money.pipe';
 import { formatChartAmount, formatChartTick } from '@shared/lib/chart-format';
 import { chartIsEmpty } from '@shared/lib/chart-series';
-import { entityColorValue } from '@shared/lib/chart-colors';
+import { chartAlpha, entityColorValue } from '@shared/lib/chart-colors';
 import { MotionService } from '@core/motion/motion.service';
 import { ThemeService } from '@core/theme/theme.service';
+import { zadUi } from '@core/zad/zad-ui';
 import type { ModuleAccent } from '@shared/ui/icon/icon.component';
 import { EmptyStateComponent } from '@shared/ui/empty-state/empty-state.component';
 import { ChartPrintHelperComponent } from '../print-sheet/print-sheet.component';
@@ -34,6 +24,32 @@ export interface ChartSeries {
    * the position in the list, as before.
    */
   id?: string | number;
+}
+
+/** what the chart library hands over about the figure under the pointer */
+interface TooltipPoint {
+  readonly label: string;
+  readonly datasetIndex: number;
+  readonly parsed: number | { readonly x?: number; readonly y?: number };
+  readonly element: { options: { backgroundColor?: unknown; borderColor?: unknown } };
+}
+
+/** the call the chart library makes while the pointer rests on a figure */
+interface TooltipContext {
+  readonly chart: { readonly canvas: HTMLCanvasElement };
+  readonly tooltip: {
+    readonly opacity: number;
+    readonly caretX: number;
+    readonly caretY: number;
+    readonly title: string[];
+    readonly dataPoints: readonly TooltipPoint[];
+  };
+}
+
+/** the colour a figure is drawn in: a slice or bar by its fill, a line's point by its stroke */
+function pointColor(point: TooltipPoint): string {
+  const { backgroundColor, borderColor } = point.element.options;
+  return typeof backgroundColor === 'string' ? backgroundColor : typeof borderColor === 'string' ? borderColor : '';
 }
 
 /** One rendered legend row — chip color follows the series index (T7-03). */
@@ -80,11 +96,20 @@ export interface ChartLegendItem {
   standalone: true,
   imports: [TranslatePipe, ButtonModule, MoneyPipe, ChartPrintHelperComponent, RouterLink, EmptyStateComponent],
   template: `
-    <div class="chart-card" [attr.data-empty]="empty() && !loading()" [attr.data-view]="view()" [attr.data-loading]="loading() || null" [style.--chart-h]="height() + 'px'">
+    <div
+      class="chart-card"
+      [attr.data-empty]="empty() && !loading()"
+      [attr.data-view]="view()"
+      [attr.data-loading]="loading() || null"
+      [style.--chart-h]="height() + 'px'"
+    >
       <div class="chart-card__head">
         <span class="chart-card__title">{{ title() | translate }}</span>
         @if (viewAllRoute(); as link) {
-          <a [routerLink]="link" class="chart-card__viewall">{{ (viewAllLabel() || 'dashboard.bento.view_all') | translate }}</a>
+          <a [routerLink]="link" class="chart-card__viewall z-link">
+            {{ viewAllLabel() || 'dashboard.bento.view_all' | translate }}
+            <i class="pi pi-angle-right" aria-hidden="true"></i>
+          </a>
         }
         <span class="chart-card__spacer"></span>
         <!-- stopPropagation: the card may sit inside a routerLink wrapper —
@@ -109,12 +134,21 @@ export interface ChartLegendItem {
            nothing below the card moves when the data arrives -->
       <div class="chart-card__body">
         @if (loading()) {
-          <div class="chart-card__loading skeleton" role="status" [attr.aria-label]="'common.loading' | translate"></div>
+          <div
+            class="chart-card__loading skeleton"
+            role="status"
+            [attr.aria-label]="'common.loading' | translate"
+          ></div>
         } @else if (empty()) {
           <!-- nothing to plot: the shared empty state, compact (icon + one
                line) — the full one with its illustration stood taller than
                this body. The card head keeps its title and its "view all" link -->
-          <app-empty-state [compact]="true" [title]="emptyLabel() || 'chart.empty'" [accent]="accent()" [iconName]="iconName()" />
+          <app-empty-state
+            [compact]="true"
+            [title]="emptyLabel() || 'chart.empty'"
+            [accent]="accent()"
+            [iconName]="iconName()"
+          />
         } @else if (asTable()) {
           <table class="chart-card__table">
             <thead>
@@ -161,7 +195,15 @@ export interface ChartLegendItem {
               </li>
             }
           </ul>
-          <button type="button" class="chart-card__more chart-card__more--loading skeleton" disabled aria-hidden="true" tabindex="-1">&nbsp;</button>
+          <button
+            type="button"
+            class="chart-card__more chart-card__more--loading skeleton"
+            disabled
+            aria-hidden="true"
+            tabindex="-1"
+          >
+            &nbsp;
+          </button>
         } @else if (!empty() && !asTable()) {
           <!-- R2-04 legend rules: one chip per SERIES for compare charts; a
                per-slice legend for donuts ONLY (slice colours carry meaning);
@@ -172,7 +214,7 @@ export interface ChartLegendItem {
               <li>
                 <span class="chart-legend__item">
                   <span class="chart-legend__chip" [style.background]="mainColor()"></span>
-                  <span class="chart-legend__label">{{ (seriesLabel() || title()) | translate }}</span>
+                  <span class="chart-legend__label">{{ seriesLabel() || title() | translate }}</span>
                 </span>
               </li>
               <li>
@@ -201,7 +243,11 @@ export interface ChartLegendItem {
                     <span class="chart-ranked__amount u-bidi">{{ item.value | money: false }}</span>
                     <span class="chart-ranked__pct u-bidi">{{ item.percent }}%</span>
                     <span class="chart-ranked__track" aria-hidden="true">
-                      <span class="chart-ranked__fill" [style.width.%]="item.percent" [style.background]="item.color"></span>
+                      <span
+                        class="chart-ranked__fill"
+                        [style.width.%]="item.percent"
+                        [style.background]="item.color"
+                      ></span>
                     </span>
                   </button>
                 </li>
@@ -301,6 +347,38 @@ export class ChartCardComponent implements OnDestroy {
   /** N-09: one placeholder row per row the ranked legend can show */
   readonly legendSlots = computed(() => Array.from({ length: this.maxRanked() }, (_, i) => i));
 
+  /** the kit's chart tooltip: a heading naming the item under the pointer, then a line a series */
+  private showTooltip(context: TooltipContext): void {
+    const tip = zadUi()?.chartTip;
+    if (!tip) {
+      return;
+    }
+    const tooltip = context.tooltip;
+    const points = tooltip.dataPoints;
+    if (tooltip.opacity === 0 || points.length === 0) {
+      tip.hide();
+      return;
+    }
+    const rect = context.chart.canvas.getBoundingClientRect();
+    // UX-6.7: a line is the series' name (a compare chart names it in front of the amount —
+    // R4-02) and its money-formatted figure
+    tip.show(
+      tooltip.title[0] ?? points[0]?.label ?? '',
+      points.map((point) => {
+        const parsed = point.parsed;
+        const value = typeof parsed === 'number' ? parsed : (parsed.y ?? 0);
+        const nameKey = point.datasetIndex === 1 ? this.compareLabel() : this.seriesLabel();
+        return {
+          label: nameKey ? this.translate.instant(nameKey) : '',
+          value: this.tooltipMoney(value),
+          color: pointColor(point),
+        };
+      }),
+      Math.round(rect.left + tooltip.caretX),
+      Math.round(rect.top + tooltip.caretY),
+    );
+  }
+
   /** money-formatted tooltip line: the amount (minus first, Western digits)
    *  followed by the localized currency */
   private tooltipMoney(value: number): string {
@@ -313,19 +391,19 @@ export class ChartCardComponent implements OnDestroy {
 
   /**
    * The series palette comes from the --chart-* tokens (RD-1.1/RD-1.6) so both
-   * themes stay in sync — read at render time, never hardcoded hexes here.
+   * themes stay in sync — read at render time, never hardcoded hexes here. The
+   * tokens are read on <body>, the Zad UI pattern's root: the app's own tokens
+   * that follow the pattern are declared there, and :root's are inherited.
    */
   private readPalette(): string[] {
-    const styles = getComputedStyle(document.documentElement);
+    const styles = getComputedStyle(document.body);
     return Array.from({ length: 8 }, (_, i) => styles.getPropertyValue(`--chart-${i + 1}`).trim()).filter(Boolean);
   }
   private chart: { destroy: () => void; data: { labels: string[]; datasets: { data: number[] }[] } } | null = null;
   /** the live canvas — the print helper flattens it to an image on beforeprint (T6-70.5) */
   readonly printCanvas = signal<HTMLCanvasElement | null>(null);
-  private chartLib: (new (
-    el: HTMLCanvasElement,
-    cfg: Record<string, unknown>,
-  ) => { destroy: () => void }) | null = null;
+  private chartLib: (new (el: HTMLCanvasElement, cfg: Record<string, unknown>) => { destroy: () => void }) | null =
+    null;
 
   toggleView(event: Event): void {
     event.stopPropagation();
@@ -342,17 +420,35 @@ export class ChartCardComponent implements OnDestroy {
     const palette = this.readPalette();
     const visible = items.filter((_, i) => !hidden.has(i));
     const total = visible.reduce((sum, s) => sum + s.value, 0);
+    const colors = this.itemColors(items, palette);
     return items.map((s, i) => ({
       index: i,
       label: s.label,
       value: s.value,
       percent: total > 0 && !hidden.has(i) ? Math.round((s.value / total) * 100) : 0,
-      // N-07: a series that names its entity keeps that entity's colour on
-      // every chart; the rest follow their position in the list
-      color: s.id !== undefined ? entityColorValue(s.id, palette) : palette[i % palette.length],
+      color: colors[i],
       hidden: hidden.has(i),
     }));
   });
+
+  /**
+   * N-07: a series that names its entity keeps that entity's colour on every
+   * chart; the rest follow their position in the list. A doughnut is read by
+   * colour alone, so there a hue already worn by another slice gives way to the
+   * next free one — two slices in one blue could not be told apart.
+   */
+  private itemColors(items: readonly ChartSeries[], palette: readonly string[]): string[] {
+    const own = items.map((s, i) => (s.id !== undefined ? entityColorValue(s.id, palette) : palette[i % palette.length] ?? ''));
+    if (this.chartType() !== 'doughnut' || items.length > palette.length) {
+      return own;
+    }
+    const used = new Set<string>();
+    return own.map((color) => {
+      const free = used.has(color) ? palette.find((hue) => !used.has(hue) && !own.includes(hue)) ?? color : color;
+      used.add(free);
+      return free;
+    });
+  }
 
   visibleItems = computed(() => this.legendItems().filter((item) => !item.hidden));
 
@@ -376,7 +472,7 @@ export class ChartCardComponent implements OnDestroy {
 
   compareColor = computed(() => {
     this.theme.theme();
-    const styles = getComputedStyle(document.documentElement);
+    const styles = getComputedStyle(document.body);
     return styles.getPropertyValue('--chart-muted').trim() || '#cbd5e1';
   });
 
@@ -429,10 +525,7 @@ export class ChartCardComponent implements OnDestroy {
     // Load Chart.js once — use /auto which registers all scales and controllers
     if (!this.chartLib) {
       const mod = (await import('chart.js/auto')) as unknown as {
-        Chart: new (
-          el: HTMLCanvasElement,
-          cfg: Record<string, unknown>,
-        ) => { destroy: () => void };
+        Chart: new (el: HTMLCanvasElement, cfg: Record<string, unknown>) => { destroy: () => void };
       };
       this.chartLib = mod.Chart;
     }
@@ -451,16 +544,15 @@ export class ChartCardComponent implements OnDestroy {
     const labels = items.map((s) => s.label);
     const values = items.map((s) => s.value);
     const colors = items.map((s) => s.color);
-    const styles = getComputedStyle(document.documentElement);
-    // RD-1.6: every chart color comes from tokens — hairline grids, the donut
-    // track, tabular body font and inverted tooltip surfaces (light tooltips on
-    // #1F1B18 / dark tooltips on #F5EFE8, i.e. text/bg swapped per theme).
+    const styles = getComputedStyle(document.body);
+    // RD-1.6: every chart color comes from tokens. The values are the Zad UI
+    // pattern's chart rules: quiet scales (11px muted ticks with 8px padding,
+    // a dashed grid at 16% of the muted tone, no border line); the tooltip is
+    // the pattern's one chart tooltip for every chart (ZadUI.chartTip).
     const token = (name: string, fallback: string) => styles.getPropertyValue(name).trim() || fallback;
-    const textColor = token('--color-text', '#1f1b18');
-    const gridColor = token('--color-hairline', '#e2dcd4');
-    const font = { family: token('--font-ui', "'IBM Plex Sans Arabic', Tahoma, sans-serif") };
-    const tooltipBg = textColor === '#1f1b18' ? '#1f1b18' : '#f5efe8';
-    const tooltipFg = textColor === '#1f1b18' ? '#f5efe8' : '#3a261d';
+    const tickColor = token('--z-muted', '#6e655e');
+    const gridColor = chartAlpha(token('--z-muted', '#6e655e'), 0.16);
+    const font = { family: token('--font-ui', 'Rubik, Helvetica, Arial, sans-serif'), size: 12 };
     const type = this.chartType();
     // B-07.2: one series = one colour; the compare series gets --chart-muted
     const mainColor = token('--chart-1', '#5c4033');
@@ -469,7 +561,16 @@ export class ChartCardComponent implements OnDestroy {
     // N-07: bars that each stand for an entity (every series names its id)
     // wear that entity's colour, so a direction is the same colour here as in
     // the donut and in the legend. A bar chart without ids stays one colour.
-    const entityBars = type === 'bar' && !this.hasCompare() && this.series().length > 0 && this.series().every((s) => s.id !== undefined);
+    const entityBars =
+      type === 'bar' &&
+      !this.hasCompare() &&
+      this.series().length > 0 &&
+      this.series().every((s) => s.id !== undefined);
+    // the pattern's bar rules: radius 6, at most 22px thick, and a single-series
+    // row whose older bars fade toward 55% (the newest is the full colour)
+    const barCount = Math.max(1, values.length);
+    const barFade = (ctx: { dataIndex?: number }): string =>
+      chartAlpha(mainColor, 1 - ((barCount - 1 - (ctx.dataIndex ?? 0)) * 0.45) / Math.max(1, barCount - 1));
 
     const seriesName = this.translate.instant(this.seriesLabel() || this.title());
     const lineDataset = {
@@ -486,17 +587,18 @@ export class ChartCardComponent implements OnDestroy {
     };
     const barDataset = {
       data: values,
-      backgroundColor: entityBars ? colors : mainColor,
+      backgroundColor: entityBars ? colors : this.hasCompare() ? mainColor : barFade,
       hoverBackgroundColor: entityBars ? colors.map((color) => this.darken(color)) : hoverMain,
-      borderRadius: 4,
-      maxBarThickness: 32,
+      borderRadius: 6,
+      maxBarThickness: 22,
     };
+    // the previous period: the muted tone at 30% (the pattern's 28–35%)
     const compareBars = {
       data: (this.compare() ?? []).map((s, i) => (items[i] ? s.value : null)),
-      backgroundColor: compareColor,
+      backgroundColor: chartAlpha(compareColor, 0.3),
       hoverBackgroundColor: this.darken(compareColor, 0.9),
-      borderRadius: 4,
-      maxBarThickness: 32,
+      borderRadius: 6,
+      maxBarThickness: 22,
     };
 
     // B-07.3 + R4-02: Western digits everywhere — compact ticks (70K / 1.2M),
@@ -509,7 +611,8 @@ export class ChartCardComponent implements OnDestroy {
         labels,
         datasets:
           type === 'doughnut'
-            ? [{ data: values, backgroundColor: colors, borderWidth: 0 }]
+            ? // the pattern's doughnut: cutout 74%, no border, radius 8, spacing 3, hover offset 8
+              [{ data: values, backgroundColor: colors, borderWidth: 0, borderRadius: 8, spacing: 3, hoverOffset: 8 }]
             : type === 'line'
               ? [lineDataset]
               : this.hasCompare()
@@ -527,49 +630,57 @@ export class ChartCardComponent implements OnDestroy {
         resizeDelay: 150,
         // horizontal bars for orientation 'y' (P-08/_5)
         ...(type === 'bar' ? { indexAxis: this.orientation() } : {}),
-        animation: this.motion.level() === 'off'
-          ? false
-          : this.motion.level() === 'full'
-            ? { duration: 800, easing: 'easeOutQuart', delay: (ctx: { type?: string; dataIndex?: number }) => (ctx.type === 'data' ? (ctx.dataIndex ?? 0) * 90 : 0) }
-            : { duration: 350 },
+        animation:
+          this.motion.level() === 'off'
+            ? false
+            : this.motion.level() === 'full'
+              ? {
+                  duration: 800,
+                  easing: 'easeOutQuart',
+                  delay: (ctx: { type?: string; dataIndex?: number }) =>
+                    ctx.type === 'data' ? (ctx.dataIndex ?? 0) * 90 : 0,
+                }
+              : { duration: 350 },
         plugins: {
           // the legend is the HTML list under the canvas — never canvas dots (T7-03)
           legend: { display: false },
+          // one tooltip for every chart (the pattern's): the kit draws it, names the
+          // item as its heading and a line a series, and keeps it inside the window
           tooltip: {
-            titleColor: tooltipFg,
-            bodyColor: tooltipFg,
-            backgroundColor: tooltipBg,
-            titleFont: font,
-            bodyFont: font,
-            padding: 8,
-            cornerRadius: 8,
-            // UX-6.7: money-formatted tooltips — tabular figures + the currency label
-            callbacks: {
-              // UX-6.7: money-formatted tooltips. A compare chart names the
-              // series in front of the amount (R4-02: the income bars carried
-              // no name at all, in the legend or here)
-              label: (ctx: { parsed: number | { x?: number; y?: number }; label?: string; datasetIndex?: number }) => {
-                const parsed = typeof ctx.parsed === 'number' ? ctx.parsed : (ctx.parsed?.y ?? 0);
-                const nameKey = ctx.datasetIndex === 1 ? this.compareLabel() : this.seriesLabel();
-                const prefix = this.hasCompare() && nameKey ? `${this.translate.instant(nameKey)}: ` : '';
-                return ` ${prefix}${this.tooltipMoney(parsed)}${ctx.label ? ` — ${ctx.label}` : ''}`;
-              },
+            enabled: false,
+            external: (context: TooltipContext) => {
+              this.showTooltip(context);
             },
           },
         },
         ...(type === 'doughnut'
-          ? { cutout: '68%' }
+          ? { cutout: '74%' }
           : {
               scales: {
                 // P-08/_5: orientation 'y' flips the axes — horizontal bars
                 // (value ticks ride the x axis, labels the y axis)
                 [this.orientation() === 'y' ? 'x' : 'y']: {
                   beginAtZero: true,
-                  ticks: { color: textColor, precision: 0, font, callback: tickCallback },
+                  border: { display: false, dash: [4, 4] },
+                  ticks: {
+                    color: tickColor,
+                    precision: 0,
+                    font: { family: font.family, size: 11 },
+                    padding: 8,
+                    callback: tickCallback,
+                  },
                   grid: { color: gridColor },
                 },
                 [this.orientation() === 'y' ? 'y' : 'x']: {
-                  ticks: { color: textColor, font, maxRotation: 0, autoSkip: true, maxTicksLimit: this.isNarrow() ? 4 : 8 },
+                  border: { display: false },
+                  ticks: {
+                    color: tickColor,
+                    font: { family: font.family, size: 11 },
+                    padding: 8,
+                    maxRotation: 0,
+                    autoSkip: true,
+                    maxTicksLimit: this.isNarrow() ? 4 : 8,
+                  },
                   grid: { display: false },
                 },
               },
@@ -586,7 +697,7 @@ export class ChartCardComponent implements OnDestroy {
       const plot = el.parentElement;
       const total = plot?.querySelector<HTMLElement>('.chart-card__total') ?? null;
       if (total && el.clientWidth > 0) {
-        const hole = el.clientWidth * 0.68; // cutout
+        const hole = el.clientWidth * 0.74; // cutout
         const budget = hole * 0.85;
         const raw = this.visibleTotal();
         const full = raw.toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 });

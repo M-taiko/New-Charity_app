@@ -2,12 +2,27 @@
   position: sticky;
   inset-block-end: 0;
   background: var(--color-surface);
-  border-block-start: 1px solid var(--color-hairline);
+  border: 1px solid var(--color-hairline);
+  border-radius: var(--radius-l);
   padding: var(--space-3) var(--space-4);
   display: flex;
+  flex-wrap: wrap;
   gap: var(--space-2);
   justify-content: flex-end;
   z-index: 10;
+}
+
+/* a bar above the record it acts on keeps the page's rhythm */
+.sticky-actions:not(:last-child) {
+  margin-block-end: var(--z-page-gap);
+}
+
+/* a phone's bottom corners belong to the menu button and the quick-expense
+   pill: a bar stuck to the bottom edge had its buttons underneath them */
+@media (max-width: 640px) {
+  .sticky-actions {
+    position: static;
+  }
 }
 
 /* R5-01: a bar with no action in it must not exist as a strip. The two pages

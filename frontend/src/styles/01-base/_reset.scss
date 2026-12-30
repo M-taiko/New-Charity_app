@@ -1,55 +1,24 @@
-// Minimal reset + document defaults. Logical properties only (plan 15.7).
+// Document defaults. Under <body class="zad"> the Zad UI pattern's base
+// (styles/zad/css/zad-shell.css) owns box-sizing, type, anchors, lists, focus
+// rings, selection and scrollbars — nothing here repeats those. What stays is
+// what the pattern does not carry: the root element, form controls, native drag,
+// PrimeNG's scroll lock and the skip link. Logical properties only (plan 15.7).
 *,
 *::before,
 *::after {
   box-sizing: border-box;
 }
 
+/* No reserved scrollbar gutter (W21 used to keep one): inside the shell the
+   document never scrolls — the page scrolls in the workspace — so the gutter
+   only left a strip beside the fixed bar. */
 html {
   height: 100%;
-  /* W21 (round 6, F-150): the skeleton-to-content jump was the scrollbar appearing —
-     reserve its gutter from the first paint */
-  scrollbar-gutter: stable;
-  /* W21 (round 6, F-094): a focused control must not sit under the sticky top bar or
-     the sticky action bar when the browser scrolls it into view */
-  scroll-padding-block: calc(var(--topbar-h) + var(--space-2)) calc(66px + var(--space-2));
 }
 
 body {
   margin: 0;
   min-height: 100%;
-  font-family: var(--font-ui);
-  font-size: var(--text-sm);
-  line-height: 1.7;
-  color: var(--color-text);
-  background: var(--color-bg);
-  -webkit-font-smoothing: antialiased;
-}
-
-h1,
-h2,
-h3,
-h4,
-h5,
-h6 {
-  margin: 0;
-  line-height: 1.4;
-  font-weight: 600;
-}
-
-p {
-  margin: 0;
-}
-
-a {
-  color: var(--color-primary);
-  text-decoration: none;
-}
-
-img,
-svg {
-  display: block;
-  max-width: 100%;
 }
 
 button,
@@ -60,75 +29,14 @@ textarea {
   color: inherit;
 }
 
-// Native UI follows the palette (10.1.6)
-::selection {
-  background: var(--color-primary-soft);
-  color: var(--color-text);
-}
-
-:focus-visible {
-  outline: 2px solid var(--color-focus);
-  outline-offset: 2px;
-}
-
-::-webkit-scrollbar {
-  width: 10px;
-  height: 10px;
-}
-
-::-webkit-scrollbar-thumb {
-  background: var(--color-hairline);
-  border-radius: var(--radius-m);
-}
-
-::-webkit-scrollbar-track {
-  background: var(--color-surface-inset);
-}
-
-
-/* ── All SVG icons: no fill, stroke follows parent color ──────── */
-/* This must be global because SVGs appear in many components     */
-/* that don't use the <app-icon> wrapper component.               */
-
-/* Nothing is natively draggable (T6-17): links, images and SVG icons
-   must not start ghost drags. Table column reorder is driven by
-   PrimeNG on the header cell, not by native drag. */
+/* Nothing is natively draggable (T6-17): links, images and icons must not start
+   ghost drags. Table column reorder is driven by PrimeNG on the header cell, not
+   by native drag. */
 img,
 a,
-svg {
+svg,
+.pi {
   -webkit-user-drag: none; /* stylelint-disable-line property-no-unknown -- the only native-drag switch Chrome supports */
-}
-
-svg {
-  &[viewBox] {
-    display: inline-block;
-    vertical-align: middle;
-  }
-}
-
-/* Every SVG that references the sprite gets outline-style icons */
-svg:has(use[href*='sprite.svg']) {
-  fill: none;
-  stroke: currentColor;
-  stroke-width: 1.8;
-  stroke-linecap: round;
-  stroke-linejoin: round;
-}
-
-/* Inline SVGs in buttons and links also follow parent color */
-button svg,
-a svg,
-.sidebar__link svg,
-.topbar__icon-btn svg,
-.bottom-nav__item svg,
-.notification-bell svg,
-.login__eye svg,
-.login__input-icon svg,
-.login__error svg,
-.stat-tile__label svg,
-.empty-state svg {
-  fill: none;
-  stroke: currentColor;
 }
 
 /* PrimeNG icons (pi pi-*) inherit button color */
@@ -141,17 +49,6 @@ body:has(.p-dialog-mask),
 body:has(.p-sidebar-mask) {
   overflow: hidden;
 }
-
-// ── PrimeNG overlay positioning (appendTo="body" — needs fixed z-index) ──
-.p-select-overlay,
-.p-menu,
-.p-dialog,
-.p-datepicker-panel {
-  font-family: var(--font-ui);
-}
-
-// ── Dark mode overlays use the mid surface, not PrimeNG default grey ──
-
 
 /* ── Skip to content (a11y) — visible only on keyboard focus ── */
 .skip-link {
@@ -172,16 +69,4 @@ body:has(.p-sidebar-mask) {
   transform: none;
   outline: 2px solid var(--color-focus);
   outline-offset: 2px;
-}
-
-/* ── No underlines anywhere: links, hints, all states ── */
-a,
-a:hover,
-a:focus,
-a:visited,
-a:active,
-u,
-.text-link,
-[role='link'] {
-  text-decoration: none;
 }

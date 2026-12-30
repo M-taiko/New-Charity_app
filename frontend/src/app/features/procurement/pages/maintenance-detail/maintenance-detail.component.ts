@@ -107,15 +107,15 @@ interface MaintenanceDetail { id: number; [key: string]: string | number | boole
 
             <div class="detail-grid u-mt-4">
               <section class="detail-card">
-                <header class="detail-card-head">
+                <header class="detail-card__head">
                   <app-icon name="info" [size]="16" />
                   <span>{{ 'procurement.maintenance.form.description' | translate }}</span>
                 </header>
-                <div class="detail-card-body">
+                <div class="detail-card__body">
                   @if (item.description) {
-                    <p class="maintenance-detail__text">{{ item.description }}</p>
+                    <p class="detail-card__text">{{ item.description }}</p>
                   } @else {
-                    <p class="u-muted maintenance-detail__text">{{ 'procurement.maintenance.detail.no_description' | translate }}</p>
+                    <p class="u-muted detail-card__text">{{ 'procurement.maintenance.detail.no_description' | translate }}</p>
                   }
                 </div>
               </section>
@@ -123,11 +123,11 @@ interface MaintenanceDetail { id: number; [key: string]: string | number | boole
               <!-- the outcome: only the part that applies to this request -->
               @if (statusOf(item) === 'rejected') {
                 <section class="detail-card detail-card--danger">
-                  <header class="detail-card-head">
+                  <header class="detail-card__head">
                     <app-icon name="rejected" [size]="16" />
                     <span>{{ 'procurement.maintenance.detail.rejection' | translate }}</span>
                   </header>
-                  <div class="detail-card-body">
+                  <div class="detail-card__body">
                     <dl class="key-value-list">
                       <div class="key-value-list__item">
                         <dt class="key-value-list__key">{{ 'procurement.maintenance.detail.rejected_by' | translate }}</dt>
@@ -142,11 +142,11 @@ interface MaintenanceDetail { id: number; [key: string]: string | number | boole
                 </section>
               } @else {
                 <section class="detail-card">
-                  <header class="detail-card-head">
+                  <header class="detail-card__head">
                     <app-icon name="success" [size]="16" />
                     <span>{{ 'procurement.maintenance.detail.processing' | translate }}</span>
                   </header>
-                  <div class="detail-card-body">
+                  <div class="detail-card__body">
                     <dl class="key-value-list">
                       <div class="key-value-list__item">
                         <dt class="key-value-list__key">{{ 'procurement.maintenance.detail.resolution_notes' | translate }}</dt>

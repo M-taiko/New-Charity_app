@@ -58,7 +58,7 @@ interface TreasuryRow {
     ActionButtonComponent, ChartCardComponent, CanDirective,
   ],
   template: `
-    <app-page-header [title]="'treasury.list.title' | translate" subtitle="treasury.list.subtitle">
+    <app-page-header [title]="'treasury.list.title' | translate" subtitle="treasury.list.subtitle" accent="treasury" iconName="treasury">
       <div actions class="u-flex u-gap-2 u-flex-wrap">
         <!-- P-06/D-03: primary record-expense + one secondary transfer;
              donation + add-treasury moved into the "⋯" menu -->
@@ -82,7 +82,7 @@ interface TreasuryRow {
         <div class="kpi-grid">
           @for (t of treasuries(); track t.id) {
             <a class="tile-link" [routerLink]="['/treasury', t.id]">
-              <app-stat-tile [label]="t.name" [value]="t.balance" [money]="true" iconName="custody" accent="treasury" [caption]="'treasury.list.transactions_count'" [captionParams]="{ n: t.transactions_count ?? 0 }" />
+              <app-stat-tile [label]="t.name" [value]="t.balance" [money]="true" iconName="custody" accent="treasury" [caption]="'treasury.list.transactions_n'" [captionParams]="{ n: t.transactions_count ?? 0 }" />
             </a>
           }
         </div>
@@ -143,7 +143,7 @@ interface TreasuryRow {
         </app-data-table>
       }
       <div empty>
-        <app-empty-state [title]="'treasury.list.empty' | translate" [text]="'treasury.list.empty_text' | translate" accent="treasury" iconName="building-bank">
+        <app-empty-state [title]="'treasury.list.empty' | translate" [text]="'treasury.list.empty_text' | translate" accent="treasury" iconName="treasury">
           <p-button [label]="'treasury.list.add' | translate" size="small" routerLink="/treasury/new" />
         </app-empty-state>
       </div>
@@ -376,7 +376,7 @@ export class TreasuryListPage {
       // W9 (round 6): the writes only for a user who manages the treasury (the server answers 403 otherwise)
       { icon: 'wallet', label: 'treasury.list.receive_donation', visible: this.auth.can('may_manage_treasury'), handler: () => { this.openDonation(row); } },
       { icon: 'pencil', label: 'common.edit', visible: this.auth.can('may_manage_treasury'), route: ['/treasury', row.id, 'edit'] },
-      { icon: 'arrows-exchange', label: 'treasury.list.transfer', visible: this.auth.can('may_manage_treasury'), route: ['/treasury', 'transfer'] },
+      { icon: 'transfer', label: 'treasury.list.transfer', visible: this.auth.can('may_manage_treasury'), route: ['/treasury', 'transfer'] },
       { icon: 'trash', label: 'common.delete', severity: 'danger', visible: this.auth.can('may_manage_treasury'), handler: () => { this.openDelete(row); } },
     ];
   }

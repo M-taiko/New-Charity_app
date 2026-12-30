@@ -40,7 +40,7 @@ interface ApprovedCase { id: number; name: string }
   imports: [UnsavedChangesDirective, ValidSubmitDirective, CanDirective, TranslatePipe, RouterLink, FormsModule, ButtonModule, InputNumberModule, InputTextModule, TextareaModule, SelectModule, DatePickerModule, PageHeaderComponent, AsyncPageComponent, FormSectionComponent, FieldComponent, DirectionPickerComponent, LineItemsEditorComponent, AttachmentFieldComponent, KeyValueListComponent, ActionButtonComponent],
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
-    <app-page-header [title]="'expense.form.request_title' | translate" accent="expenses" iconName="receipt-2">
+    <app-page-header [title]="'expense.form.request_title' | translate" accent="expenses" iconName="expense">
       <div actions>
         <p-button [label]="'common.back_to_list' | translate" size="small" [text]="true" [routerLink]="['/expenses', id()]" />
       </div>

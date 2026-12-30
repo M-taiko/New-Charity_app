@@ -7,11 +7,11 @@
    W13 (round 6): only a TEXT or OUTLINED danger button stays out — a filled
    one keeps the white label (the reset's `color: inherit` had made its ink
    dark on red, 3.6:1; white on it is 4.7:1). */
-:root:not([data-theme="dark"]) .p-button:not(.p-button-outlined, .p-button-text, .p-button-secondary, .p-button-danger:is(.p-button-outlined, .p-button-text), .p-button-soft) {
+:root:not([data-theme="dark"]) .p-button:not(:disabled, .p-button-outlined, .p-button-text, .p-button-secondary, .p-button-danger:is(.p-button-outlined, .p-button-text), .p-button-soft) {
   color: var(--palette-white);
 }
 
-:root:not([data-theme="dark"]) .p-button:not(.p-button-outlined, .p-button-text, .p-button-secondary, .p-button-danger:is(.p-button-outlined, .p-button-text), .p-button-soft):hover {
+:root:not([data-theme="dark"]) .p-button:not(:disabled, .p-button-outlined, .p-button-text, .p-button-secondary, .p-button-danger:is(.p-button-outlined, .p-button-text), .p-button-soft):hover {
   color: var(--palette-white);
 }
 
@@ -325,12 +325,6 @@
 
   // ── BEM block overrides ─────────────────────────────────────
 
-  // Sidebar — token-driven since the Stitch redesign (RD-2.1); sidebar.scss
-  // handles idle/hover/active through --color-* tokens in both themes.
-
-  // Topbar — topbar.scss is token-driven since RD-2.2; only the title needs
-  // the explicit dark cream (same value as --color-text in dark).
-
   // Stat tiles
   .stat-tile {
     background: var(--dark-2);
@@ -460,25 +454,6 @@
   .login__ledger-rule { border-block-start-color: var(--dark-4); }
   .login__ledger-rule::after { border-block-start-color: var(--palette-brand); }
 
-  // Toast host
-  .toast-host__item {
-    background: var(--dark-2);
-    border-color: var(--dark-4);
-    border-inline-start-color: var(--palette-cream);
-    color: var(--palette-cream);
-    box-shadow: 2px 2px 0 rgb(0,0,0,0.3);
-  }
-
-  // Notification bell
-  .notification-bell__panel {
-    background: var(--dark-2);
-    border-color: var(--dark-4);
-    .notification-bell__item { border-block-end-color: var(--dark-4); }
-    .notification-bell__item--unread { background: var(--dark-1); }
-    .notification-bell__item-title { color: var(--palette-cream); }
-    .notification-bell__item-text { color: var(--palette-taupe); }
-  }
-
   // Flow ribbon
   .flow-ribbon__node {
     border-color: var(--dark-3);
@@ -526,34 +501,11 @@
   }
   .direction-trail__chip--last { background: var(--dark-3); }
 
-  // Bottom nav
-  .bottom-nav {
-    background: var(--dark-1);
-    border-block-start-color: var(--dark-3);
-    .bottom-nav__item { color: var(--palette-taupe); }
-    .bottom-nav__item--active { color: var(--palette-cream); }
-  }
-
-  // Command palette
-  .command-palette__group {
-    background: var(--dark-1);
-    color: var(--palette-taupe);
-  }
-
-  .command-palette__item {
-    color: var(--palette-cream);
-    &:hover { background: var(--dark-3); }
-  }
-
   // Sticky actions
   .sticky-actions {
     background: var(--dark-2);
     border-block-start-color: var(--dark-4);
   }
-
-  // Scrollbar
-  ::-webkit-scrollbar-thumb { background: var(--dark-3); }
-  ::-webkit-scrollbar-track { background: var(--dark-1); }
 
   // Chat
   .chat {
@@ -570,16 +522,4 @@
   }
   .chat__composer { border-block-start-color: var(--dark-4); }
 
-  // Links
-  a { color: var(--palette-cream); }
-
-  // …except the skip link, which sits on the primary fill: in dark the
-  // primary IS cream, so the blanket colour above made it cream-on-cream
-  .skip-link { color: var(--color-on-primary); }
-
-  // Scroll lock overlay tint
-  ::selection {
-    background: var(--dark-3);
-    color: var(--palette-white);
-  }
 }

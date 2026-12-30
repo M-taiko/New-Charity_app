@@ -8,6 +8,19 @@
   border-radius: var(--radius-l);
 }
 
+/* a phone: the composer ends above the menu button and the quick-expense pill */
+@media (max-width: 640px) {
+  .chat {
+    height: calc(100dvh - var(--topbar-h) - 17rem);
+    min-height: 320px;
+  }
+}
+
+.chat__composer-field {
+  flex: 1;
+  min-width: 0;
+}
+
 .chat__log {
   flex: 1;
   overflow-y: auto;
@@ -71,8 +84,10 @@
 /* a poll vote option (T5-04): a text p-button styled as the shared chip —
    content starts at the inline start, like the raw button it replaced */
 .chat-poll-option {
+  flex-wrap: wrap;
   justify-content: flex-start;
   text-align: start;
+  white-space: normal;
   margin-block: 2px;
 }
 

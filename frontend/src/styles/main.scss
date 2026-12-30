@@ -1,5 +1,6 @@
 // Naguib Selim Charity design system — global styles entry (plan sections 10, 13, 15).
-// Layer order: base < primeng < blocks < utilities. Our BEM blocks always win.
+// Layer order: base < primeng < blocks < utilities, then the Zad UI pattern and
+// its bridge (angular.json loads 05-zad/zad-theme.scss after the frozen files).
 @use '00-tokens/tokens';
 @use '01-base/reset';
 @use '01-base/typography';
@@ -8,21 +9,16 @@
 @use '02-primeng/dark-overrides';
 @use '02-primeng/polish';
 @use '03-blocks/app-shell';
-@use '03-blocks/accent';
-@use '03-blocks/topbar';
-@use '03-blocks/popover';
-@use '03-blocks/sidebar';
-@use '03-blocks/bottom-nav';
+@use '03-blocks/app-logo';
+@use '03-blocks/broadcast-banner';
 @use '03-blocks/page-header';
 @use '03-blocks/filter-bar';
 @use '03-blocks/data-table';
 @use '03-blocks/stat-tile';
 @use '03-blocks/kpi-grid';
 @use '03-blocks/dashboard-bento';
-@use '03-blocks/stamp';
 @use '03-blocks/app-tabs';
 @use '03-blocks/section-nav';
-@use '03-blocks/icon-chip';
 @use '03-blocks/flow-ribbon';
 @use '03-blocks/balance-ring';
 @use '03-blocks/direction-trail';
@@ -40,7 +36,6 @@
 @use '03-blocks/toast-host';
 @use '03-blocks/notification-bell';
 @use '03-blocks/user-menu';
-@use '03-blocks/theme-toggle';
 @use '03-blocks/command-palette';
 @use '03-blocks/key-value-list';
 @use '03-blocks/attachments';

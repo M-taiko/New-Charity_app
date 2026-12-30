@@ -1,0 +1,67 @@
+// ============================================================================
+// Where the pattern's base meets this app.
+
+// The pattern's base rules are unlayered, load last and are scoped one class
+// deep (`.zad a`, `.zad h1`, `.zad svg` …), so they win every tie with the
+// app's own element rules. That is the pattern working as designed; this file
+// holds only what the app must add on top of it — never a re-statement of it.
+// Loaded after the frozen files (angular.json), so each rule here also wins ties.
+// ============================================================================
+
+// Links. In the pattern an anchor inherits its text and takes the link colour
+// from `.z-link`. This app's pages write record links — a name, a number,
+// "view" — as bare anchors inside tables, lists and dialogs; an anchor with no
+// class at all is one of those, and it keeps the link colour. `u-link` is for a
+// record link that already carries utilities.
+.zad a:not([class]),
+.zad .u-link {
+  color: var(--z-link);
+}
+
+.zad a:not([class]):hover,
+.zad .u-link:hover {
+  color: var(--z-primary-300);
+}
+
+// PrimeNG paints its anchors (a p-button with a routerLink, a menu item) in its
+// own cascade layer; the pattern's unlayered base would override that paint.
+// `revert-layer` hands the property back to that layer.
+.zad a.p-button,
+.zad .p-menu-item-link {
+  color: revert-layer;
+}
+
+// Text the pattern paints in light steps of the surface ramp, which the warm
+// palette cannot carry to 4.5:1 on a card (1.7:1 and 2.9:1): the KPI label and
+// its unit read as muted text instead. The dark ramp already passes.
+.zad .z-kpi-label,
+.zad .z-kpi-unit {
+  color: var(--z-muted);
+}
+
+// PrimeNG writes its component variables (`--p-button-border-radius`, …) on
+// :root, and the preset points them at the pattern's radius tokens — which the
+// pattern declares on `.zad` (<body>), one element lower. A variable resolves
+// where it is DECLARED, so on :root those references were invalid and every
+// button, input, select, menu and dialog came out square. The radii are the
+// same in both themes, so they are stated on :root as well.
+:root {
+  --z-radius-md: 6px;
+  --z-radius-lg: 8px;
+  --z-radius-xl: 12px;
+  --z-control-radius: var(--z-radius-md);
+}
+
+// A disabled button still has to be read — which action is waiting. The preset's
+// fade left white on pale paper (1.2:1).
+.zad .p-button:disabled:not(.p-button-text, .p-button-outlined) {
+  border-color: var(--color-hairline);
+  background: var(--color-surface-inset);
+  color: var(--color-text-muted);
+  opacity: 1;
+}
+
+// the dark field's placeholder took the light palette's brown (2:1)
+.zad.zad-dark :is(.p-inputtext, .p-textarea, .ledger-table__filter)::placeholder {
+  color: var(--color-text-muted);
+}

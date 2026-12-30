@@ -1,35 +1,41 @@
+/* A field is the kit's label (z-field-label: 1rem / 500) above the kit's input
+   (z-input — its border, radius and padding come from the preset); the app adds
+   the required mark, the hint, the server's message under the field and the
+   filter-bar width steps. */
 .field {
   display: flex;
   flex-direction: column;
-  gap: var(--space-1);
+  gap: var(--z-sp-1);
   min-width: 0;
 }
 
 .field__label {
-  font-size: var(--text-xs);
-  font-weight: 600;
+  font-size: var(--z-text-base);
+  font-weight: 500;
+  line-height: 1.5;
   display: flex;
   align-items: center;
-  gap: 4px;
+  gap: 0.25rem;
 }
 
 .field__required {
-  color: var(--color-text);
+  color: var(--z-bad-text);
   font-weight: 700;
 }
 
 .field__hint {
-  font-size: var(--text-2xs);
-  color: var(--color-text-muted);
+  font-size: var(--z-text-sm);
+  color: var(--z-muted);
 }
 
+/* the server's message for this field (422) — the kit's invalid ink */
 .field__error {
-  font-size: var(--text-2xs);
-  font-weight: 700;
-  color: var(--color-text);
+  font-size: var(--z-text-sm);
+  font-weight: 600;
+  color: var(--z-bad-text);
   display: flex;
   align-items: center;
-  gap: 4px;
+  gap: 0.25rem;
 }
 
 /* Filter-bar sizing (T5-03): the fixed min-widths that pages used to carry
@@ -43,11 +49,5 @@
 .field--invalid .p-inputtext,
 .field--invalid .p-select,
 .field--invalid .p-textarea {
-  border: 2px solid var(--palette-ink);
-}
-
-:root[data-theme='dark'] .field--invalid .p-inputtext,
-:root[data-theme='dark'] .field--invalid .p-select,
-:root[data-theme='dark'] .field--invalid .p-textarea {
-  border-color: var(--palette-cream);
+  border-color: var(--z-danger-strong);
 }

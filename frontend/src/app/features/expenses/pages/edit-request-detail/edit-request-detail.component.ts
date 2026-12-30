@@ -49,7 +49,7 @@ interface ComparisonRow {
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
     <app-print-sheet [title]="'expense.edit_requests.detail.title' | translate">
-      <app-page-header [title]="itemTitle()" accent="expenses" iconName="receipt-2">
+      <app-page-header [title]="itemTitle()" accent="expenses" iconName="expense">
         <div actions class="u-flex u-gap-2 u-flex-wrap">
           @if (isPending()) {
             <p-button [label]="'expense.edit_requests.detail.approve' | translate" size="small" (onClick)="approve()" [loading]="sending()" />
@@ -62,7 +62,7 @@ interface ComparisonRow {
       <app-async-page [resource]="data" variant="detail" [backLink]="['/expenses/edit-requests']">
         @if (safeValue(); as item) {
           <div class="u-mb-4"><app-status-stamp [status]="item.status" namespace="edit_request" [large]="true" /></div>
-          <app-key-value-list [items]="keyValues(item)" />
+          <app-key-value-list class="facts-card" [items]="keyValues(item)" />
 
           @if (requestReason(item); as reason) {
             <section class="chart-card u-mt-4">
@@ -84,9 +84,7 @@ interface ComparisonRow {
 
           @if (item.status === 'rejected' && item.rejection_reason) {
             <div class="dialog__alert u-mt-4" role="alert">
-              <svg width="16" height="16" aria-hidden="true">
-                <use href="assets/icons/sprite.svg#tabler-alert-triangle" />
-              </svg>
+              <i class="pi pi-exclamation-triangle" aria-hidden="true"></i>
               <span>{{ 'expense.edit_requests.detail.rejection_reason' | translate }}: {{ item.rejection_reason }}</span>
             </div>
           }

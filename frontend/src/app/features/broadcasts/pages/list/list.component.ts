@@ -62,7 +62,7 @@ interface SelectOption<T> {
   ],
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
-    <app-page-header [title]="'broadcast.title' | translate">
+    <app-page-header [title]="'broadcast.title' | translate" accent="tasks" iconName="broadcast">
       <div actions><p-button [appCan]="'may_broadcast'" [label]="'broadcast.create' | translate" size="small" (onClick)="openDialog()" /></div>
     </app-page-header>
 

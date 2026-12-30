@@ -1,5 +1,6 @@
-// Typography (plan 10.3 + RD-1.4): numerals are heroes — Cairo display face,
-// tabular figures. Line-heights follow the Stitch type roles (30/36 … 11/16).
+// Typography. Face, sizes and heading scale are the Zad UI pattern's (Rubik;
+// h1 2.5rem … h6 1rem from its base stylesheet) — pages take sizes from the
+// --text-* tokens and headings from the pattern, never from a rule here.
 body {
   font-variant-numeric: tabular-nums;
 }
@@ -17,32 +18,4 @@ body {
   unicode-bidi: isolate;
   display: inline-block;
   font-variant-numeric: tabular-nums;
-}
-
-h1 {
-  font-size: var(--text-xl);
-  font-weight: 700;
-  line-height: 1.4;
-}
-
-h2 {
-  // headline-lg (24/32 w700) — page titles
-  font-size: var(--text-2xl);
-  font-weight: 700;
-  line-height: 1.35;
-}
-
-h3 {
-  // title-lg (18/26 w600) — card titles
-  font-size: var(--text-lg);
-  font-weight: 600;
-  line-height: 1.45;
-}
-
-h4,
-h5,
-h6 {
-  font-size: var(--text-sm);
-  font-weight: 600;
-  line-height: 1.45;
 }

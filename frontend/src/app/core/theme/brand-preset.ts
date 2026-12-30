@@ -1,12 +1,17 @@
 import { definePreset } from '@primeuix/themes';
 import Aura from '@primeuix/themes/aura';
 
-// Naguib Selim Foundation — PrimeNG preset rebuilt on the Stitch palette
+// Naguib Selim Foundation — PrimeNG preset rebuilt on the charity palette
 // (RD-1.3). Light: brown #5C4033 primary on warm surfaces. Dark: the cream
 // primary strategy (#F5EFE8 buttons on warm dark neutrals). Semantic scales
 // are built from success #10B981 / danger #E11D48 / warning #F59E0B / info
 // #3B82F6 with darker hover/active steps and the RD-1.1 soft tints.
-// Hard 1px edges, no blur.
+//
+// Shape follows the Zad UI pattern: a control is its .z-btn / .z-input — the
+// control radius, one base line and .5rem .75rem of padding (the app's one
+// --control-h), the small one its .z-btn-sm; an overlay takes the popover
+// radius and a dialog the card radius. The radius tokens are the pattern's own
+// CSS variables, so PrimeNG and the kit never drift.
 const INK = '#3A261D'; // on-primary-container — deepest brand step
 const BRAND = '#5C4033'; // primary
 const BRAND_HOVER = '#4A3128';
@@ -15,15 +20,14 @@ const SECONDARY = '#9A7B5C';
 const SECONDARY_CONTAINER = '#F5EFE8';
 const WHITE = '#FFFFFF';
 const SURFACE = '#F4F3F1'; // page surface
-const CONTAINER = '#F8FAFC'; // surface-container
-const CONTAINER_HIGH = '#E2E8F0'; // surface-container-high
+const CONTAINER = '#FAF8F6'; // surface-container — the pattern's surface-50
+const CONTAINER_HIGH = '#E2DCD4'; // surface-container-high
 const OUTLINE = '#E2DCD4';
 const TEXT = '#1F1B18';
 const MUTED = '#6E655E';
 
 // Dark scheme (RD-1.1 dark table)
 const D_BG = '#12100E';
-const D_INSET = '#1A1815';
 const D_SURFACE = '#201E1B';
 const D_RAISED = '#2A2825';
 const D_BORDER = '#3A3835';
@@ -142,7 +146,8 @@ export const brandPreset = definePreset(Aura, {
       light: {
         primary: { color: BRAND, contrastColor: WHITE, hoverColor: BRAND_HOVER, activeColor: BRAND_HOVER },
         content: { background: WHITE, hoverBackground: CONTAINER, borderColor: OUTLINE },
-        formField: { background: CONTAINER, borderColor: OUTLINE },
+        // the kit's input is the card's own white with the field border
+        formField: { background: WHITE, borderColor: OUTLINE },
         text: { color: TEXT, mutedColor: MUTED, hoverColor: TEXT },
         focusRing: { color: BRAND },
         // Overlay lists: white panels, container hover, primary-container selection
@@ -167,7 +172,7 @@ export const brandPreset = definePreset(Aura, {
         // dark theme: warm dark surfaces + cream primary — same as CSS tokens
         primary: { color: D_TEXT, contrastColor: INK, hoverColor: WHITE, activeColor: WHITE },
         content: { background: D_SURFACE, hoverBackground: D_RAISED, borderColor: D_BORDER },
-        formField: { background: D_INSET, borderColor: D_BORDER },
+        formField: { background: D_BG, borderColor: D_BORDER },
         text: { color: D_TEXT, mutedColor: D_MUTED, hoverColor: D_TEXT },
         focusRing: { color: D_TEXT },
         overlay: {
@@ -188,23 +193,26 @@ export const brandPreset = definePreset(Aura, {
   },
   components: {
     dialog: {
-      root: { borderRadius: '16px' },
+      root: { borderRadius: 'var(--z-radius-xl)' },
     },
-    menu: { root: { borderRadius: '8px' } },
+    menu: { root: { borderRadius: 'var(--z-radius-lg)' } },
     select: {
-      root: { borderRadius: '8px' },
-      overlay: { borderRadius: '12px' },
+      root: { borderRadius: 'var(--z-control-radius)' },
+      overlay: { borderRadius: 'var(--z-radius-lg)' },
     },
     multiselect: {
-      root: { borderRadius: '8px' },
-      overlay: { borderRadius: '12px' },
+      root: { borderRadius: 'var(--z-control-radius)' },
+      overlay: { borderRadius: 'var(--z-radius-lg)' },
     },
-    inputtext: { root: { borderRadius: '8px' } },
-    // W14 (round 6): Aura asks for a 500 label weight, but the system ships
-    // 400/600 only — the browser synthesised in-between strokes. Ask for 600.
-    button: { root: { borderRadius: '8px', label: { fontWeight: '600' } } },
+    inputtext: { root: { borderRadius: 'var(--z-control-radius)' } },
+    // W14 (round 6): the label asks for 600 — the pattern's 500 reads lighter
+    // in Arabic than the weight the design measured for
+    button: { root: { borderRadius: 'var(--z-control-radius)', label: { fontWeight: '600' } } },
+    formField: {
+      root: { borderRadius: 'var(--z-control-radius)' },
+    },
     datatable: {
-      header: { background: 'var(--p-surface-100)', borderColor: 'var(--p-surface-200)' },
+      header: { background: 'var(--z-surface-50)', borderColor: 'var(--z-border)' },
     },
   },
 });

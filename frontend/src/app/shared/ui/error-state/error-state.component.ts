@@ -16,9 +16,7 @@ import type { ApiErrorBody } from '@shared/models/api.models';
   imports: [TranslatePipe, RouterLink, ButtonModule],
   template: `
     <div class="error-state" role="alert">
-      <svg class="error-state__icon" aria-hidden="true">
-        <use href="assets/icons/sprite.svg#tabler-cloud-off" />
-      </svg>
+      <i class="error-state__icon pi pi-wifi" aria-hidden="true"></i>
       <p class="error-state__title">{{ titleKey() | translate }}</p>
       <!-- the server's message as it came, or the standard copy translated — the key used to
            print raw ("errors.404_text") on every 403/404/offline state -->

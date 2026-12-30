@@ -1,6 +1,6 @@
 import { ChangeDetectionStrategy, Component, input } from '@angular/core';
 import { TranslatePipe } from '@ngx-translate/core';
-import { iconHref } from '@shared/ui/icon/icon-symbol';
+import { iconClass } from '@shared/ui/icon/icon-class';
 
 export interface RibbonStep {
   label: string; // i18n key
@@ -33,13 +33,11 @@ export interface RibbonStep {
           tabindex="0"
           role="img"
         >
-          <svg class="flow-ribbon__node-icon" aria-hidden="true">
-            <use
-              [attr.href]="
-                iconHref(step.state === 'done' ? 'check' : step.state === 'current' ? 'clock' : 'lock')
-              "
-            />
-          </svg>
+          <i
+            class="flow-ribbon__node-icon"
+            [class]="'flow-ribbon__node-icon ' + iconClass(step.state === 'done' ? 'check' : step.state === 'current' ? 'clock' : 'lock')"
+            aria-hidden="true"
+          ></i>
           {{ step.label | translate }}
         </span>
       }
@@ -48,7 +46,7 @@ export interface RibbonStep {
   changeDetection: ChangeDetectionStrategy.OnPush,
 })
 export class FlowRibbonComponent {
-  readonly iconHref = iconHref;
+  readonly iconClass = iconClass;
 
   steps = input.required<RibbonStep[]>();
 }

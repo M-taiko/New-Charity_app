@@ -1,186 +1,85 @@
-/* Command palette — a PrimeNG dialog kept for its modal mask, its focus
-   restore and the phone sheet, dressed as a palette: the search first, the
-   results as rows with their module's tile, the keyboard hints last. The
-   list's DOM is the spec's contract (n01-search.spec.ts): a combobox over a
-   listbox of options with ids. */
+/* Command palette — the Zad UI pattern's search popover (#search): the search
+   first, the results as kit menu rows, the keyboard hints last. The list's DOM
+   is the spec's contract (n01-search.spec.ts): a combobox over a listbox of
+   options with ids. */
 
-/* a palette sits near the top, not in the middle of the page — desktops only
-   (phones dock every dialog as a sheet, dialog.scss) */
-@media (min-width: 641px) {
-  .p-dialog-mask:has(.command-palette) {
-    align-items: flex-start;
-  }
-
-  .p-dialog.command-palette {
-    margin-block-start: 12vh;
-  }
+.z-popover.command-palette {
+  width: min(40rem, calc(100vw - 2rem));
+  padding: var(--z-sp-3);
 }
 
-.p-dialog.command-palette {
-  padding: 0;
-  border-radius: var(--radius-xl);
-  box-shadow: var(--popover-shadow);
-  overflow: hidden;
-}
-
-.p-dialog.command-palette .p-dialog-content {
-  padding: 0;
-}
-
-/* the title stays in the DOM for screen readers (the dialog's aria-labelledby);
-   the search is the palette's head */
-.p-dialog.command-palette .p-dialog-header {
-  display: none;
-}
-
-/* ── The search: a magnifier, the field, a way to clear it, the way out ── */
+/* ── The search: the kit's z-field (magnifier + field), a way to clear it ── */
 .command-palette__search {
   display: flex;
-  align-items: center;
-  gap: var(--space-3);
-  padding: var(--space-2) var(--space-3) var(--space-2) var(--space-4);
-  border-block-end: 1px solid var(--color-hairline);
-}
-
-.command-palette__search-icon {
-  flex-shrink: 0;
-  color: var(--color-text-muted);
-}
-
-/* a bare field in the row — the one focus indicator (W16) stays, inside */
-.p-dialog .command-palette__input {
-  flex: 1;
-  min-width: 0;
   width: 100%;
-  padding-inline: 0;
-  border: 0;
-  border-radius: var(--radius-m);
-  background: transparent;
-  box-shadow: none;
-  font-size: var(--text-md);
-  color: var(--color-text);
-  appearance: none;
 }
 
-.p-dialog .command-palette__input::-webkit-search-cancel-button {
-  display: none;
-}
-
-.p-dialog .command-palette__input:focus {
-  outline: 2px solid var(--color-focus);
-  outline-offset: -2px;
-  border: 0;
+.z-popover.command-palette .command-palette__input {
+  font-size: var(--z-text-base);
 }
 
 .command-palette__clear {
-  appearance: none;
-  border: 0;
-  width: 28px;
-  height: 28px;
-  flex-shrink: 0;
-  border-radius: var(--radius-full);
-  background: transparent;
-  color: var(--color-text-muted);
-  cursor: pointer;
+  position: absolute;
+  inset-inline-end: 0.25rem;
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  transition: background-color var(--dur-fast) var(--ease-out), color var(--dur-fast) var(--ease-out);
+  width: 1.75rem;
+  height: 1.75rem;
+  padding: 0;
+  border: 0;
+  border-radius: 50%;
+  background: transparent;
+  color: var(--z-muted);
+  cursor: pointer;
 }
 
 .command-palette__clear:hover {
-  background: var(--color-surface-inset);
-  color: var(--color-text);
+  background: var(--z-card-hover);
+  color: var(--z-text);
 }
 
-/* the Esc chip is the pointer's way out */
-.command-palette__esc {
-  appearance: none;
-  cursor: pointer;
-  transition: background-color var(--dur-fast) var(--ease-out), color var(--dur-fast) var(--ease-out);
-}
-
-.command-palette__esc:hover {
-  background: var(--color-surface-raised);
-  color: var(--color-text);
-}
-
-.command-palette__clear:focus-visible,
-.command-palette__esc:focus-visible {
-  outline: 2px solid var(--color-focus);
-  outline-offset: 2px;
-}
-
-/* ── Results: grouped rows, each with its module's tile; the active row takes
-   the sidebar's own active look — tinted in that colour, the tile solid ── */
+/* ── Results: grouped rows; the row under the arrows takes the highlight ── */
 .command-palette__results {
   max-block-size: min(50vh, 440px);
-  display: flex;
-  flex-direction: column;
-  padding: var(--space-2);
-}
-
-.command-palette__results ul {
-  list-style: none;
-  margin: 0;
-  padding: 0;
-  display: flex;
-  flex-direction: column;
-  gap: 2px;
+  overflow-y: auto;
+  margin-block-start: var(--z-sp-2);
 }
 
 .command-palette__group {
-  padding: var(--space-3) var(--space-3) var(--space-1);
-  font-size: 11px;
+  padding: 0.5rem 0.75rem 0.25rem;
+  font-size: var(--z-text-xs);
   font-weight: 600;
-  color: var(--color-text-muted);
+  color: var(--z-muted);
 }
 
-.command-palette__item {
-  display: flex;
-  align-items: center;
-  gap: var(--space-3);
-  padding: var(--space-2) var(--space-3);
-  border-radius: var(--radius-m);
+.z-popover.command-palette .command-palette__item {
+  font-size: var(--z-text-sm);
   cursor: pointer;
-  font-size: var(--text-sm);
-  color: var(--color-text);
-  transition: background-color var(--dur-fast) var(--ease-out);
 }
 
-.command-palette__item--active {
-  background: rgb(var(--module-accent-rgb) / 16%);
+.z-popover.command-palette .command-palette__item--active {
+  background: var(--z-highlight-bg);
+  color: var(--z-highlight-text);
 }
 
-.command-palette__item--active .popover-tile {
-  background-color: var(--module-accent);
-  color: var(--sidebar-accent-on);
+.z-popover.command-palette .command-palette__item--active > .pi {
+  color: var(--z-primary);
 }
 
 /* "see all results": the way to the group's list with the text as its filter */
-.command-palette__item--all {
-  color: var(--color-primary);
+.z-popover.command-palette .command-palette__item--all {
   font-weight: 600;
-}
-
-.command-palette__tile--all {
-  background-color: var(--color-primary-soft);
-  color: var(--color-primary);
-}
-
-.command-palette__item--all.command-palette__item--active .command-palette__tile--all {
-  background-color: var(--color-primary);
-  color: var(--color-on-primary);
 }
 
 /* N-01: the part of a record's title that was typed — weighted, not underlined
    (an underline reads as a link) */
 .command-palette__item mark {
-  background: var(--color-primary-soft);
+  padding-inline: 2px;
+  border-radius: 3px;
+  background: var(--z-highlight-bg-focus);
   color: inherit;
   font-weight: 700;
-  border-radius: 3px;
-  padding-inline: 2px;
 }
 
 .command-palette__record {
@@ -196,35 +95,45 @@
 }
 
 .command-palette__record-sub {
-  color: var(--color-text-muted);
-  font-size: var(--text-2xs);
+  font-size: var(--z-text-xs);
+  color: var(--z-muted);
 }
 
 .command-palette__hint,
 .command-palette__empty {
-  padding: var(--space-3);
+  padding: var(--z-sp-3);
+  font-size: var(--z-text-xs);
+  color: var(--z-muted);
   text-align: center;
-  font-size: var(--text-xs);
-  color: var(--color-text-muted);
 }
 
 .command-palette__empty {
-  padding-block: var(--space-6);
+  padding-block: var(--z-sp-6);
 }
 
 /* ── Foot: the keys, for the people who do not know them yet ── */
 .command-palette__foot {
   display: flex;
   align-items: center;
-  gap: var(--space-4);
-  padding: var(--space-2) var(--space-4);
-  border-block-start: 1px solid var(--color-hairline);
-  font-size: var(--text-2xs);
-  color: var(--color-text-muted);
+  gap: var(--z-sp-4);
+  margin-block-start: var(--z-sp-2);
+  padding-block-start: var(--z-sp-2);
+  border-block-start: 1px solid var(--z-border);
+  font-size: var(--z-text-xs);
+  color: var(--z-muted);
 }
 
 .command-palette__hint-item {
   display: inline-flex;
   align-items: center;
-  gap: var(--space-1);
+  gap: var(--z-sp-1);
+}
+
+.command-palette__kbd {
+  padding: 0.125rem 0.375rem;
+  border-radius: 0.375rem;
+  background: var(--z-neutral-soft-bg);
+  color: var(--z-neutral-soft-text);
+  font: inherit;
+  line-height: var(--z-leading-sm);
 }

@@ -39,7 +39,7 @@ export class FilterCustomDirective {
     <div class="table-filters">
       <p-button [outlined]="true" size="small" severity="secondary" (onClick)="toggle()">
         <span class="u-flex u-gap-1 u-center">
-          <svg width="16" height="16" aria-hidden="true"><use href="assets/icons/sprite.svg#tabler-filter" /></svg>
+          <i class="pi pi-filter" aria-hidden="true"></i>
           {{ 'common.filters' | translate }}
           @if (activeCount() > 0) {
             <span class="app-tabs__badge">{{ activeCount() }}</span>
@@ -125,7 +125,7 @@ export class FilterCustomDirective {
           @for (chip of chips(); track chip.key) {
             <button type="button" class="table-filters__chip" (click)="remove(chip.key)">
               {{ chip.label }}
-              <svg width="12" height="12" aria-hidden="true"><use href="assets/icons/sprite.svg#tabler-x" /></svg>
+              <i class="pi pi-times" aria-hidden="true"></i>
             </button>
           }
           <button type="button" class="table-filters__chip table-filters__chip--clear" (click)="clearAll()">

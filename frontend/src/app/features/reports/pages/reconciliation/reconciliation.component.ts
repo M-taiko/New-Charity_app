@@ -40,14 +40,14 @@ interface ReconciliationData {
   ],
   template: `
     <app-print-sheet [title]="'report.reconciliation.title' | translate">
-      <app-page-header [title]="'report.reconciliation.title' | translate" accent="reports" iconName="report-analytics">
+      <app-page-header [title]="'report.reconciliation.title' | translate" accent="reports" iconName="reports">
         <div actions><p-button [label]="'common.print' | translate" size="small" [outlined]="true" (click)="printPage()" /></div>
       </app-page-header>
 
       <app-async-page [resource]="data" variant="report" [empty]="isEmpty" [backLink]="['/reports']">
         @if ((data.hasValue() ? data.value() : null); as d) {
           <div class="kpi-grid">
-            <app-stat-tile [label]="'report.reconciliation.col_actual'" [value]="d.totals.actual_balance" [money]="true" accent="reports" iconName="report-analytics" />
+            <app-stat-tile [label]="'report.reconciliation.col_actual'" [value]="d.totals.actual_balance" [money]="true" accent="reports" iconName="reports" />
             <app-stat-tile [label]="'report.reconciliation.col_expected'" [value]="d.totals.expected_balance" [money]="true" iconName="target" accent="reports" />
             <app-stat-tile [label]="'report.reconciliation.col_difference'" [value]="d.totals.difference" [money]="true" [inset]="true" iconName="sliders" accent="reports" />
             <app-stat-tile [label]="'common.status'" [value]="d.totals.is_reconciled ? ('report.reconciliation.reconciled' | translate) : ('report.reconciliation.not_reconciled' | translate)" iconName="info" accent="reports" />
@@ -81,7 +81,7 @@ interface ReconciliationData {
           <p class="field__hint u-mt-2">{{ 'report.reconciliation.expected_formula' | translate }}</p>
         }
         <div empty>
-          <app-empty-state [title]="'report.reconciliation.empty'" [text]="'common.no_data'" accent="reports" iconName="report-analytics" />
+          <app-empty-state [title]="'report.reconciliation.empty'" [text]="'common.no_data'" accent="reports" iconName="reports" />
         </div>
       </app-async-page>
     </app-print-sheet>

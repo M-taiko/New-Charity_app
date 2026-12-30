@@ -18,6 +18,7 @@ import type { PageAction } from '@shared/ui/page-actions/page-actions.component'
 import { IconComponent } from '@shared/ui/icon/icon.component';
 import { MoneyPipe } from '@shared/pipes/money.pipe';
 import { ApiClient } from '@core/http/api-client';
+import { sumDecimals } from '@shared/lib/money-sum';
 import type { DirectionNode, ItemResponse, Lookups } from '@shared/models/api.models';
 import { FieldComponent } from '@shared/ui/field/field.component';
 
@@ -42,7 +43,7 @@ interface DirectionalStats {
 }
 
 interface ReportsData {
-  treasury_balance: string; total_spent: string; active_custodies: number;
+  treasury_balance: string; custody_expenses: string; treasury_expenses: string; active_custodies: number;
   total_social_cases: number; approved_cases: number; pending_cases: number; rejected_cases: number;
   social_case_expenses: string;
   total_custodies: number; closed_custodies: number;
@@ -73,7 +74,7 @@ interface ReportsData {
   ],
   template: `
     <app-print-sheet [title]="'report.dashboard.title' | translate">
-      <app-page-header [title]="'report.dashboard.title' | translate" accent="reports" iconName="report-analytics">
+      <app-page-header [title]="'report.dashboard.title' | translate" accent="reports" iconName="reports">
         <!-- T7-10: the enforced action bar — one print action, nothing else in the header -->
         <app-page-actions actions [pageActions]="headerActions" />
       </app-page-header>
@@ -102,7 +103,7 @@ interface ReportsData {
                   <app-stat-tile [label]="'report.dashboard.treasury_balance'" [value]="d.treasury_balance" [money]="true" accent="treasury" iconName="custody" caption="report.dashboard.treasury_caption" [captionParams]="{ n: fig('today') | money: false }" />
                 </a>
                 <a class="tile-link" routerLink="/expenses" [title]="'common.open_page' | translate">
-                  <app-stat-tile [label]="'report.dashboard.total_expenses'" [value]="d.total_spent" [money]="true" accent="expenses" iconName="myExpense" caption="report.dashboard.expenses_today_hint" [captionParams]="{ n: fig('today') | money: false }" />
+                  <app-stat-tile [label]="'report.dashboard.total_expenses'" [value]="totalExpenses(d)" [money]="true" accent="expenses" iconName="myExpense" caption="report.dashboard.expenses_today_hint" [captionParams]="{ n: fig('today') | money: false }" />
                 </a>
                 <a class="tile-link" routerLink="/custodies" [title]="'common.open_page' | translate">
                   <app-stat-tile [label]="'report.dashboard.active_custodies'" [value]="d.active_custodies" accent="custodies" iconName="custody" caption="report.dashboard.custody_total_hint" [captionParams]="{ n: d.total_custodies }" />
@@ -138,12 +139,12 @@ interface ReportsData {
                   <span class="dash-insight__value u-bidi is-primary">{{ fig('grand_total') | money: false }}</span>
                 </div>
               </div>
-              <app-chart-card [title]="'report.dashboard.charts.expenses_by_day'" [series]="byDaySeries()" chartType="bar" [height]="220" accent="reports" iconName="report-analytics" />
+              <app-chart-card [title]="'report.dashboard.charts.expenses_by_day'" [series]="byDaySeries()" chartType="bar" [height]="220" accent="reports" iconName="reports" />
             </section>
 
             <!-- quick links: the detailed reports as action chips -->
             <nav class="bento__widget" [attr.aria-label]="'report.dashboard.all_reports' | translate">
-              <div class="chart-card__head"><span class="chart-card__title"><app-icon name="report-analytics" chip="reports" [size]="16" /> {{ 'report.dashboard.quick_reports' | translate }}</span></div>
+              <div class="chart-card__head"><span class="chart-card__title"><app-icon name="reports" chip="reports" [size]="16" /> {{ 'report.dashboard.quick_reports' | translate }}</span></div>
               <div class="dash-chips">
                 @for (card of reportCards; track card.route) {
                   <a class="dash-chip" [routerLink]="card.route">
@@ -187,7 +188,7 @@ interface ReportsData {
                   <span class="dash-insight__value u-bidi">{{ d.closed_custodies }}</span>
                 </div>
               </div>
-              <app-chart-card [title]="'report.dashboard.charts.custodies_by_agents'" [series]="agentsSeries()" chartType="bar" orientation="y" [height]="260" accent="reports" iconName="report-analytics" />
+              <app-chart-card [title]="'report.dashboard.charts.custodies_by_agents'" [series]="agentsSeries()" chartType="bar" orientation="y" [height]="260" accent="reports" iconName="reports" />
             </section>
 
             <!-- case report: status figures + researchers chart -->
@@ -215,12 +216,12 @@ interface ReportsData {
                   </a>
                 </li>
               </ul>
-              <app-chart-card [title]="'report.dashboard.charts.cases_by_researchers'" [series]="researchersSeries()" chartType="bar" [height]="200" accent="reports" iconName="report-analytics" />
+              <app-chart-card [title]="'report.dashboard.charts.cases_by_researchers'" [series]="researchersSeries()" chartType="bar" [height]="200" accent="reports" iconName="reports" />
             </section>
 
             <!-- category donut (direction-aware) -->
             <section class="bento__widget bento__widget--wide">
-              <app-chart-card [title]="'report.dashboard.charts.expenses_by_category'" [series]="categorySeries()" [height]="240" accent="reports" iconName="report-analytics" />
+              <app-chart-card [title]="'report.dashboard.charts.expenses_by_category'" [series]="categorySeries()" [height]="240" accent="reports" iconName="reports" />
             </section>
 
             <!-- governorates table (T34) -->
@@ -243,7 +244,7 @@ interface ReportsData {
           </div>
         }
 <div empty>
-          <app-empty-state [title]="'report.dashboard.empty'" [text]="'common.no_data'" accent="reports" iconName="report-analytics" />
+          <app-empty-state [title]="'report.dashboard.empty'" [text]="'common.no_data'" accent="reports" iconName="reports" />
         </div>
       </app-async-page>
     </app-print-sheet>
@@ -262,19 +263,24 @@ export class ReportsDashboardPage {
 
   /** T7-10: report navigation as cards — the sibling report pages of the module */
   readonly reportCards: readonly { label: string; route: string; icon: string }[] = [
-    { label: 'report.governorates.title', route: '/reports/governorates', icon: 'map-pin' },
-    { label: 'report.researchers.title', route: '/reports/researchers', icon: 'users-group' },
-    { label: 'report.case_expenses.title', route: '/reports/case-expenses', icon: 'heart-handshake' },
+    { label: 'report.governorates.title', route: '/reports/governorates', icon: 'governorate' },
+    { label: 'report.researchers.title', route: '/reports/researchers', icon: 'users' },
+    { label: 'report.case_expenses.title', route: '/reports/case-expenses', icon: 'case' },
     { label: 'report.agents_balance.title', route: '/reports/agents-balance', icon: 'wallet' },
     { label: 'report.items.title', route: '/reports/items', icon: 'receipt' },
     { label: 'report.directions.title', route: '/reports/directions', icon: 'sitemap' },
-    { label: 'report.reconciliation.title', route: '/reports/reconciliation', icon: 'building-bank' },
+    { label: 'report.reconciliation.title', route: '/reports/reconciliation', icon: 'treasury' },
   ];
 
   data = resource<ReportsData, unknown>({
     loader: () =>
       firstValueFrom(this.http.get<ItemResponse<ReportsData>>('/reports')).then((r) => r.data),
   });
+
+  /** every expense, whichever side paid it — a fixed figure, like the tiles beside it */
+  totalExpenses(d: ReportsData): string {
+    return sumDecimals([d.custody_expenses, d.treasury_expenses]);
+  }
 
   /** the dashboard is empty only when every main counter is zero */
   isEmpty = (): boolean => {
@@ -284,7 +290,7 @@ export class ReportsDashboardPage {
       d.total_social_cases === 0 &&
       d.total_custodies === 0 &&
       d.active_custodies === 0 &&
-      parseFloat(d.total_spent) === 0
+      parseFloat(this.totalExpenses(d)) === 0
     );
   };
 

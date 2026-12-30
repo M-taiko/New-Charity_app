@@ -1,7 +1,7 @@
 import { ChangeDetectionStrategy, Component, inject } from '@angular/core';
 import { TranslatePipe } from '@ngx-translate/core';
 import { ToastService } from '@core/errors/toast.service';
-import { iconHref } from '@shared/ui/icon/icon-symbol';
+import { iconClass } from '@shared/ui/icon/icon-class';
 import { isEditableTarget, isUndoKey, undoShortcutLabel } from '@shared/lib/undo-shortcut';
 
 /** Success / error / info messages, app-wide (plan 16.2 + T6-40 semantic colors). */
@@ -13,12 +13,10 @@ import { isEditableTarget, isUndoKey, undoShortcutLabel } from '@shared/lib/undo
     '(document:keydown)': 'onKeydown($event)',
   },
   template: `
-    <div class="toast-host" role="status" aria-live="polite">
+    <div class="toast-host z-toasts" role="status" aria-live="polite">
       @for (toast of svc.toasts(); track toast.id) {
-        <div class="toast-host__item toast-host__item--{{ toast.tone }}">
-          <svg class="toast-host__icon" width="16" height="16" aria-hidden="true">
-            <use [attr.href]="iconHref(iconFor(toast.tone))" />
-          </svg>
+        <div class="toast-host__item z-toast z-toast-{{ toneClass(toast.tone) }}">
+          <i class="toast-host__icon" [class]="'toast-host__icon ' + iconClass(iconFor(toast.tone))" aria-hidden="true"></i>
           <span class="toast-host__text">{{ toast.message }}</span>
           @if (toast.undo) {
             <button type="button" class="toast-host__undo" (click)="svc.undo(toast.id)">
@@ -26,8 +24,8 @@ import { isEditableTarget, isUndoKey, undoShortcutLabel } from '@shared/lib/undo
               <kbd class="toast-host__key" aria-hidden="true">{{ shortcut }}</kbd>
             </button>
           }
-          <button type="button" class="topbar__icon-btn toast-host__close" (click)="svc.dismiss(toast.id)" [attr.aria-label]="'common.close' | translate">
-            <span aria-hidden="true">×</span>
+          <button type="button" class="toast-host__close z-btn z-btn-text z-btn-rounded z-btn-icon-only z-btn-sm" (click)="svc.dismiss(toast.id)" [attr.aria-label]="'common.close' | translate">
+            <i class="pi pi-times" aria-hidden="true"></i>
           </button>
         </div>
       }
@@ -36,7 +34,7 @@ import { isEditableTarget, isUndoKey, undoShortcutLabel } from '@shared/lib/undo
   changeDetection: ChangeDetectionStrategy.OnPush,
 })
 export class ToastHostComponent {
-  readonly iconHref = iconHref;
+  readonly iconClass = iconClass;
 
   readonly svc = inject(ToastService);
 
@@ -49,10 +47,15 @@ export class ToastHostComponent {
     }
   }
 
+  /** the kit names its toast tones info / success / warn / danger */
+  toneClass(tone: 'success' | 'error' | 'info'): string {
+    return tone === 'error' ? 'danger' : tone;
+  }
+
   iconFor(tone: 'success' | 'error' | 'info'): string {
     if (tone === 'success') {
-      return 'check';
+      return 'check-circle';
     }
-    return tone === 'error' ? 'alert-triangle' : 'info';
+    return tone === 'error' ? 'exclamation-triangle' : 'info-circle';
   }
 }

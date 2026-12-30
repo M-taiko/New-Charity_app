@@ -99,18 +99,18 @@ export interface ViewColumn {
                     }
                   </button>
                   <span class="table-views__actions">
-                    <button type="button" class="topbar__icon-btn"
+                    <button type="button" class="z-btn z-btn-text z-btn-rounded z-btn-icon-only z-btn-sm"
                             [attr.aria-label]="(view.id === views().defaultId ? 'table.views.unset_default' : 'table.views.set_default') | translate: { name: view.name }"
                             [attr.aria-pressed]="view.id === views().defaultId"
                             (click)="setDefault.emit(view.id === views().defaultId ? null : view.id)">
                       <app-icon name="pin" [size]="16" />
                     </button>
-                    <button type="button" class="topbar__icon-btn"
+                    <button type="button" class="z-btn z-btn-text z-btn-rounded z-btn-icon-only z-btn-sm"
                             [attr.aria-label]="'table.views.rename' | translate: { name: view.name }"
                             (click)="startRename(view)">
                       <app-icon name="pencil" [size]="16" />
                     </button>
-                    <button type="button" class="topbar__icon-btn"
+                    <button type="button" class="z-btn z-btn-text z-btn-rounded z-btn-icon-only z-btn-sm"
                             [attr.aria-label]="'table.views.delete' | translate: { name: view.name }"
                             (click)="confirmingDelete.set(view.id)">
                       <app-icon name="trash" [size]="16" />
@@ -319,9 +319,9 @@ export interface ViewColumn {
       gap: var(--space-1);
       flex-shrink: 0;
     }
-    .table-views__actions .topbar__icon-btn[aria-pressed='true'] {
-      color: var(--color-primary);
-      background: var(--color-primary-soft);
+    .table-views__actions .z-btn[aria-pressed='true'] {
+      background: var(--z-highlight-bg);
+      color: var(--z-highlight-text);
     }
     .table-views__confirm {
       flex-basis: 100%;

@@ -1,36 +1,22 @@
-.toast-host {
-  position: fixed;
-  inset-block-end: var(--space-4);
-  inset-inline-start: var(--space-4);
-  display: flex;
-  flex-direction: column;
-  gap: var(--space-2);
-  z-index: 1200;
-}
+/* Toasts are the kit's (z-toasts under the top bar at its end; z-toast with its
+   4px tone edge, the info / success / danger tones). The app adds the message,
+   the undo button of a reversible change (N-06) and the dismiss. */
 
-.toast-host__item {
-  display: flex;
+.zad .toast-host__item {
   align-items: center;
-  gap: var(--space-2);
-  background: var(--color-surface);
-  border: 1px solid var(--color-margin-rule);
-  border-inline-start: 4px solid var(--color-primary);
-  border-radius: var(--radius-m);
-  padding: var(--space-2) var(--space-3);
-  box-shadow: 2px 2px 0 var(--color-hairline);
-  max-width: min(420px, 90vw);
-  animation: toast-in 160ms var(--ease-out);
 }
 
 .toast-host__text {
   flex: 1;
   min-width: 0;
   overflow-wrap: anywhere;
+  font-size: var(--z-text-sm);
 }
 
+/* the dismiss: the kit's small rounded icon button, held to a 24px target */
 .toast-host__close {
-  width: 28px;
-  height: 28px;
+  min-width: 1.75rem;
+  min-height: 1.75rem;
   flex-shrink: 0;
 }
 
@@ -39,67 +25,30 @@
 .toast-host__undo {
   display: inline-flex;
   align-items: center;
-  gap: var(--space-1);
+  gap: var(--z-sp-1);
   flex-shrink: 0;
-  min-height: 32px;
-  padding: 0 var(--space-2);
-  border-radius: var(--radius-s);
-  background: var(--color-primary-soft);
-  color: var(--color-on-primary-soft);
+  min-height: 2rem;
+  padding: 0 var(--z-sp-2);
+  border: 0;
+  border-radius: var(--z-control-radius);
+  background: var(--z-highlight-bg);
+  color: var(--z-highlight-text);
   font: inherit;
-  font-size: var(--text-sm);
+  font-size: var(--z-text-sm);
   font-weight: 600;
+  cursor: pointer;
 }
 
 .toast-host__undo:hover {
-  background: var(--color-primary);
-  color: var(--color-on-primary);
+  background: var(--z-highlight-bg-focus);
 }
 
 .toast-host__undo:focus-visible {
-  outline: 2px solid var(--color-focus);
+  outline: 2px solid var(--z-focus-ring);
   outline-offset: 2px;
 }
 
 .toast-host__key {
-  font-family: var(--font-ui);
-  font-size: var(--text-2xs);
+  font-size: var(--z-text-xs);
   opacity: 0.75;
-}
-
-/* Semantic tones (T6-40): success green, error red, info blue-teal */
-.toast-host__item--success {
-  border-inline-start-color: var(--status-active-text);
-
-  .toast-host__icon {
-    color: var(--status-active-text);
-  }
-}
-
-.toast-host__item--error {
-  border-inline-start-color: var(--status-danger-text);
-
-  .toast-host__icon {
-    color: var(--status-danger-text);
-  }
-}
-
-.toast-host__item--info {
-  border-inline-start-color: var(--status-info-text);
-
-  .toast-host__icon {
-    color: var(--status-info-text);
-  }
-}
-
-@keyframes toast-in {
-  from {
-    transform: translateY(8px);
-    opacity: 0;
-  }
-
-  to {
-    transform: translateY(0);
-    opacity: 1;
-  }
 }

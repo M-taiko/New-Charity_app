@@ -41,7 +41,7 @@ interface TransactionRow {
   amount: string;
   description: string | null;
   user: string | null;
-  date: string | null;
+  transaction_date: string | null;
 }
 
 /** Treasury details and transactions (plan 20: replaces /treasury/{id}). */
@@ -56,7 +56,7 @@ interface TransactionRow {
   ],
   template: `
     <app-print-sheet [title]="'treasury.detail.title' | translate">
-      <app-page-header [title]="headerTitle()" [subtitle]="safeValue()?.notes ?? ''" accent="treasury" iconName="building-bank">
+      <app-page-header [title]="headerTitle()" [subtitle]="safeValue()?.notes ?? ''" accent="treasury" iconName="treasury">
         <div actions class="u-flex u-gap-2 u-flex-wrap">
           <!-- T6-10: max 3 visible buttons; back lives on the async-page backLink -->
           <app-action-button kind="print" label="common.print" size="small" (action)="print()" />
@@ -130,13 +130,13 @@ interface TransactionRow {
                 size="small"
               />
             </div>
-            <ng-template appCell="date" let-row><app-datetime-cell [value]="row.date" /></ng-template>
+            <ng-template appCell="date" let-row><app-datetime-cell [value]="row.transaction_date" /></ng-template>
             <ng-template appCell="type" let-row><span class="stamp" [class]="stampClass(row.type)">{{ row.type | enumLabel: 'transaction_type' }}</span></ng-template>
             <ng-template appCell="description" let-row>{{ row.description }}</ng-template>
             <ng-template appCell="amount" let-row><span class="u-bidi" [class]="moneyClass(row.type)">{{ row.amount | money: false }}</span></ng-template>
             <ng-template appCell="user" let-row>{{ row.user?.name ?? '—' }}</ng-template>
             <div empty>
-              <app-empty-state [title]="'treasury.detail.empty' | translate" [text]="'common.no_data' | translate" accent="treasury" iconName="building-bank" />
+              <app-empty-state [title]="'treasury.detail.empty' | translate" [text]="'common.no_data' | translate" accent="treasury" iconName="treasury" />
             </div>
           </app-data-table>
 

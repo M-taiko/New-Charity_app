@@ -99,7 +99,7 @@ const OPEN_STATUSES = ['accepted', 'active', 'partially_returned', 'closed'];
       @if ((data.hasValue() ? data.value() : null); as d) {
         <div class="kpi-grid">
           <app-stat-tile [label]="'custody.mine.remaining'" [value]="stat('total_remaining')" [money]="true" accent="custodies" iconName="wallet" />
-          <app-stat-tile [label]="'custody.mine.amount'" [value]="stat('total_amount')" [money]="true" iconName="cash" accent="custodies" />
+          <app-stat-tile [label]="'custody.mine.amount'" [value]="stat('total_amount')" [money]="true" iconName="money" accent="custodies" />
           <app-stat-tile [label]="'custody.mine.spent'" [value]="stat('total_spent')" [money]="true" iconName="expense" accent="custodies" />
           <app-stat-tile [label]="'custody.mine.total'" [value]="stat('total_custodies')" iconName="sum" accent="custodies" />
           @if (parseFloatStat('frozen') > 0) {
@@ -318,7 +318,7 @@ const OPEN_STATUSES = ['accepted', 'active', 'partially_returned', 'closed'];
           <ng-template appCell="amount" let-row>{{ row.amount | money: false }}</ng-template>
         </app-data-table>
       } @else if (txDetail.isLoading()) {
-        <div class="skeleton skeleton--tile"></div>
+        <div class="skeleton z-skeleton skeleton--tile"></div>
       }
     </app-content-dialog>
   `,

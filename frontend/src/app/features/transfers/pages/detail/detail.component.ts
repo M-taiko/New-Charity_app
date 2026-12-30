@@ -4,7 +4,6 @@ import { TranslatePipe, TranslateService } from '@ngx-translate/core';
 import { RouterLink } from '@angular/router';
 import { IconComponent } from '@shared/ui/icon/icon.component';
 import { TimelineComponent, type TimelineEvent } from '@shared/ui/timeline/timeline.component';
-import { iconHref } from '@shared/ui/icon/icon-symbol';
 import { HttpErrorResponse } from '@angular/common/http';
 import { HttpClient } from '@angular/common/http';
 import { firstValueFrom } from 'rxjs';
@@ -38,7 +37,7 @@ interface TransferDetail {
   imports: [TranslatePipe, RouterLink, ButtonModule, PageHeaderComponent, AsyncPageComponent, KeyValueListComponent, StatusStampComponent, ReasonDialogComponent, ConfirmDialogComponent, MoneyPipe, ActionButtonComponent, IconComponent, TimelineComponent],
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
-    <app-page-header [title]="'transfer.detail.title' | translate" [subtitle]="'#' + id()" accent="custodies" iconName="arrows-exchange">
+    <app-page-header [title]="'transfer.detail.title' | translate" [subtitle]="'#' + id()" accent="custodies" iconName="transfer">
       <div actions class="u-flex u-gap-2">
         @if (canDecide()) {
           <app-action-button kind="accept" label="transfer.detail.accept" size="small" (action)="acceptDialog.open()" [loading]="sending()" />
@@ -74,9 +73,7 @@ interface TransferDetail {
                 </div>
                 <div class="transfer-detail__path">
                   <span class="transfer-detail__amount u-bidi">{{ t.amount | money }}</span>
-                  <svg class="transfer-detail__arrow" aria-hidden="true">
-                    <use [attr.href]="iconHref('arrowLeft')" />
-                  </svg>
+                  <i class="transfer-detail__arrow pi pi-arrow-right" aria-hidden="true"></i>
                 </div>
                 <div class="transfer-detail__party transfer-detail__party--to">
                   <span class="transfer-detail__role">{{ 'glossary.receiver' | translate }}</span>
@@ -166,7 +163,6 @@ export class TransferDetailPage {
   private moneyPipe = new MoneyPipe();
 
   /** the arrow's sprite href (kept a member — inline concatenation in the template trips esbuild, NG8002) */
-  readonly iconHref = iconHref;
 
   id = input.required<number>();
   sending = signal(false);

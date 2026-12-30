@@ -1,10 +1,10 @@
 import { ChangeDetectionStrategy, Component, computed, input, signal } from '@angular/core';
-import { iconHref } from '@shared/ui/icon/icon-symbol';
 
 /**
- * A round avatar: the photo when there is a usable one, otherwise — by default
- * since 2026-12 — the user glyph on the primary container (the owner's choice
- * over the initials, which stay available with fallback='initials').
+ * An avatar in the shape of the pattern's (`z-avatar`): the photo when there is
+ * a usable one, otherwise — by default since 2026-12 — the user glyph on the
+ * neutral tile (the owner's choice over the initials, which stay available with
+ * fallback='initials'; `brand` gives the primary fill).
  *
  * "Usable" means present, loaded, and at least half the size it is shown at.
  * Both failure modes are real: a stored profile picture was a 1×1 PNG (a test
@@ -19,13 +19,11 @@ import { iconHref } from '@shared/ui/icon/icon-symbol';
   selector: 'app-avatar',
   standalone: true,
   template: `
-    <span class="avatar" aria-hidden="true">
+    <span [class]="brandClass()" aria-hidden="true">
       @if (fallback() === 'initials') {
         <span class="avatar__initials">{{ initials() }}</span>
       } @else {
-        <svg class="avatar__icon">
-          <use [attr.href]="iconHref('user')" />
-        </svg>
+        <i class="avatar__icon pi pi-user" aria-hidden="true"></i>
       }
       @if (picture(); as src) {
         <img
@@ -39,28 +37,49 @@ import { iconHref } from '@shared/ui/icon/icon-symbol';
       }
     </span>
   `,
+  host: { '[style.--avatar-size]': "size() + 'px'" },
   styles: `
+    /* the host is the box the owner placed: inline, it shrank to its glyph and
+       cut the avatar in half wherever it sat in a flex row */
+    :host {
+      display: inline-flex;
+      flex: none;
+      width: 100%;
+      height: 100%;
+    }
+
+    /* the kit's avatar (z-avatar): a rounded square on the border tile, its
+       side set by whatever places it */
     .avatar {
       position: relative;
       display: inline-flex;
       align-items: center;
       justify-content: center;
+      flex: none;
       width: 100%;
       height: 100%;
-      border-radius: var(--radius-full);
+      border-radius: var(--z-control-radius);
       overflow: hidden;
-      background: var(--color-primary-soft);
-      color: var(--color-on-primary-soft);
-      font-weight: 700;
+      background: var(--z-border);
+      color: var(--z-text);
+      font-size: var(--z-text-sm);
+      font-weight: 400;
       line-height: 1;
       user-select: none;
     }
 
+    .avatar__initials {
+      font-size: calc(var(--avatar-size) * 0.44);
+    }
+
+    .avatar--brand {
+      background: var(--z-primary);
+      color: var(--z-primary-contrast);
+    }
+
     /* the default: the user glyph, sized with the avatar */
     .avatar__icon {
-      width: 58%;
-      height: 58%;
-      stroke-width: 1.6;
+      font-size: calc(var(--avatar-size) * 0.5);
     }
 
     .avatar__photo {
@@ -86,8 +105,9 @@ export class AvatarComponent {
   size = input(36);
   /** what shows without a usable photo: the user glyph (default) or the initials */
   fallback = input<'icon' | 'initials'>('icon');
-
-  readonly iconHref = iconHref;
+  /** the kit's brand avatar (`z-avatar--brand`): the primary fill, for the signed-in account */
+  brand = input(false);
+  readonly brandClass = computed(() => (this.brand() ? 'avatar avatar--brand' : 'avatar'));
 
   /** the URL of the photo that was verified; anything else is not shown */
   private verifiedUrl = signal<string | null>(null);

@@ -57,7 +57,7 @@ interface ApprovedCase { id: number; name: string }
     }
     <app-page-header
       [title]="isEdit() ? ('expense.form.edit_title' | translate) : ('expense.form.create_title' | translate)"
-      [subtitle]="isEdit() && safeExisting() ? '#' + safeExisting()!.id : ''" accent="expenses" iconName="receipt-2">
+      [subtitle]="isEdit() && safeExisting() ? '#' + safeExisting()!.id : ''" accent="expenses" iconName="expense">
       <div actions>
         <p-button [label]="'common.back_to_list' | translate" size="small" [text]="true" routerLink="/expenses" />
       </div>

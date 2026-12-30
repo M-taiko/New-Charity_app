@@ -26,7 +26,7 @@ import type { ActionKind } from '@shared/ui/actions/action-kind';
   standalone: true,
   imports: [TranslatePipe, IconComponent, ActionButtonComponent],
   template: `
-    <div class="empty-state" [class.empty-state--compact]="compact()">
+    <div class="empty-state z-empty" [class.empty-state--compact]="compact()">
       @if (accent() !== '' && iconName() !== '') {
         <app-icon class="empty-state__chip" [name]="iconName()" [chip]="accent()" [size]="compact() ? 20 : 24" />
       }
@@ -63,7 +63,7 @@ export class EmptyStateComponent {
   hint = input('');
   /** module key (T7-09) — the empty state carries the module chip */
   accent = input<ModuleAccent | ''>('');
-  /** Tabler icon name shown as the accent chip (T7-09) */
+  /** icon-map key shown as the accent chip (T7-09) */
   iconName = input('');
   /** N-09: icon + one line, no illustration, little padding */
   compact = input(false);

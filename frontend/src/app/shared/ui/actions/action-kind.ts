@@ -31,7 +31,7 @@ export const ACTION_KINDS = {
   cancel: { severity: 'danger', variant: 'filled', icon: 'x' },
   deactivate: { severity: 'danger', variant: 'outlined', icon: 'user' },
   remove: { severity: 'danger', variant: 'text', icon: 'x' },
-  reverse: { severity: 'danger', variant: 'outlined', icon: 'arrows-exchange' },
+  reverse: { severity: 'danger', variant: 'outlined', icon: 'transfer' },
   cancelTransfer: { severity: 'danger', variant: 'filled', icon: 'x' },
   closePoll: { severity: 'danger', variant: 'text', icon: 'x' }, // T7-05: chat poll close
 
@@ -40,28 +40,28 @@ export const ACTION_KINDS = {
   accept: { severity: 'success', variant: 'filled', icon: 'check' },
   receive: { severity: 'success', variant: 'filled', icon: 'check' },
   markReviewed: { severity: 'success', variant: 'outlined', icon: 'check' },
-  markPaid: { severity: 'success', variant: 'outlined', icon: 'cash' },
+  markPaid: { severity: 'success', variant: 'outlined', icon: 'money' },
   markPurchased: { severity: 'success', variant: 'outlined', icon: 'shopping-cart' },
   resolve: { severity: 'success', variant: 'outlined', icon: 'check' },
   assign: { severity: 'success', variant: 'outlined', icon: 'user' }, // T7-05: maintenance assign
   activate: { severity: 'success', variant: 'outlined', icon: 'user' }, // T7-05: case activate
-  recordExpense: { severity: 'success', variant: 'outlined', icon: 'cash' }, // T7-05: salary → expense
+  recordExpense: { severity: 'success', variant: 'outlined', icon: 'money' }, // T7-05: salary → expense
   start: { severity: 'success', variant: 'outlined', icon: 'check' }, // T7-05: task start
   complete: { severity: 'success', variant: 'outlined', icon: 'check' }, // T7-05: task complete
 
   // caution — amber, outlined
-  requestReturn: { severity: 'warn', variant: 'outlined', icon: 'arrow-back-up' },
-  returnCustody: { severity: 'warn', variant: 'outlined', icon: 'arrow-back-up' }, // T7-05: return to treasury
-  reopen: { severity: 'warn', variant: 'outlined', icon: 'arrow-back-up' }, // T7-05: task reopen
+  requestReturn: { severity: 'warn', variant: 'outlined', icon: 'return' },
+  returnCustody: { severity: 'warn', variant: 'outlined', icon: 'return' }, // T7-05: return to treasury
+  reopen: { severity: 'warn', variant: 'outlined', icon: 'return' }, // T7-05: task reopen
   freeze: { severity: 'warn', variant: 'outlined', icon: 'lock' },
   sendReview: { severity: 'warn', variant: 'outlined', icon: 'eye' },
   unreview: { severity: 'warn', variant: 'soft', icon: 'eye' },
 
   // informational / navigation-like — blue-teal, outlined/text
-  viewMovements: { severity: 'info', variant: 'text', icon: 'arrows-exchange' },
+  viewMovements: { severity: 'info', variant: 'text', icon: 'transfer' },
   openLinked: { severity: 'info', variant: 'text', icon: 'external-link' },
-  transfer: { severity: 'info', variant: 'outlined', icon: 'arrows-exchange' },
-  delegate: { severity: 'info', variant: 'outlined', icon: 'arrows-exchange' }, // T7-05: task delegate
+  transfer: { severity: 'info', variant: 'outlined', icon: 'transfer' },
+  delegate: { severity: 'info', variant: 'outlined', icon: 'transfer' }, // T7-05: task delegate
   family: { severity: 'info', variant: 'outlined', icon: 'users' }, // N-03: quick view → a case's family members
 
   // soft tinted (RD-3.1) — the Stitch "soft button": tint background + semantic
@@ -69,7 +69,7 @@ export const ACTION_KINDS = {
   viewSoft: { severity: 'info', variant: 'soft', icon: 'eye' }, // in-table "view"
   requestCustody: { severity: 'success', variant: 'soft', icon: 'plus' }, // personal custody request
   myCustodies: { severity: 'info', variant: 'soft', icon: 'wallet' }, // my custodies
-  transferCustody: { severity: 'warn', variant: 'soft', icon: 'arrows-exchange' }, // transfer custody
+  transferCustody: { severity: 'warn', variant: 'soft', icon: 'transfer' }, // transfer custody
   quickExpense: { severity: 'success', variant: 'soft', icon: 'plus' }, // quick expense
   editRequests: { severity: 'warn', variant: 'soft', icon: 'pencil' }, // expense edit requests
   allCustodies: { severity: 'secondary', variant: 'outlined', icon: 'list-check' }, // tracking overview link
@@ -86,19 +86,19 @@ export const ACTION_KINDS = {
   back: { severity: 'secondary', variant: 'outlined', icon: 'chevron-right' },
   close: { severity: 'secondary', variant: 'text', icon: 'x' },
   export: { severity: 'secondary', variant: 'outlined', icon: 'download' },
-  print: { variant: 'filled', icon: 'printer' }, // RD-4.8: primary print button
+  print: { variant: 'filled', icon: 'print' }, // RD-4.8: primary print button
   download: { severity: 'secondary', variant: 'outlined', icon: 'download' }, // T7-05: payslip/attachment
   openPage: { severity: 'secondary', variant: 'outlined', icon: 'external-link' }, // N-03: the quick view → the full page
   quickAdd: { severity: 'secondary', variant: 'outlined', icon: 'plus' }, // T7-05: quick expense
-  customize: { severity: 'secondary', variant: 'outlined', icon: 'dots' }, // T7-05: dashboard customize
-  donate: { severity: 'secondary', variant: 'outlined', icon: 'cash' }, // T7-05: receive donation
+  customize: { severity: 'secondary', variant: 'outlined', icon: 'more' }, // T7-05: dashboard customize
+  donate: { severity: 'secondary', variant: 'outlined', icon: 'money' }, // T7-05: receive donation
   reset: { severity: 'secondary', variant: 'text', icon: 'filter' }, // T7-05: clear filters
   clearSelection: { severity: 'secondary', variant: 'text' }, // N-04: the bulk bar's "clear the selection"
 
   // tertiary / row actions — text / icon-only
   view: { variant: 'text', icon: 'eye' },
   edit: { variant: 'text', icon: 'pencil' },
-  more: { variant: 'text', icon: 'dots' },
+  more: { variant: 'text', icon: 'more' },
 } as const satisfies Record<string, ActionStyle>;
 
 export type ActionKind = keyof typeof ACTION_KINDS;

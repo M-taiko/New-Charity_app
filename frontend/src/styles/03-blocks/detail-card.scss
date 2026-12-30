@@ -24,7 +24,7 @@
   font-weight: 700;
 }
 
-.detail-card__head svg {
+.detail-card__head app-icon {
   color: var(--color-text-muted);
   flex-shrink: 0;
 }
@@ -34,7 +34,7 @@
   background: var(--color-danger-soft);
 }
 
-.detail-card--danger .detail-card__head svg {
+.detail-card--danger .detail-card__head app-icon {
   color: var(--status-danger-text);
 }
 

@@ -103,7 +103,7 @@ interface SalaryDetail {
             </div>
           </app-page-header>
           <div class="u-mb-4"><app-status-stamp [status]="item.status" namespace="salary" [large]="true" /></div>
-          <app-key-value-list [items]="keyValues(item)" />
+          <app-key-value-list class="facts-card" [items]="keyValues(item)" />
 
           @if (item.allowances.length > 0) {
             <section class="form-section u-mt-4">
@@ -176,6 +176,7 @@ export class SalaryDetailPage {
       .catch(() => { this.toast.apiError('errors.generic'); });
   }
 
+  private moneyPipe = new MoneyPipe();
   private api = inject(ApiClient);
   private toast = inject(ToastService);
   private translate = inject(TranslateService);
@@ -217,15 +218,15 @@ export class SalaryDetailPage {
     const values = [
       { label: 'hr.salaries.detail.employee', value: item.employee ?? '—' },
       { label: 'hr.salaries.detail.period', value: `${item.month}/${item.year}` },
-      { label: 'hr.salaries.col_base', value: item.base_salary },
+      { label: 'hr.salaries.col_base', value: this.moneyPipe.transform(item.base_salary, false) },
       { label: 'hr.salaries.col_attendance', value: String(item.attendance_days) },
       { label: 'hr.salaries.col_absence', value: String(item.absence_days) },
       { label: 'hr.salaries.detail.late_days', value: String(item.late_days) },
       { label: 'hr.salaries.detail.leave_days', value: String(item.leave_days) },
-      { label: 'hr.salaries.detail.calculated', value: item.calculated_salary },
-      { label: 'hr.salaries.detail.deductions', value: item.deductions },
-      { label: 'hr.salaries.detail.bonuses', value: item.bonuses },
-      { label: 'hr.salaries.col_final', value: item.final_salary },
+      { label: 'hr.salaries.detail.calculated', value: this.moneyPipe.transform(item.calculated_salary, false) },
+      { label: 'hr.salaries.detail.deductions', value: this.moneyPipe.transform(item.deductions, false) },
+      { label: 'hr.salaries.detail.bonuses', value: this.moneyPipe.transform(item.bonuses, false) },
+      { label: 'hr.salaries.col_final', value: this.moneyPipe.transform(item.final_salary, false) },
     ];
     if (item.approved_at) {
       values.push({ label: 'hr.salaries.detail.approved_at', value: this.formatDate(item.approved_at, item.approved_by) });

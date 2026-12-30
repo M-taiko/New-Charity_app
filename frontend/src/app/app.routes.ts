@@ -1,16 +1,23 @@
-import type { Routes } from '@angular/router';
+import type { Route, Routes } from '@angular/router';
 import { authGuard, guestGuard } from '@core/auth/auth.guard';
+
+/**
+ * The shell (the Zad UI pattern's top bar, sidebar and workspace) is the root
+ * component's own and wraps the outlet for every route; `data.shellless` marks
+ * the pages that stand without its chrome.
+ */
+export const SHELLLESS: Route = { data: { shellless: true } };
 
 export const routes: Routes = [
   {
     path: 'login',
     canActivate: [guestGuard],
+    ...SHELLLESS,
     loadChildren: () => import('@features/auth/auth.routes').then((m) => m.AUTH_ROUTES),
   },
   {
     path: '',
     canActivate: [authGuard],
-    loadComponent: () => import('@layout/shell/shell.component').then((m) => m.ShellComponent),
     children: [
       { path: '', pathMatch: 'full', redirectTo: 'dashboard' },
       {
@@ -79,7 +86,15 @@ export const routes: Routes = [
     ],
   },
   // Error pages (plan 20)
-  { path: 'forbidden', loadComponent: () => import('@features/errors/error-pages').then((m) => m.ForbiddenComponent) },
-  { path: 'not-found', loadComponent: () => import('@features/errors/error-pages').then((m) => m.NotFoundComponent) },
+  {
+    path: 'forbidden',
+    ...SHELLLESS,
+    loadComponent: () => import('@features/errors/error-pages').then((m) => m.ForbiddenComponent),
+  },
+  {
+    path: 'not-found',
+    ...SHELLLESS,
+    loadComponent: () => import('@features/errors/error-pages').then((m) => m.NotFoundComponent),
+  },
   { path: '**', redirectTo: 'not-found' },
 ];

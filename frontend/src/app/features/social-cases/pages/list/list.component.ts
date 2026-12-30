@@ -89,7 +89,7 @@ interface QuickDetail {
   ],
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
-    <app-page-header [title]="'case.list.title' | translate" accent="cases" iconName="heart-handshake">
+    <app-page-header [title]="'case.list.title' | translate" accent="cases" iconName="case">
       <div actions class="u-flex u-gap-2">
         <!-- N-08: the same rule as the empty state's call to action -->
         @if (canCreate()) {
@@ -162,7 +162,7 @@ interface QuickDetail {
           [title]="'case.list.empty_first' | translate"
           [hint]="'case.list.empty_first_hint' | translate"
           accent="cases"
-          iconName="heart-handshake"
+          iconName="case"
           [actionLabel]="canCreate() ? 'case.list.create_first' : ''"
           [actionRoute]="canCreate() ? firstCaseRoute : null"
         />
@@ -384,7 +384,7 @@ export class CaseListPage {
     return [
       { icon: 'eye', label: 'case.actions.details', handler: () => { this.openDetails(row); } },
       { icon: 'pencil', label: 'common.edit', route: ['/social-cases', row.id, 'edit'], visible: this.canManage() },
-      { icon: 'users-group', label: 'case.actions.family', handler: () => { this.openFamily(row); } },
+      { icon: 'users', label: 'case.actions.family', handler: () => { this.openFamily(row); } },
       {
         icon: row.is_active ? 'check' : 'x',
         label: row.is_active ? 'case.actions.deactivate' : 'case.actions.activate',

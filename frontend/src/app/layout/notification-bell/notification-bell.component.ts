@@ -1,158 +1,131 @@
-import type { ElementRef, OnDestroy} from '@angular/core';
-import { ChangeDetectionStrategy, Component, effect, inject, signal, viewChild } from '@angular/core';
+import { ChangeDetectionStrategy, Component, OnDestroy, effect, inject, signal } from '@angular/core';
 import { RouterLink } from '@angular/router';
-import { TranslatePipe } from '@ngx-translate/core';
-import { ButtonModule } from 'primeng/button';
+import { TranslatePipe, TranslateService } from '@ngx-translate/core';
 import { PollingService } from '@core/polling/polling.service';
 import { NotificationReadService } from '@core/notifications/notification-read.service';
 import { LocalStorageService } from '@core/storage/local-storage.service';
-import { PopoverFocusDirective } from '@core/popover/popover-focus.directive';
+import { ZadPopoverDirective } from '@core/zad/zad-popover.directive';
+import { zadUi } from '@core/zad/zad-ui';
 import { RelativeTimePipe } from '@shared/pipes/relative-time.pipe';
-import { iconSymbol } from '@shared/ui/icon/icon-symbol';
 
 /**
- * Notification bell (plan 11.15): unread count, a dropdown panel, mark-all-read,
- * and the audible alert (T22) with a mute option remembered per user. The chime
- * is a tiny WebAudio oscillator — no audio file, no external asset.
+ * Notification bell (plan 11.15): the unread count over the bell, a bar popover
+ * (the Zad UI pattern's `#notifications`), mark-all-read, and the audible alert
+ * (T22) with a mute option remembered per user. The chime is a tiny WebAudio
+ * oscillator — no audio file, no external asset.
  *
- * The panel (redesigned 2026-12) is a header popover (popover.scss): fixed
- * under the top bar over a click-away backdrop, with the page scroll-locked
- * while it is open — the page used to keep scrolling behind an open panel. It
- * closes on Escape, keeps Tab inside, and gives the focus back to the bell.
+ * The pattern's script opens and closes the popover (trigger click, outside
+ * click, Escape); `appZadPopover` keeps the keyboard with it. Opening an item
+ * closes it, marks the item read and lets the anchor navigate.
  */
 @Component({
-  selector: 'app-notification-bell',
+  selector: 'li[app-notification-bell]',
   standalone: true,
-  imports: [TranslatePipe, ButtonModule, RelativeTimePipe, RouterLink, PopoverFocusDirective],
+  imports: [TranslatePipe, RelativeTimePipe, RouterLink, ZadPopoverDirective],
   template: `
-    <div class="notification-bell" #root>
-      <button
-        type="button"
-        class="topbar__icon-btn"
-        (click)="toggle()"
-        [attr.aria-haspopup]="'dialog'"
-        [attr.aria-expanded]="openSignal()"
-        [attr.aria-label]="'nav.notifications' | translate"
-      >
-        <svg width="16" height="16" aria-hidden="true">
-          <use href="assets/icons/sprite.svg#tabler-bell" />
-        </svg>
+    <button
+      type="button"
+      class="z-btn-bar"
+      data-zad-popover="notifications"
+      data-zad-autofocus="false"
+      [attr.data-zad-tooltip]="'nav.notifications' | translate"
+      [attr.aria-haspopup]="'dialog'"
+      [attr.aria-expanded]="false"
+      [attr.aria-label]="'nav.notifications' | translate"
+    >
+      <span class="z-bell-wrap">
+        <i class="pi pi-bell" aria-hidden="true"></i>
         @if (unread() > 0) {
-          <span class="notification-bell__badge u-bidi">{{ unread() }}</span>
+          <span class="z-bell-badge" aria-hidden="true"><span>{{ unread() > 99 ? '99+' : unread() }}</span></span>
+          <span class="u-visually-hidden">{{ 'notifications.unread' | translate }}</span>
         }
-      </button>
+      </span>
+    </button>
 
-      @if (openSignal()) {
-        <div class="popover-backdrop" (click)="openSignal.set(false)" aria-hidden="true"></div>
-        <div
-          class="notification-bell__panel popover-panel"
-          role="dialog"
-          tabindex="-1"
-          appPopoverFocus
-          (closed)="openSignal.set(false)"
-          [attr.aria-label]="'nav.notifications' | translate"
+    <div
+      class="z-popover z-popover--bar notification-bell__panel"
+      id="notifications"
+      role="dialog"
+      tabindex="-1"
+      appZadPopover
+      [attr.aria-label]="'nav.notifications' | translate"
+    >
+      <div class="z-popover-head">
+        <span class="notification-bell__heading">
+          {{ 'nav.notifications' | translate }}
+          @if (unread() > 0) {
+            <span class="z-badge notification-bell__count">{{ unread() }}</span>
+          }
+        </span>
+        <button type="button" class="z-link" [disabled]="markingAll() || unread() === 0" (click)="markAll()">
+          @if (markingAll()) {
+            <i class="pi pi-spinner pi-spin" aria-hidden="true"></i>
+          }
+          {{ 'notifications.mark_all' | translate }}
+        </button>
+      </div>
+      <div class="notification-bell__list">
+        @for (item of latest(); track item.id) {
+          <a
+            class="z-menu-item notification-bell__item"
+            [class.notification-bell__item--unread]="!item.is_read"
+            [routerLink]="item.link || '/notifications'"
+            (click)="openItem(item)"
+          >
+            <!-- an unread row's dot — not colour alone: read rows have none -->
+            <span class="notification-bell__dot" aria-hidden="true"></span>
+            <span class="notification-bell__body">
+              <span class="notification-bell__title">
+                {{ item.title }}
+                @if (!item.is_read) {
+                  <span class="u-visually-hidden">{{ 'notifications.unread' | translate }}</span>
+                }
+              </span>
+              <span class="notification-bell__message">{{ item.message }}</span>
+            </span>
+            <span class="z-menu-end">{{ item.created_at | relativeTime }}</span>
+          </a>
+        } @empty {
+          <div class="z-empty notification-bell__empty">
+            <i class="pi pi-bell" aria-hidden="true"></i>
+            <b>{{ 'notifications.empty' | translate }}</b>
+          </div>
+        }
+      </div>
+      <div class="z-menu-sep"></div>
+      <div class="notification-bell__foot">
+        <a class="z-menu-item" routerLink="/notifications" (click)="close()">
+          <i class="pi pi-external-link" aria-hidden="true"></i>
+          <span>{{ 'notifications.view_all' | translate }}</span>
+        </a>
+        <button
+          type="button"
+          class="z-btn z-btn-text z-btn-rounded z-btn-icon-only z-btn-sm"
+          (click)="toggleMute()"
+          [attr.aria-pressed]="muted()"
+          [attr.aria-label]="muteLabel()"
+          [attr.data-zad-tooltip]="muteLabel()"
         >
-          <div class="notification-bell__head">
-            <div class="notification-bell__heading">
-              <strong class="notification-bell__title">{{ 'nav.notifications' | translate }}</strong>
-              @if (unread() > 0) {
-                <span class="notification-bell__count u-bidi" [attr.aria-label]="'notifications.unread' | translate">{{ unread() }}</span>
-              }
-            </div>
-            <!-- the panel's first .p-button — what the audit's mark-all click looks for -->
-            <p-button
-              [label]="'notifications.mark_all' | translate"
-              size="small"
-              [text]="true"
-              [disabled]="markingAll()"
-              [loading]="markingAll()"
-              (onClick)="markAll()"
-            />
-          </div>
-          <div class="notification-bell__list popover-scroll">
-            @for (item of latest(); track item.id) {
-              <a
-                class="notification-bell__item"
-                [class.notification-bell__item--unread]="!item.is_read"
-                [routerLink]="item.link || '/notifications'"
-                (click)="openItem(item)"
-              >
-                <!-- an unread row's dot — not colour alone: read rows have none -->
-                <span class="notification-bell__dot" aria-hidden="true"></span>
-                <span class="notification-bell__item-body">
-                  <span class="notification-bell__item-title">{{ item.title }}</span>
-                  <span class="notification-bell__item-text notification-bell__item-message">{{ item.message }}</span>
-                  <span class="notification-bell__item-text notification-bell__item-time">{{ item.created_at | relativeTime }}</span>
-                </span>
-              </a>
-            } @empty {
-              <div class="notification-bell__empty">
-                <span class="notification-bell__empty-icon" aria-hidden="true">
-                  <svg width="24" height="24">
-                    <use [attr.href]="'assets/icons/sprite.svg#tabler-' + iconSymbol('bell')" />
-                  </svg>
-                </span>
-                <p class="notification-bell__empty-text">{{ 'notifications.empty' | translate }}</p>
-              </div>
-            }
-          </div>
-          <div class="notification-bell__foot">
-            <a routerLink="/notifications" class="notification-bell__all" (click)="openSignal.set(false)">
-              {{ 'notifications.view_all' | translate }}
-              <svg width="14" height="14" aria-hidden="true">
-                <use [attr.href]="'assets/icons/sprite.svg#tabler-' + iconSymbol('chevron')" />
-              </svg>
-            </a>
-            <button
-              type="button"
-              class="notification-bell__mute"
-              (click)="toggleMute()"
-              [attr.aria-pressed]="muted()"
-              [attr.aria-label]="(muted() ? 'notifications.unmute' : 'notifications.mute') | translate"
-              [title]="(muted() ? 'notifications.unmute' : 'notifications.mute') | translate"
-            >
-              <svg width="16" height="16" aria-hidden="true">
-                <use [attr.href]="'assets/icons/sprite.svg#tabler-' + iconSymbol(muted() ? 'closed' : 'bell')" />
-              </svg>
-            </button>
-          </div>
-        </div>
-      }
+          <i class="pi" [class]="muted() ? 'pi pi-bell-slash' : 'pi pi-bell'" aria-hidden="true"></i>
+        </button>
+      </div>
     </div>
   `,
   changeDetection: ChangeDetectionStrategy.OnPush,
 })
 export class NotificationBellComponent implements OnDestroy {
-  readonly iconSymbol = iconSymbol;
-
   private polling = inject(PollingService);
   private reads = inject(NotificationReadService);
   private storage = inject(LocalStorageService);
-  private root = viewChild<ElementRef<HTMLElement>>('root');
+  private translate = inject(TranslateService);
 
-  readonly openSignal = signal(false);
   readonly unread = this.polling.unreadCount;
   readonly latest = this.polling.latest;
   readonly muted = signal(this.storage.get('notifications.muted', false));
 
   private lastChimeCount = this.storage.get('notifications.lastCount', 0);
 
-  /** the bell: open, or shut */
-  toggle(): void {
-    this.openSignal.update((open) => !open);
-  }
-
-  /** an outside click shuts the panel — the backdrop covers what is under it,
-   * this catches a click on anything the backdrop cannot reach (the sidebar) */
-  private readonly outsideClick = (event: MouseEvent): void => {
-    const el = this.root()?.nativeElement;
-    if (el && !el.contains(event.target as Node)) {
-      this.openSignal.set(false);
-    }
-  };
-
   constructor() {
-    document.addEventListener('click', this.outsideClick);
     // the chime needs an unlocked AudioContext — the first user gesture
     // anywhere in the app provides it (once per session)
     document.addEventListener('pointerdown', this.unlockAudio, { once: true });
@@ -172,11 +145,14 @@ export class NotificationBellComponent implements OnDestroy {
   ngOnDestroy(): void {
     document.removeEventListener('pointerdown', this.unlockAudio);
     document.removeEventListener('keydown', this.unlockAudio);
-    document.removeEventListener('click', this.outsideClick);
+  }
+
+  muteLabel(): string {
+    return this.translate.instant(this.muted() ? 'notifications.unmute' : 'notifications.mute');
   }
 
   toggleMute(): void {
-    this.muted.update((v) => !v);
+    this.muted.update((value) => !value);
     this.storage.set('notifications.muted', this.muted());
   }
 
@@ -193,12 +169,17 @@ export class NotificationBellComponent implements OnDestroy {
     });
   }
 
-  /** close the panel, mark the item read, and let the anchor navigate */
+  /** close the popover, mark the item read, and let the anchor navigate */
   openItem(item: { id: number; is_read: boolean }): void {
-    this.openSignal.set(false);
+    this.close();
     if (!item.is_read) {
       void this.reads.read(item.id);
     }
+  }
+
+  /** a click inside a popover is not an outside click — the pattern leaves it open, so a link out closes it itself */
+  close(): void {
+    zadUi()?.popover('notifications', false);
   }
 
   /** one shared context — created only inside a user gesture (autoplay policy),

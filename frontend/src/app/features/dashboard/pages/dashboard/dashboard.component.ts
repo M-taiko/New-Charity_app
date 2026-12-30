@@ -421,7 +421,7 @@ function sameWidgetOrder(a: readonly string[], b: readonly string[]): boolean {
                wears its entity's colour — an agent here is the same colour as in
                the agents-balance report (entityColor), never a rank colour -->
           @if (visible('performance') && d.view === 'finance') {
-            <section class="bento__widget">
+            <section class="bento__widget bento__widget--half">
               <div class="chart-card__head">
                 <span class="chart-card__title">{{ 'dashboard.bento.performance' | translate }}</span>
               </div>
@@ -458,7 +458,7 @@ function sameWidgetOrder(a: readonly string[], b: readonly string[]): boolean {
 
           <!-- Activity (T6-60.6): recent cases / links by role -->
           @if (visible('activity')) {
-            <section class="bento__widget">
+            <section class="bento__widget bento__widget--half">
               <div class="chart-card__head"><span class="chart-card__title">{{ 'dashboard.bento.activity' | translate }}</span></div>
               @if (d.view === 'researcher' && d.researcher_stats; as r) {
                 <h3 class="dash-rank__title">{{ 'dashboard.researcher.recent_cases' | translate }}</h3>
@@ -821,22 +821,22 @@ export class DashboardPage {
       ? [
         { route: '/expenses/new', icon: 'receipt', accent: 'expenses', label: 'dashboard.agent.quick_expense', ability: ['may_spend', 'owns_custody'] },
         { route: '/custodies/mine', icon: 'wallet', accent: 'custodies', label: 'nav.my_custodies' },
-        { route: '/transfers/new', icon: 'arrows-exchange', accent: 'treasury', label: 'custody.list.transfer_custody', ability: ['may_transfer_custody'] },
+        { route: '/transfers/new', icon: 'transfer', accent: 'treasury', label: 'custody.list.transfer_custody', ability: ['may_transfer_custody'] },
         { route: '/tasks', icon: 'list-check', accent: 'tasks', label: 'nav.tasks' },
       ]
       : view === 'researcher'
         ? [
-          { route: '/social-cases/new', icon: 'heart-handshake', accent: 'cases', label: 'dashboard.researcher.new_case', ability: ['may_manage_social_cases', 'is_researcher'] },
+          { route: '/social-cases/new', icon: 'case', accent: 'cases', label: 'dashboard.researcher.new_case', ability: ['may_manage_social_cases', 'is_researcher'] },
           { route: '/social-cases/mine', icon: 'user', accent: 'cases', label: 'nav.my_cases' },
           { route: '/tasks', icon: 'list-check', accent: 'tasks', label: 'nav.tasks' },
         ]
         : [
           { route: '/custodies/new', icon: 'wallet', accent: 'custodies', label: 'custody.list.create', ability: ['may_create_custody', 'is_agent'] },
           { route: '/expenses/new', icon: 'receipt', accent: 'expenses', label: 'expense.list.title', ability: ['may_spend', 'owns_custody'] },
-          { route: '/treasury/transfer', icon: 'arrows-exchange', accent: 'treasury', label: 'dashboard.quick.transfer', ability: ['may_manage_treasury'] },
-          { route: '/social-cases', icon: 'heart-handshake', accent: 'cases', label: 'nav.cases' },
+          { route: '/treasury/transfer', icon: 'transfer', accent: 'treasury', label: 'dashboard.quick.transfer', ability: ['may_manage_treasury'] },
+          { route: '/social-cases', icon: 'case', accent: 'cases', label: 'nav.cases' },
           { route: '/hr', icon: 'briefcase', accent: 'hr', label: 'nav.hr' },
-          { route: '/reports', icon: 'report-analytics', accent: 'cases', label: 'nav.reports' },
+          { route: '/reports', icon: 'reports', accent: 'cases', label: 'nav.reports' },
         ];
     return chips.filter((chip) => chip.ability === undefined || chip.ability.some((key) => this.auth.can(key)));
   }

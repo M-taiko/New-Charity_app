@@ -19,7 +19,7 @@ async function login(page: Page, email = MANAGER.email): Promise<void> {
   await page.fill('input[type="password"]', MANAGER.password);
   await page.click('button[type="submit"]');
   await page.waitForURL(/dashboard/, { timeout: 20000 });
-  await expect(page.locator('.sidebar__link').first()).toBeVisible({ timeout: 15000 });
+  await expect(page.locator('.z-nav-root-link').first()).toBeVisible({ timeout: 15000 });
 }
 
 test('chat: delete own message — confirm dialog, refusal cancel, then delete', async ({ page }) => {
@@ -172,5 +172,5 @@ test('profile: picture upload — invalid type refused, PNG accepted, avatar app
   await expect(save).toBeVisible();
   await save.click();
   await expect(page.getByText('تم تحديث الصورة الشخصية بنجاح')).toBeVisible({ timeout: 15000 });
-  await expect(page.locator('app-user-menu img.user-chip__avatar')).toBeVisible({ timeout: 15000 });
+  await expect(page.locator('app-user-menu .user-chip__avatar img')).toBeVisible({ timeout: 15000 });
 });

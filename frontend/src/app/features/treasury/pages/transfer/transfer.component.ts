@@ -34,7 +34,7 @@ interface TreasuryOption {
     TextareaModule, PageHeaderComponent, FieldComponent, FormSectionComponent, MoneyPipe, ActionButtonComponent,
   ],
   template: `
-    <app-page-header [title]="'treasury.transfer.title' | translate" accent="treasury" iconName="building-bank">
+    <app-page-header [title]="'treasury.transfer.title' | translate" accent="treasury" iconName="treasury">
       <div actions>
         <p-button [label]="'common.back_to_list' | translate" size="small" [text]="true" routerLink="/treasury" />
       </div>

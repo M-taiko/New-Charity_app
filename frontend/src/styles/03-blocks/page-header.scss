@@ -1,32 +1,11 @@
-.page-header {
-  /* W22 (round 6, F-170): 20px is not on the 8/12/16/24 scale */
-  margin-block-end: var(--space-6);
-}
+/* The page head is the pattern's (z-page-head, z-page-desc, z-page-actions):
+   the title block, its one-line description and the actions at the end. What
+   the app adds is the module chip beside the title and the meta row under it. */
 
-.page-header__row {
-  display: flex;
-  align-items: flex-start;
-  gap: var(--space-3);
-  flex-wrap: wrap;
-}
-
-.page-header__title {
-  font-family: var(--font-display);
-  font-size: var(--text-2xl);
-  font-weight: 700;
-}
-
-.page-header__subtitle {
-  color: var(--color-text-muted);
-  font-size: var(--text-sm);
-  margin-block-start: 2px;
-}
-
-.page-header__actions {
-  margin-inline-start: auto;
-  display: flex;
-  gap: var(--space-2);
-  flex-wrap: wrap;
+/* the chip is an inline-flex host inside the h1 — set it on the title's line */
+.page-header__chip {
+  margin-inline-end: var(--z-sp-2);
+  vertical-align: middle;
 }
 
 /* the row of buttons app-page-actions lays out (R5-01). This is the flex
@@ -36,14 +15,25 @@
 .page-actions {
   display: flex;
   align-items: center;
-  gap: var(--space-2);
+  gap: var(--z-sp-2);
   flex-wrap: wrap;
 }
 
 .page-header__meta {
   display: flex;
-  gap: var(--space-2);
+  gap: var(--z-sp-2);
   align-items: center;
-  margin-block-start: var(--space-2);
+  margin-block-start: var(--z-sp-2);
   flex-wrap: wrap;
+}
+
+/* air between the head and the page's first block — the kit's page rhythm. The
+   kit spaces the CHILDREN of its page; here they sit one element deeper, in the
+   routed component's host, where that gap does not reach. */
+.page-header {
+  margin-block-end: var(--z-page-gap);
+}
+
+.page-header__meta:empty {
+  display: none;
 }

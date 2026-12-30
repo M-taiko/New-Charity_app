@@ -1,10 +1,11 @@
 import { ChangeDetectionStrategy, Component, computed, input } from '@angular/core';
 import { EnumLabelPipe } from '@shared/pipes/enum-label.pipe';
-import { iconSymbol } from '@shared/ui/icon/icon-symbol';
+import { iconClass } from '@shared/ui/icon/icon-class';
 
 /**
- * The stamp (plan 10.1.3): meaning carried by icon + fill + border style —
- * never by color. Variants come from the semantic mapping below.
+ * The stamp (plan 10.1.3): a kit tag (`z-tag`) — meaning carried by icon + label;
+ * the pattern's green / amber / rose / blue / neutral tints do the rest. Variants
+ * come from the semantic mapping below.
  */
 const STAMP_SHAPES: Record<string, { variant: string; icon: string }> = {
   // custody statuses
@@ -36,23 +37,29 @@ const STAMP_SHAPES: Record<string, { variant: string; icon: string }> = {
   inactive: { variant: 'neutral', icon: 'closed' },
 };
 
+/** the kit tag that paints each variant */
+const VARIANT_TAG: Record<string, string> = {
+  success: 'z-tag-good',
+  info: 'z-tag-info',
+  pending: 'z-tag-warn',
+  danger: 'z-tag-bad',
+  neutral: '',
+};
+
 @Component({
   selector: 'app-status-stamp',
   standalone: true,
-  imports: [ EnumLabelPipe],
+  imports: [EnumLabelPipe],
   template: `
-    <span class="stamp stamp--{{ shape().variant }}" [class.stamp--lg]="large()" [class.stamp--stamp-in]="stampIn()">
-      <svg class="stamp__icon" aria-hidden="true">
-        <use [attr.href]="'assets/icons/sprite.svg#tabler-' + iconSymbol(shape().icon)" />
-      </svg>
+    <span class="stamp z-tag z-tag-rounded" [class]="classes()" [class.stamp--lg]="large()" [class.stamp--stamp-in]="stampIn()">
+      <i [class]="iconClass(shape().icon)" aria-hidden="true"></i>
       <span>{{ status() | enumLabel: namespace() }}</span>
     </span>
   `,
   changeDetection: ChangeDetectionStrategy.OnPush,
 })
 export class StatusStampComponent {
-  /** semantic icon name resolver exposed to the template (B-01) */
-  readonly iconSymbol = iconSymbol;
+  readonly iconClass = iconClass;
 
   status = input.required<string>();
   namespace = input.required<string>();
@@ -60,4 +67,10 @@ export class StatusStampComponent {
   stampIn = input(false);
 
   shape = computed(() => STAMP_SHAPES[this.status()] ?? { variant: 'neutral', icon: 'info' });
+
+  /** the variant's own class (what the specs and gates read) and the kit tag that paints it */
+  classes = computed(() => {
+    const variant = this.shape().variant;
+    return `stamp--${variant} ${VARIANT_TAG[variant] ?? ''}`;
+  });
 }

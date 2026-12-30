@@ -1,0 +1,99 @@
+// ============================================================================
+// The sections inside a module of the sidebar.
+
+// The pattern draws a section as a bare heading between full-width rules: folded,
+// it read as one more module that had lost its icon. Here it is a row of its
+// module — glyph, name, count, chevron on the same columns as the pages beside
+// it — and what it holds hangs from a guide line dropped from that glyph. One
+// place serves the docked sidebar and the phone sheet.
+// ============================================================================
+
+.zad .z-nav-vertical {
+  --nav-section-inset: 1.25rem;
+  --nav-glyph-w: 1.25rem;
+  --nav-guide: rgb(var(--z-nav-text-rgb) / 22%);
+}
+
+// no rule and no gap of its own: the rows of a module are one list
+.zad .z-nav-vertical .z-nav-section {
+  padding-block-end: 0.125rem;
+}
+
+.zad .z-nav-vertical .z-nav-header-body {
+  padding-block: 0.25rem 0.5rem;
+}
+
+.zad .z-nav-vertical .z-nav-section--loose .z-nav-link {
+  padding-inline-start: var(--nav-section-inset);
+}
+
+// ── The heading: a row like its neighbours ──
+.zad .z-nav-vertical .z-nav-heading-toggle {
+  gap: 0.75rem;
+  padding: 0.5rem 0.75rem;
+  padding-inline-start: var(--nav-section-inset);
+  color: var(--z-nav-text);
+  font-weight: 500;
+  transition: background-color var(--z-dur-fast) ease;
+}
+
+.zad .z-nav-heading-toggle:focus-visible {
+  outline: 2px solid var(--z-nav-focus-ring);
+  outline-offset: -2px;
+}
+
+.zad .z-nav-vertical .z-nav-heading-toggle > .z-nav-chevron {
+  font-size: 0.75rem;
+  color: var(--z-nav-text-muted);
+}
+
+// open, or holding the page on screen: the heading carries the weight
+.zad .z-nav-vertical .z-nav-heading-toggle[aria-expanded='true'],
+.zad .z-nav-vertical .z-nav-section.is-current > .z-nav-heading-toggle {
+  font-weight: 700;
+}
+
+// folded over the page on screen, it still says where the page is
+.zad .z-nav-vertical .z-nav-section.is-current > .z-nav-heading-toggle[aria-expanded='false'] {
+  background: rgb(var(--z-nav-text-rgb) / 12%);
+}
+
+// the pending count reads as a count, not as part of the name
+.zad .z-nav-vertical .z-nav-heading-toggle > .z-nav-count {
+  min-width: 1.25rem;
+  padding-inline: 0.375rem;
+  border-radius: var(--z-radius-pill);
+  background: rgb(var(--z-nav-text-rgb) / 16%);
+  font-size: var(--z-text-xs);
+  font-weight: 600;
+  line-height: 1.25rem;
+  text-align: center;
+}
+
+// ── What it holds: hung from a line under the middle of the glyph ──
+.zad .z-nav-vertical .z-nav-section:not(.z-nav-section--loose) .z-nav-list {
+  margin-block: 0.125rem 0.375rem;
+  margin-inline-start: calc(var(--nav-section-inset) + var(--nav-glyph-w) / 2);
+  padding-inline-start: 0.375rem;
+  border-inline-start: 1px solid var(--nav-guide);
+}
+
+.zad .z-nav-vertical .z-nav-section:not(.z-nav-section--loose) .z-nav-link {
+  gap: 0.5rem;
+  padding-inline: 0.5rem;
+}
+
+.zad .z-nav-vertical .z-nav-section:not(.z-nav-section--loose) .z-nav-link > .z-nav-icon {
+  font-size: 1rem;
+}
+
+@media (pointer: coarse), screen and (max-width: 959.98px) {
+  .zad .z-nav-vertical {
+    --nav-glyph-w: 1.5rem;
+  }
+}
+
+// the sheet's own close button stands on the coloured surface, not on a card
+.zad .z-nav-sheet .z-nav-drawer-header .z-btn-text {
+  color: var(--z-nav-text);
+}

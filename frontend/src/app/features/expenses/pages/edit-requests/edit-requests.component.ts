@@ -35,12 +35,12 @@ interface Row {
   ],
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
-    <app-page-header [title]="'expense.edit_requests.title' | translate" accent="expenses" iconName="receipt-2" />
+    <app-page-header [title]="'expense.edit_requests.title' | translate" accent="expenses" iconName="expense" />
 
     <app-async-page [resource]="data" variant="list" [empty]="isEmpty">
       @if ((data.hasValue() ? data.value() : null); as page) {
         <div class="kpi-grid">
-        <app-stat-tile [label]="'expense.edit_requests.pending'" [value]="summaryValue('pending')" accent="expenses" iconName="receipt-2" />
+        <app-stat-tile [label]="'expense.edit_requests.pending'" [value]="summaryValue('pending')" accent="expenses" iconName="expense" />
         <app-stat-tile [label]="'expense.edit_requests.approved'" [value]="summaryValue('approved')" iconName="approved" accent="expenses" />
         <app-stat-tile [label]="'expense.edit_requests.rejected'" [value]="summaryValue('rejected')" iconName="declined" accent="expenses" />
         </div>
@@ -68,7 +68,7 @@ interface Row {
       </app-data-table>
       }
       <div empty>
-        <app-empty-state [title]="'expense.edit_requests.empty' | translate" [text]="'common.no_data' | translate" accent="expenses" iconName="receipt-2" />
+        <app-empty-state [title]="'expense.edit_requests.empty' | translate" [text]="'common.no_data' | translate" accent="expenses" iconName="expense" />
       </div>
     </app-async-page>
   `,

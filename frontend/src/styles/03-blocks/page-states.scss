@@ -16,9 +16,9 @@
 }
 
 .error-state__icon {
-  width: 48px;
-  height: 48px;
-  color: var(--color-hairline);
+  font-size: 3rem;
+  line-height: 1;
+  color: var(--color-text-muted);
 }
 
 .error-state__title {
@@ -158,6 +158,7 @@
 /* W22 (round 6, F-182): the profile page's spacing lived on the inner
    .form-section and escaped the page's own rhythm */
 app-profile-page > form,
+app-settings-page form:not(:last-child),
 app-profile-page > app-form-section {
   margin-block-end: var(--space-4);
 }

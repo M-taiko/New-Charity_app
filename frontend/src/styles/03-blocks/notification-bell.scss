@@ -1,175 +1,83 @@
-/* Notification bell — the badge on the 40px button and the panel's own parts.
-   The panel's chrome (fixed under the top bar, the click-away backdrop, the
-   scroll lock, the entrance) is popover.scss; it docks to the VIEWPORT (W17,
-   F-133), not to the bell, so a phone can hold it. */
+/* Notification bell — the badge on the bar button and what its popover lists.
+   The popover's chrome (the kit's z-popover--bar under the top bar, opened and
+   closed by the pattern's script) is not here; neither is the bell button or
+   the unread badge (z-bell-wrap / z-bell-badge). The panel docks to the
+   VIEWPORT (W17, F-133), so a phone can hold it. */
 
-.notification-bell {
-  position: relative;
+.notification-bell__panel {
+  min-width: 22rem;
+  max-width: min(24rem, calc(100vw - 2rem));
 }
 
-/* RD-2.2: the notification dot/badge — #EF4444 with a surface ring, both themes */
-.notification-bell__badge {
-  position: absolute;
-  top: 2px;
-  inset-inline-end: 2px;
-  min-width: 16px;
-  height: 16px;
-  padding-inline: 3px;
-  border-radius: var(--radius-full);
-  background: var(--notification-dot);
-  color: var(--palette-white);
-  border: 2px solid var(--color-surface);
-  font-size: 10px;
-  line-height: 12px;
-  text-align: center;
-  font-variant-numeric: tabular-nums;
-}
-
-/* ── Head: the title, the unread count in the brand chip, mark-all-read ── */
-.notification-bell__head {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: var(--space-2);
-  padding: var(--space-3) var(--space-4);
-  border-block-end: 1px solid var(--color-hairline);
-}
-
+/* ── Head: the title, the unread count, mark-all-read ── */
 .notification-bell__heading {
-  display: flex;
+  display: inline-flex;
   align-items: center;
-  gap: var(--space-2);
+  gap: var(--z-sp-2);
+}
+
+/* ── List: menu rows; an unread one is tinted and carries the brand dot ── */
+.notification-bell__list {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  max-block-size: min(60vh, 520px);
+  overflow-y: auto;
+  margin-inline: calc(var(--z-sp-2) * -1);
+  padding-inline: var(--z-sp-2);
+}
+
+.z-popover.notification-bell__panel .notification-bell__item {
+  align-items: flex-start;
+}
+
+.z-popover.notification-bell__panel .notification-bell__item--unread {
+  background: var(--z-highlight-bg);
+}
+
+.notification-bell__dot {
+  flex: none;
+  width: 0.5rem;
+  height: 0.5rem;
+  margin-block-start: 0.45rem;
+  border-radius: 50%;
+}
+
+.notification-bell__item--unread .notification-bell__dot {
+  background: var(--z-primary);
+}
+
+.notification-bell__body {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  gap: 2px;
   min-width: 0;
 }
 
 .notification-bell__title {
-  font-size: var(--text-md);
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.notification-bell__item--unread .notification-bell__title {
   font-weight: 700;
-}
-
-.notification-bell__count {
-  min-width: 22px;
-  height: 22px;
-  padding-inline: 7px;
-  border-radius: var(--radius-full);
-  background: var(--color-primary);
-  color: var(--color-on-primary);
-  font-size: 11px;
-  font-weight: 700;
-  font-variant-numeric: tabular-nums;
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-}
-
-/* mark-all-read reads as a link of the head, not as a button */
-.notification-bell__head .p-button {
-  font-size: var(--text-xs);
-  font-weight: 600;
-}
-
-/* ── List: rounded rows on the surface; an unread row is the primary
-   container with the brand dot (the cool surface-raised used to shout in the
-   warm light theme) ── */
-.notification-bell__list {
-  max-block-size: min(60vh, 520px);
-  display: flex;
-  flex-direction: column;
-  gap: 2px;
-  padding: var(--space-2);
-}
-
-.notification-bell__item {
-  display: flex;
-  align-items: flex-start;
-  gap: var(--space-3);
-  padding: var(--space-3);
-  border-radius: var(--radius-l);
-  color: inherit;
-  text-decoration: none;
-  transition: background-color var(--dur-fast) var(--ease-out);
-}
-
-.notification-bell__item:hover {
-  background: var(--color-surface-inset);
-}
-
-.notification-bell__item--unread {
-  background: var(--color-primary-soft);
-}
-
-.notification-bell__item--unread:hover {
-  background: var(--bell-unread-hover);
-}
-
-.notification-bell__dot {
-  width: 8px;
-  height: 8px;
-  margin-block-start: 7px;
-  flex-shrink: 0;
-  border-radius: var(--radius-full);
-}
-
-.notification-bell__item--unread .notification-bell__dot {
-  background: var(--color-primary);
-}
-
-.notification-bell__item-body {
-  flex: 1;
-  min-width: 0;
-  display: flex;
-  flex-direction: column;
-  gap: 2px;
-}
-
-.notification-bell__item-title {
-  font-size: var(--text-sm);
-  font-weight: 600;
-  line-height: 1.5;
-}
-
-.notification-bell__item-text {
-  font-size: var(--text-2xs);
-  line-height: 1.6;
-  color: var(--color-text-muted);
 }
 
 /* the message keeps to two lines — the whole text is on the notifications page */
-.notification-bell__item-message {
+.notification-bell__message {
   display: -webkit-box;
-  -webkit-box-orient: vertical;
-  -webkit-line-clamp: 2;
+  font-size: var(--z-text-sm);
+  color: var(--z-muted);
   overflow: hidden;
   overflow-wrap: anywhere;
-}
-
-.notification-bell__item-time {
-  margin-block-start: 2px;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
 }
 
 .notification-bell__empty {
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  gap: var(--space-2);
-  padding: var(--space-8) var(--space-4);
-  text-align: center;
-}
-
-.notification-bell__empty-icon {
-  width: 48px;
-  height: 48px;
-  border-radius: var(--radius-full);
-  background: var(--color-surface-inset);
-  color: var(--color-text-muted);
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-}
-
-.notification-bell__empty-text {
-  font-size: var(--text-sm);
-  color: var(--color-text-muted);
+  padding-block: var(--z-sp-6);
 }
 
 /* ── Foot: "all notifications" and the mute toggle (pressed = muted) ── */
@@ -177,54 +85,23 @@
   display: flex;
   align-items: center;
   justify-content: space-between;
-  gap: var(--space-2);
-  padding: var(--space-2) var(--space-3) var(--space-2) var(--space-4);
-  border-block-start: 1px solid var(--color-hairline);
+  gap: var(--z-sp-2);
 }
 
-.notification-bell__all {
-  display: inline-flex;
-  align-items: center;
-  gap: var(--space-1);
-  padding: var(--space-1) var(--space-2);
-  border-radius: var(--radius-s);
-  font-size: var(--text-xs);
-  font-weight: 600;
-  color: var(--color-primary);
-  transition: background-color var(--dur-fast) var(--ease-out);
+.z-popover.notification-bell__panel .notification-bell__mute[aria-pressed='true'] {
+  background: var(--z-highlight-bg);
+  color: var(--z-highlight-text);
 }
 
-.notification-bell__all:hover {
-  background: var(--color-primary-soft);
+/* the count rides the bell's corner: at the kit's 14px «99+» was twice as wide
+   as the bell and hid it */
+.zad .z-topbar .z-bell-badge {
+  top: -0.5rem;
+  inset-inline-end: -0.75rem;
 }
 
-.notification-bell__mute {
-  appearance: none;
-  border: 0;
-  width: 36px;
-  height: 36px;
-  flex-shrink: 0;
-  border-radius: var(--radius-m);
-  background: transparent;
-  color: var(--color-text-muted);
-  cursor: pointer;
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  transition: background-color var(--dur-fast) var(--ease-out), color var(--dur-fast) var(--ease-out);
-}
-
-.notification-bell__mute:hover {
-  background: var(--color-surface-raised);
-  color: var(--color-text);
-}
-
-.notification-bell__mute[aria-pressed='true'] {
-  background: var(--color-primary-soft);
-  color: var(--color-primary);
-}
-
-.notification-bell__mute:focus-visible {
-  outline: 2px solid var(--color-focus);
-  outline-offset: -2px;
+.zad .z-topbar .z-bell-badge > span {
+  min-width: 1rem;
+  height: 1rem;
+  font-size: 0.6875rem;
 }

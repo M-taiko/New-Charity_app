@@ -17,6 +17,21 @@
   align-items: flex-end;
 }
 
+/* a select is as wide as its value — an unset one collapsed to its chevron */
+.filter-bar p-select {
+  min-width: 12rem;
+}
+
+/* the range field shrinks with the row instead of leaving it */
+.filter-bar__row > app-field {
+  min-width: 0;
+  max-width: 100%;
+}
+
+.filter-bar p-datepicker {
+  max-width: 100%;
+}
+
 .filter-bar__spacer {
   flex: 1;
 }

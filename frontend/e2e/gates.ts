@@ -32,9 +32,13 @@ export interface Visit {
 
 /** what the audit needs from the repo (Node side) */
 export interface AuditContext {
-  /** symbol ids of the packed sprite — the source of truth for the icon gate */
-  spriteIds: ReadonlySet<string>;
+  /** the glyph names of the Zad UI pattern's icon set (PrimeIcons) — the source of truth for the icon gate */
+  iconGlyphs: ReadonlySet<string>;
 }
+
+/** the PrimeIcons glyphs the pattern ships — read from its stylesheet (never from memory) */
+export const readIconGlyphs = (primeiconsCss: string): ReadonlySet<string> =>
+  new Set([...primeiconsCss.matchAll(/^\.pi-([a-z0-9-]+)::before/gm)].map((m) => m[1] ?? ''));
 
 // ── colour math ─────────────────────────────────────────────────────────────
 
@@ -69,8 +73,11 @@ export interface ThemeSnapshot {
 /** runs in the page */
 export function measureTheme(): ThemeSnapshot {
   const channels = (bg: string): number[] => (bg.match(/[\d.]+/g) ?? []).map(Number);
-  // composite body over <html> over the canvas, bottom-up
-  const layers = [document.documentElement, document.body].map((el) => getComputedStyle(el).backgroundColor);
+  // composite the page's ground over the canvas, bottom-up. In the Zad UI
+  // pattern <body> is the coloured shell (the brand's ink in BOTH themes) and
+  // the page stands on the workspace: that is the surface the theme paints.
+  const workspace = document.querySelector('.z-workspace');
+  const layers = [document.documentElement, document.body, ...(workspace ? [workspace] : [])].map((el) => getComputedStyle(el).backgroundColor);
   let [r, g, b] = [255, 255, 255]; // the default canvas
   for (const layer of layers) {
     const [lr, lg, lb, la = 1] = channels(layer);
@@ -235,8 +242,9 @@ export const SURFACE_SELECTOR = [
   '.p-datatable-thead > tr > th',
   '.p-datatable-tbody > tr > td',
   'app-page-header',
-  '.topbar',
-  '.sidebar',
+  /* the shell's own bar and column wear the brand colour by design (the Zad UI
+     pattern's coloured shell), so they are no theme surface; the workspace is */
+  '.z-workspace',
   '.form-section',
   '.card-hero',
   '.bento__widget:not(.bento__widget--bare)',
@@ -331,6 +339,11 @@ export function scrollViolations(scrollY: number): string[] {
   return scrollY > 0 ? [`the page opened scrolled down by ${scrollY}px (something took focus or scrolled on load)`] : [];
 }
 
+/** how far down the page is: the Zad UI pattern's shell scrolls inside the workspace, never the document */
+export function pageScrollTop(): number {
+  return Math.round(window.scrollY + ((document.querySelector('.z-workspace') as HTMLElement | null)?.scrollTop ?? 0));
+}
+
 // ── R5-01: header actions and the sticky action bar ──────────────────────────
 
 /** at least this much air between two buttons of one header */
@@ -403,7 +416,9 @@ export function measureActionAreas(): ActionAreaMeasure {
 
   // "shows something" = has text, or contains (or is) a graphic. Containers
   // whose only children are graphics — a button around its icon — pass.
-  const GRAPHIC = 'svg, img, canvas, input';
+  // The icons are PrimeIcons glyphs: `.pi` paints one from its ::before. That the
+  // glyph exists is the icon gate's business (B-01).
+  const GRAPHIC = 'svg, img, canvas, input, .pi';
   const empties: string[] = [];
   for (const el of Array.from(document.querySelectorAll<HTMLElement>('.page-header__actions, .page-header__actions *, .sticky-actions, .sticky-actions *'))) {
     if (!shown(el) || el.closest(GRAPHIC) || (el.textContent ?? '').trim() !== '' || el.querySelector(GRAPHIC)) {
@@ -943,7 +958,13 @@ export function reportedSummary(notes: readonly string[]): string {
  */
 export async function screenshotWholePage(page: Page, path: string, viewport: Viewport): Promise<void> {
   await page.evaluate(() => document.fonts.ready);
-  const height = await page.evaluate(() => document.documentElement.scrollHeight);
+  /* the shell's page scrolls inside the workspace: its full height is the
+     document's (the workspace is sized to the viewport, so a taller viewport
+     shows all of it) */
+  const height = await page.evaluate(() => {
+    const workspace = document.querySelector('.z-workspace') as HTMLElement | null;
+    return workspace ? Math.round(workspace.getBoundingClientRect().top + workspace.scrollHeight + 16) : document.documentElement.scrollHeight;
+  });
   await page.setViewportSize({ width: viewport.width, height: Math.max(viewport.height, height) });
   await page.waitForTimeout(400);
   await page.screenshot({ path, fullPage: false });
@@ -1076,7 +1097,7 @@ export async function auditRoute(page: Page, visit: Visit, ctx: AuditContext): P
 
     // the page must have landed at its top (a focused control below the
     // fold scrolls the whole page before anything blurs it)
-    check(scrollViolations(await page.evaluate(() => Math.round(window.scrollY))));
+    check(scrollViolations(await page.evaluate(pageScrollTop)));
 
     // R5-01 — one primary per header, air between the buttons, no empty bar
     check(actionAreaViolations(await page.evaluate(measureActionAreas)));
@@ -1152,7 +1173,7 @@ export async function auditRoute(page: Page, visit: Visit, ctx: AuditContext): P
       const el = document.activeElement;
       return el === null || el === document.body ? 'body' : `${el.tagName.toLowerCase()}.${String(el.className).slice(0, 40)}`;
     });
-    if (activeDesc !== 'body' && activeDesc !== 'main.app-shell__content') {
+    if (activeDesc !== 'body' && activeDesc !== 'main.z-content') {
       problems.push(at(`focus stolen on load by ${activeDesc}`));
     }
 
@@ -1169,7 +1190,10 @@ export async function auditRoute(page: Page, visit: Visit, ctx: AuditContext): P
             const glyph = document.createRange();
             glyph.selectNodeContents(value);
             const valueRect = glyph.getBoundingClientRect();
-            const lR = Math.round(label.getBoundingClientRect().right);
+            // the title line starts with the tile's chip when it has one: the
+            // figure and the caption share THAT edge, not the label's
+            const lead = tile.querySelector<HTMLElement>('.stat-tile__icon') ?? label;
+            const lR = Math.round(lead.getBoundingClientRect().right);
             const vR = Math.round(valueRect.right);
             if (Math.abs(lR - vR) > 1.5) {
               bad.push(`label.r@${lR} value.r@${vR} text=${(value.textContent ?? '').trim().slice(0, 12)}`);
@@ -1186,17 +1210,18 @@ export async function auditRoute(page: Page, visit: Visit, ctx: AuditContext): P
       );
     }
 
-    // 6 — B-01: every sprite <use> href resolves to a real symbol
-    const usedIconIds = await page.evaluate(() =>
-      [...document.querySelectorAll('use')]
-        .map((u) => u.getAttribute('href') ?? u.getAttribute('xlink:href') ?? '')
-        .filter((ref) => ref.includes('icons/sprite.svg#'))
-        .map((ref) => ref.split('#')[1] ?? '')
+    // 6 — B-01: every PrimeIcons glyph the page asks for (`pi pi-…`) is one of
+    // the pattern's icons. A blank icon slot is silent otherwise.
+    const usedGlyphs = await page.evaluate(() =>
+      [...document.querySelectorAll('[class*="pi-"]')]
+        .flatMap((el) => (el.getAttribute('class') ?? '').split(/\s+/))
+        .filter((cls) => cls.startsWith('pi-') && cls !== 'pi-fw')
+        .map((cls) => cls.slice(3))
         .filter(Boolean),
     );
-    const missingIcons = [...new Set(usedIconIds)].filter((id) => !ctx.spriteIds.has(id));
+    const missingIcons = [...new Set(usedGlyphs)].filter((id) => !ctx.iconGlyphs.has(id));
     if (missingIcons.length > 0) {
-      problems.push(at(`unresolved sprite refs: ${missingIcons.join(', ')}`));
+      problems.push(at(`icons that are not PrimeIcons glyphs: ${missingIcons.join(', ')}`));
     }
 
     // 7 — B-04: no date/amount text is ellipsized
@@ -1215,33 +1240,38 @@ export async function auditRoute(page: Page, visit: Visit, ctx: AuditContext): P
       }),
     );
 
-    // 8 — B-10: exactly one highlighted sidebar item (shell pages only)
-    const sidebarActive = await page.evaluate(() => document.querySelectorAll('.sidebar__link--active').length);
+    // 8 — B-10: exactly one highlighted navigation item on screen. The pattern
+    // keeps three copies of the menu (the docked sidebar, the overlay drawer,
+    // the phone sheet); only the one in the viewport counts.
+    const sidebarActive = await page.evaluate(() =>
+      [...document.querySelectorAll('.z-nav-root-link.is-active, .z-nav-row.is-active')].filter((el) => {
+        const r = el.getBoundingClientRect();
+        return r.width > 0 && r.right > 0 && r.left < window.innerWidth && r.bottom > 0 && r.top < window.innerHeight;
+      }).length,
+    );
     if (sidebarActive > 1) {
       problems.push(at(`sidebar active items = ${sidebarActive}`));
     }
 
-    // 9 — R3-02: sidebar pitch — consecutive links WITHIN a group run ≤ 48px
-    if ((await page.locator('.sidebar nav').count()) > 0) {
+    // 9 — R3-02: sidebar pitch — consecutive page rows WITHIN one list run ≤ 48px
+    const sidebarLists = page.locator('.z-nav-column .z-nav-vertical .z-nav-list, .z-nav-sheet .z-nav-list');
+    if ((await sidebarLists.count()) > 0) {
       const pitch = await page.evaluate(() => {
-        const nav = document.querySelector('.sidebar nav');
-        if (!nav) return { max: 0, count: 0 };
-        const tops: number[] = [];
-        for (const child of nav.children) {
-          if (child.classList.contains('sidebar__group-label') || child.classList.contains('sidebar__branch')) {
-            tops.push(NaN);
-            continue;
-          }
-          const el = child as HTMLElement;
-          if (el.offsetParent === null) continue;
-          tops.push(Math.round(el.getBoundingClientRect().top));
-        }
+        const lists = [...document.querySelectorAll('.z-nav-column .z-nav-vertical .z-nav-list, .z-nav-sheet .z-nav-list')].filter(
+          (list) => list.getBoundingClientRect().width > 0,
+        );
         let max = 0;
-        for (let i = 1; i < tops.length; i++) {
-          if (Number.isNaN(tops[i]) || Number.isNaN(tops[i - 1])) continue;
-          max = Math.max(max, tops[i] - tops[i - 1]);
+        let count = 0;
+        for (const list of lists) {
+          const tops = [...list.children]
+            .map((child) => Math.round((child as HTMLElement).getBoundingClientRect().top))
+            .filter((top) => top >= 0 && top < window.innerHeight);
+          count += tops.length;
+          for (let i = 1; i < tops.length; i++) {
+            max = Math.max(max, tops[i] - tops[i - 1]);
+          }
         }
-        return { max, count: tops.filter((t) => !Number.isNaN(t)).length };
+        return { max, count };
       });
       if (pitch.count >= 2 && pitch.max > 48) {
         problems.push(at(`sidebar pitch ${pitch.max}px > 48px`));

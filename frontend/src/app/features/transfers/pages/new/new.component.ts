@@ -39,7 +39,7 @@ interface UserCustody {
   imports: [UnsavedChangesDirective, ValidSubmitDirective, TranslatePipe, FormsModule, ButtonModule, SelectModule, InputNumberModule, TextareaModule, PageHeaderComponent, FormSectionComponent, FieldComponent, MoneyPipe, ActionButtonComponent],
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
-    <app-page-header [title]="'transfer.create.title' | translate" accent="custodies" iconName="arrows-exchange" />
+    <app-page-header [title]="'transfer.create.title' | translate" accent="custodies" iconName="transfer" />
     <form (ngSubmit)="vs.validate() && submit()" #f="ngForm" appValidSubmit appUnsavedChanges #vs="appValidSubmit">
       <app-form-section>
         <app-field label="transfer.create.custody" controlId="custody" [required]="true" hint="common.hint_choose_custody" [error]="serverFieldError(error(), 'custody_id')">
@@ -57,7 +57,7 @@ interface UserCustody {
         </app-field>
         <app-field
           label="transfer.create.amount" controlId="amount" [required]="true"
-          [error]="maxTransferable() <= 0 ? ('transfer.create.over_limit' | translate) : serverFieldError(error(), 'amount')"
+          [error]="selected() !== null && maxTransferable() <= 0 ? ('transfer.create.over_limit' | translate) : serverFieldError(error(), 'amount')"
         >
           <p-inputnumber [locale]="'en-US'" inputId="amount" name="amount" [(ngModel)]="amount" mode="decimal"
                          [minFractionDigits]="2" [min]="0.01" [max]="maxTransferable()" required styleClass="u-full" />

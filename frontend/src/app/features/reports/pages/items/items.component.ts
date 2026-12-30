@@ -36,7 +36,7 @@ interface ItemsData {
   ],
   template: `
     <app-print-sheet orientation="landscape" [title]="'report.items.title' | translate">
-      <app-page-header [title]="'report.items.title' | translate" accent="reports" iconName="report-analytics">
+      <app-page-header [title]="'report.items.title' | translate" accent="reports" iconName="reports">
         <div actions><p-button [label]="'common.print' | translate" size="small" [outlined]="true" (click)="printPage()" /></div>
       </app-page-header>
 
@@ -47,7 +47,7 @@ interface ItemsData {
               <app-field label="report.items.filter_category" controlId="items-filter-category">
                 <p-select appendTo="body" inputId="items-filter-category" name="category"
                   [options]="categoryOptions()" optionLabel="label" optionValue="value" [filter]="true"
-                  [ngModel]="params().category_id" (ngModelChange)="setParams({ category_id: $event })"
+                  [ngModel]="params().category_id ?? 0" (ngModelChange)="setParams({ category_id: $event || null })"
                   [ariaLabel]="'report.items.filter_category' | translate"
                 />
               </app-field>
@@ -64,7 +64,7 @@ interface ItemsData {
           </div>
 
           <div class="kpi-grid">
-            <app-stat-tile [label]="'common.total'" [value]="d.summary.total_amount" [money]="true" accent="reports" iconName="report-analytics" />
+            <app-stat-tile [label]="'common.total'" [value]="d.summary.total_amount" [money]="true" accent="reports" iconName="reports" />
             <app-stat-tile [label]="'common.count'" [value]="d.summary.count" iconName="records" accent="reports" />
             <app-stat-tile [label]="'report.items.items_count'" [value]="d.items.length" iconName="records" accent="reports" />
             <app-stat-tile [label]="'report.items.average'" [value]="average()" [money]="true" iconName="average" accent="reports" />
@@ -83,12 +83,12 @@ interface ItemsData {
 
           @if (d.items.length > 0) {
             <div class="kpi-grid u-mt-4">
-              <app-chart-card [title]="'report.items.chart'" [series]="itemsSeries()" accent="reports" iconName="report-analytics" />
+              <app-chart-card [title]="'report.items.chart'" [series]="itemsSeries()" accent="reports" iconName="reports" />
             </div>
           }
         }
         <div empty>
-          <app-empty-state [title]="'report.items.empty'" [text]="'common.no_data'" accent="reports" iconName="report-analytics" />
+          <app-empty-state [title]="'report.items.empty'" [text]="'common.no_data'" accent="reports" iconName="reports" />
         </div>
       </app-async-page>
     </app-print-sheet>

@@ -40,9 +40,7 @@ import { validationMessage } from '@shared/lib/validation';
       }
       @if (shownError(); as message) {
         <p class="field__error" role="alert" [attr.id]="errorId()">
-          <svg width="14" height="14" aria-hidden="true">
-            <use href="assets/icons/sprite.svg#tabler-alert-triangle" />
-          </svg>
+          <i class="pi pi-exclamation-triangle" aria-hidden="true"></i>
           <span>{{ message }}</span>
         </p>
       }

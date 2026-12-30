@@ -70,7 +70,7 @@ interface DrillExpense {
   ],
   template: `
     <app-print-sheet [title]="'report.directions.title' | translate">
-      <app-page-header [title]="'report.directions.title' | translate" accent="reports" iconName="report-analytics">
+      <app-page-header [title]="'report.directions.title' | translate" accent="reports" iconName="reports">
         <div actions><app-action-button kind="print" label="common.print" size="small" (action)="printPage()" /></div>
       </app-page-header>
 
@@ -92,7 +92,7 @@ interface DrillExpense {
 
           <!-- RD-4.9: four KPI cards — rose / primary / blue / green -->
           <div class="kpi-grid">
-            <app-stat-tile [label]="'common.total'" [value]="d.grand_total" [money]="true" accent="reports" iconName="report-analytics" />
+            <app-stat-tile [label]="'common.total'" [value]="d.grand_total" [money]="true" accent="reports" iconName="reports" />
             <app-stat-tile [label]="'report.directions.rows_count'" [value]="d.rows.length" iconName="records" accent="reports" />
             <app-stat-tile [label]="'report.directions.operations'" [value]="operationsCount()" iconName="history" accent="reports" />
             <app-stat-tile [label]="'report.directions.col_average'" [value]="averageAmount()" [money]="true" iconName="average" accent="reports" />
@@ -101,9 +101,9 @@ interface DrillExpense {
           <!-- _9: donut (توزيع المصروفات) + horizontal ranked bar of the top
                directions by spent amount -->
           <div class="kpi-grid u-mt-4">
-            <app-chart-card [title]="'report.directions.charts'" [series]="rootsSeries()" [height]="240" accent="reports" iconName="report-analytics" />
+            <app-chart-card [title]="'report.directions.charts'" [series]="rootsSeries()" [height]="240" accent="reports" iconName="reports" />
             @if (topAmountsSeries().length > 0) {
-              <app-chart-card [title]="'report.directions.amounts_chart'" [series]="topAmountsSeries()" chartType="bar" orientation="y" legendVariant="list" [height]="240" accent="reports" iconName="report-analytics" />
+              <app-chart-card [title]="'report.directions.amounts_chart'" [series]="topAmountsSeries()" chartType="bar" orientation="y" legendVariant="list" [height]="240" accent="reports" iconName="reports" />
             }
           </div>
 
@@ -129,7 +129,7 @@ interface DrillExpense {
           </div>
         }
         <div empty>
-          <app-empty-state [title]="'report.directions.empty'" [text]="'common.no_data'" accent="reports" iconName="report-analytics" />
+          <app-empty-state [title]="'report.directions.empty'" [text]="'common.no_data'" accent="reports" iconName="reports" />
         </div>
       </app-async-page>
     </app-print-sheet>
@@ -141,7 +141,7 @@ interface DrillExpense {
         [width]="'min(720px, 94vw)'">
         <p class="u-small u-mt-2">{{ drillTitle() }}</p>
         @if (drillLoading()) {
-          <div class="skeleton skeleton--tile" role="status"></div>
+          <div class="skeleton z-skeleton skeleton--tile" role="status"></div>
         } @else {
           <app-data-table [phoneFirst]="['created_at', 'amount']" mode="static" [autoFilters]="true" [columns]="drillCols" [rows]="drillRows()" [emptyLabel]="'report.directions.empty_drill'">
             <ng-template appCell="created_at" let-row><app-datetime-cell [value]="row.created_at" /></ng-template>

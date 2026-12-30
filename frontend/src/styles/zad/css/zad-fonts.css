@@ -1,0 +1,9 @@
+/* Zad UI Pattern - fonts. Rubik (SIL OFL 1.1, (c) 2015 The Rubik Project Authors).
+   PrimeIcons ships separately: assets/icons/primeicons.css (MIT, PrimeTek). */
+@font-face {
+  font-family: 'Rubik';
+  src: url('../fonts/rubik-variable.woff2') format('woff2');
+  font-weight: 300 700;
+  font-style: normal;
+  font-display: swap;
+}

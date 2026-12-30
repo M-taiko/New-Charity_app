@@ -114,7 +114,8 @@ function listRequests(page: Page, route: string): { count: () => number; start: 
 }
 
 async function scrollY(page: Page): Promise<number> {
-  return page.evaluate(() => Math.round(window.scrollY));
+  /* the Zad UI pattern's shell scrolls inside the workspace, never the document */
+  return page.evaluate(() => Math.round(window.scrollY + ((document.querySelector('.z-workspace') as HTMLElement | null)?.scrollTop ?? 0)));
 }
 
 async function filterAndScroll(page: Page, route: string): Promise<void> {
@@ -127,10 +128,10 @@ async function filterAndScroll(page: Page, route: string): Promise<void> {
     await page.waitForTimeout(700);
   }
   await expect(busy).toHaveCount(0);
-  await page.evaluate(() => window.scrollTo(0, 260));
+  await page.evaluate(() => (document.querySelector('.z-workspace') as HTMLElement | null)?.scrollTo(0, 260));
   await page.waitForTimeout(300);
   // a list too short to scroll (four cases on a tall screen) cannot lose a scroll position: nothing to assert there
-  const scrollable = await page.evaluate(() => document.documentElement.scrollHeight > window.innerHeight + 300);
+  const scrollable = await page.evaluate(() => { const w = document.querySelector('.z-workspace') as HTMLElement | null; return w !== null && w.scrollHeight > w.clientHeight + 300; });
   if (scrollable) {
     expect(await scrollY(page), 'the page is scrolled').toBeGreaterThan(0);
   } else {

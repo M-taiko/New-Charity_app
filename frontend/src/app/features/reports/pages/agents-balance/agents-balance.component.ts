@@ -38,7 +38,7 @@ interface AgentsData {
   ],
   template: `
     <app-print-sheet [title]="'report.agents_balance.title' | translate">
-      <app-page-header [title]="'report.agents_balance.title' | translate">
+      <app-page-header [title]="'report.agents_balance.title' | translate" accent="reports" iconName="reports">
         <div actions><app-action-button kind="print" label="common.print" size="small" (action)="printPage()" /></div>
       </app-page-header>
 
@@ -79,7 +79,7 @@ interface AgentsData {
           </app-data-table>
         }
         <div empty>
-          <app-empty-state [title]="'report.agents_balance.empty'" [text]="'common.no_data'" accent="reports" iconName="report-analytics" />
+          <app-empty-state [title]="'report.agents_balance.empty'" [text]="'common.no_data'" accent="reports" iconName="reports" />
         </div>
       </app-async-page>
     </app-print-sheet>

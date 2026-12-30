@@ -159,10 +159,10 @@ export const vpsFromEnv = (fallback: readonly string[]): readonly Viewpoint[] =>
   return names.map(vpByName);
 };
 
-/** the packed sprite's symbol ids (the icon gate's source of truth) */
+/** the Zad UI pattern's icon glyphs (PrimeIcons) — the icon gate's source of truth */
 export const spriteIds = (): ReadonlySet<string> => {
-  const svg = readFileSync(resolve(FRONTEND, '../public/app/assets/icons/sprite.svg'), 'utf8');
-  return new Set([...svg.matchAll(/id="([^"]+)"/g)].map((m) => m[1]));
+  const css = readFileSync(resolve(FRONTEND, 'src/styles/zad/icons/primeicons.css'), 'utf8');
+  return new Set([...css.matchAll(/^\.pi-([a-z0-9-]+)::before/gm)].map((m) => m[1] ?? ''));
 };
 
 export const exists = existsSync;

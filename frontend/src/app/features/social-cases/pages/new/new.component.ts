@@ -127,7 +127,7 @@ const MAX_DOC_SIZE = 5_000_000;
   ],
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
-    <app-page-header [title]="isEdit() ? ('case.form.edit_title' | translate) : ('case.form.create_title' | translate)" accent="cases" iconName="heart-handshake">
+    <app-page-header [title]="isEdit() ? ('case.form.edit_title' | translate) : ('case.form.create_title' | translate)" accent="cases" iconName="case">
       <div actions>
         <p-button [label]="'common.back_to_list' | translate" size="small" [text]="true" routerLink="/social-cases" />
       </div>
@@ -272,7 +272,7 @@ const MAX_DOC_SIZE = 5_000_000;
               <span class="field__label">{{ 'case.form.existing_documents' | translate }}</span>
               @for (d of existingDocs(); track d.id) {
                 <div class="attachments__file">
-                  <svg width="16" height="16" aria-hidden="true"><use href="assets/icons/sprite.svg#tabler-paperclip" /></svg>
+                  <i class="pi pi-paperclip" aria-hidden="true"></i>
                   <span class="attachments__name u-bidi">{{ d.name }}</span>
                   <a [href]="storageUrl(d.path)" target="_blank" rel="noopener">{{ 'common.open' | translate }}</a>
                   @if (canManage()) {
@@ -292,7 +292,7 @@ const MAX_DOC_SIZE = 5_000_000;
             <div class="u-column">
               @for (d of pendingDocs(); track $index; let i = $index) {
                 <div class="attachments__file">
-                  <svg width="16" height="16" aria-hidden="true"><use href="assets/icons/sprite.svg#tabler-paperclip" /></svg>
+                  <i class="pi pi-paperclip" aria-hidden="true"></i>
                   <span class="attachments__name u-bidi">{{ d.name }} — {{ label('case.enums.doc_type.' + d.type) }}</span>
                   <app-action-button kind="remove" label="common.remove" size="small" (action)="removeDoc(i)" />
                 </div>

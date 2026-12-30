@@ -1,0 +1,10 @@
+// The Zad UI pattern on this app — loaded after the frozen pattern (angular.json):
+// the pattern's colour tokens re-pointed at the charity palette, its color-mix()
+// declarations answered for Chrome 109, the base rules met where they touch the
+// app's own styles, the kit classes extended for the app's components, and the
+// sidebar's nested sections.
+@use 'remap';
+@use 'compat';
+@use 'bridge';
+@use 'extends';
+@use 'nav';

@@ -77,9 +77,14 @@
   }
 
   // ── No shell chrome, no interactive controls, no dialogs/sticky bars ──
-  .app-shell__sidebar,
-  .app-shell__topbar,
-  .app-shell__bottom-nav,
+  .z-topbar,
+  .z-nav-column,
+  .z-nav-drawer,
+  .z-menu-button,
+  .z-crumbs,
+  .agent-fab,
+  .app-progress,
+  .broadcast-banner,
   .filter-bar,
   .table-filters,
   .toast-host,
@@ -95,13 +100,26 @@
     display: none !important;
   }
 
-  .app-shell__main,
-  .app-shell__content {
+  // the page scrolls inside the workspace on screen; on paper it is one sheet
+  .z-content,
+  .z-workspace,
+  .z-workspace-inner {
     display: block !important;
-    padding: 0 !important;
-    margin: 0 !important;
+    height: auto !important;
     max-width: none !important;
     overflow: visible !important;
+  }
+
+  .z-content,
+  .z-workspace-inner {
+    padding: 0 !important;
+    margin: 0 !important;
+  }
+
+  .z-workspace {
+    border: 0 !important;
+    border-radius: 0 !important;
+    box-shadow: none !important;
   }
 
   // ── The org header block: logo, name, title, date/time, user ──

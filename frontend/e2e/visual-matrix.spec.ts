@@ -4,6 +4,7 @@ import { expect, test, type Page } from '@playwright/test';
 import {
   RAW_I18N_KEY,
   auditRoute,
+  readIconGlyphs,
   reportedSummary,
   screenshotWholePage,
   seedThemeInitScript,
@@ -19,7 +20,7 @@ import {
  * `e2e/gates.ts` — next to `e2e/gates.spec.ts`, which proves each one can fail.
  *
  *   scroll · console errors · raw i18n keys · empty <main> · focus steal ·
- *   sprite refs · ellipsized numbers · sidebar state and pitch · clipped
+ *   icon glyphs · ellipsized numbers · sidebar state and pitch · clipped
  *   cells · dashboard tile geometry · equal card heights · actions buttons ·
  *   one table per screen — and since round 4: the theme is really PAINTED
  *   (R4-01: all "dark" screenshots used to be light), no raw `true/false` in
@@ -67,12 +68,10 @@ const VIEWPORTS: readonly Viewport[] = [
   { name: '1280', width: 1280, height: 800 },
 ];
 
-/** the packed sprite's symbol ids — the source of truth for the icon gate (B-01).
- *  public/app lives at the REPO root (frontend/ is a sibling of public/). */
+/** the Zad UI pattern's icon glyphs (PrimeIcons) — the source of truth for the
+ *  icon gate (B-01); read from the pattern's stylesheet that ships with the app. */
 const CONTEXT: AuditContext = {
-  spriteIds: new Set(
-    [...readFileSync(resolve(__dirname, '../../public/app/assets/icons/sprite.svg'), 'utf8').matchAll(/id="([^"]+)"/g)].map((m) => m[1]),
-  ),
+  iconGlyphs: readIconGlyphs(readFileSync(resolve(__dirname, '../src/styles/zad/icons/primeicons.css'), 'utf8')),
 };
 
 async function login(page: Page): Promise<void> {
@@ -91,7 +90,7 @@ async function login(page: Page): Promise<void> {
   await page.fill('input[type="password"]', PASSWORD);
   await page.click('button[type="submit"]');
   await page.waitForURL(/dashboard/, { timeout: 20_000 });
-  await expect(page.locator('.sidebar__link').first()).toBeVisible({ timeout: 30_000 });
+  await expect(page.locator('.z-nav-root-link').first()).toBeVisible({ timeout: 30_000 });
 }
 
 test.describe.serial('visual QA matrix', () => {

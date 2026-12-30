@@ -47,7 +47,7 @@ interface Row {
   ],
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
-    <app-page-header [title]="'expense.mine.title' | translate" accent="expenses" iconName="receipt-2">
+    <app-page-header [title]="'expense.mine.title' | translate" accent="expenses" iconName="expense">
       <!-- R5-01: the enforced action bar, as on the custody detail — ONE primary
            (create) and the quick expense as a soft secondary, both the same
            size. They used to be two raw filled <p-button>s: two primaries in
@@ -58,7 +58,7 @@ interface Row {
     <app-async-page [resource]="data" variant="list" [empty]="isFirstRun">
       @if ((data.hasValue() ? data.value() : null); as page) {
         <div class="kpi-grid">
-        <app-stat-tile [label]="'expense.mine.total'" [value]="summaryValue('total_amount')" [money]="true" accent="expenses" iconName="receipt-2" />
+        <app-stat-tile [label]="'expense.mine.total'" [value]="summaryValue('total_amount')" [money]="true" accent="expenses" iconName="expense" />
         <app-stat-tile [label]="'expense.mine.count'" [value]="summaryValue('count')" iconName="records" accent="expenses" />
         <app-stat-tile [label]="'expense.mine.general'" [value]="summaryValue('general_count')" iconName="myExpense" accent="expenses" />
         <app-stat-tile [label]="'expense.mine.cases'" [value]="summaryValue('social_count')" iconName="case" accent="expenses" />
@@ -92,7 +92,7 @@ interface Row {
           [title]="'expense.mine.empty_first' | translate"
           [hint]="'expense.mine.empty_first_hint' | translate"
           accent="expenses"
-          iconName="receipt-2"
+          iconName="expense"
           [actionLabel]="canCreate() ? 'expense.mine.create_first' : ''"
           [actionRoute]="canCreate() ? firstExpenseRoute : null"
         />

@@ -76,17 +76,17 @@ type Params = Record<string, string | number | undefined>;
           <ng-template appCell="final_salary" let-row><span class="u-bidi">{{ row.final_salary | money: false }}</span></ng-template>
           <ng-template appCell="status" let-row><app-status-stamp [status]="row.status" namespace="salary" /></ng-template>
           <ng-template appCell="actions" let-row><app-row-actions [actions]="actionsFor(row)" /></ng-template>
-          <div empty>
-            <app-empty-state
-              [title]="'hr.salaries.history_empty' | translate"
-              [hint]="'hr.salaries.history_empty_hint' | translate"
-              [actionLabel]="'hr.salaries.title' | translate"
-              [actionRoute]="['/hr/salaries']"
-              accent="hr" iconName="briefcase"
-            />
-          </div>
         </app-data-table>
       }
+      <div empty>
+        <app-empty-state
+          [title]="'hr.salaries.history_empty' | translate"
+          [hint]="'hr.salaries.history_empty_hint' | translate"
+          [actionLabel]="'hr.salaries.title' | translate"
+          [actionRoute]="['/hr/salaries']"
+          accent="hr" iconName="briefcase"
+        />
+      </div>
     </app-async-page>
   `,
 })

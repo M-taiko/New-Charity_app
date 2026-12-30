@@ -30,14 +30,14 @@ interface ResearchersData {
   ],
   template: `
     <app-print-sheet orientation="landscape" [title]="'report.researchers.title' | translate">
-      <app-page-header [title]="'report.researchers.title' | translate" accent="reports" iconName="report-analytics">
+      <app-page-header [title]="'report.researchers.title' | translate" accent="reports" iconName="reports">
         <div actions><p-button [label]="'common.print' | translate" size="small" [outlined]="true" (onClick)="printPage()" /></div>
       </app-page-header>
 
       <app-async-page [resource]="data" variant="report" [empty]="isEmpty" [backLink]="['/reports']">
         @if ((data.hasValue() ? data.value() : null); as d) {
           <div class="kpi-grid">
-            <app-stat-tile [label]="'report.researchers.researchers_count'" [value]="d.summary.researchers_count" accent="reports" iconName="report-analytics" />
+            <app-stat-tile [label]="'report.researchers.researchers_count'" [value]="d.summary.researchers_count" accent="reports" iconName="reports" />
             <app-stat-tile [label]="'report.researchers.total_cases'" [value]="d.summary.total_cases" iconName="case" accent="reports" />
             <app-stat-tile [label]="'report.researchers.approved_cases'" [value]="d.summary.approved_cases" iconName="approved" accent="reports" />
             <app-stat-tile [label]="'report.researchers.total_spent'" [value]="d.summary.total_spent" [money]="true" iconName="expense" accent="reports" />
@@ -54,7 +54,7 @@ interface ResearchersData {
           </app-data-table>
         }
         <div empty>
-          <app-empty-state [title]="'report.researchers.empty'" [text]="'common.no_data'" accent="reports" iconName="report-analytics" />
+          <app-empty-state [title]="'report.researchers.empty'" [text]="'common.no_data'" accent="reports" iconName="reports" />
         </div>
       </app-async-page>
     </app-print-sheet>

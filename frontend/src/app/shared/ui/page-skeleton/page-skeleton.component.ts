@@ -11,40 +11,40 @@ import { TranslateService } from '@ngx-translate/core';
   template: `
     @switch (variant()) {
       @case ('detail') {
-        <div class="skeleton skeleton--title" aria-hidden="true"></div>
+        <div class="skeleton z-skeleton skeleton--title" aria-hidden="true"></div>
         <div class="skeleton-card">
           @for (s of [1, 2, 3, 4, 5, 6]; track s) {
-            <div class="skeleton skeleton--row"></div>
+            <div class="skeleton z-skeleton skeleton--row"></div>
           }
         </div>
       }
       @case ('form') {
         <div class="skeleton-card">
-          <div class="skeleton skeleton--title"></div>
+          <div class="skeleton z-skeleton skeleton--title"></div>
           @for (s of [1, 2, 3, 4, 5, 6]; track s) {
-            <div class="skeleton skeleton--row"></div>
+            <div class="skeleton z-skeleton skeleton--row"></div>
           }
         </div>
       }
       @case ('report') {
         <div class="filter-bar" aria-hidden="true">
-          <div class="skeleton skeleton--text"></div>
+          <div class="skeleton z-skeleton skeleton--text"></div>
         </div>
         <div class="kpi-grid">
           @for (s of [1, 2, 3, 4]; track s) {
-            <div class="skeleton skeleton--tile"></div>
+            <div class="skeleton z-skeleton skeleton--tile"></div>
           }
         </div>
         <div class="skeleton-card">
           @for (s of [1, 2, 3, 4, 5]; track s) {
-            <div class="skeleton skeleton--row"></div>
+            <div class="skeleton z-skeleton skeleton--row"></div>
           }
         </div>
       }
       @default {
         <div class="skeleton-card">
           @for (s of [1, 2, 3, 4, 5, 6]; track s) {
-            <div class="skeleton skeleton--row"></div>
+            <div class="skeleton z-skeleton skeleton--row"></div>
           }
         </div>
       }

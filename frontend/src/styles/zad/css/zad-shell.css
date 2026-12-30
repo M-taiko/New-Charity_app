@@ -1,0 +1,662 @@
+/* ============================================================================
+   Zad UI - shell: root base, layout container, topbar, workspace, breadcrumb.
+   FROZEN. Ported rule-by-rule from Zad ERP @ d4e64b8:
+     styles/layout/components/_topbar.scss, _global-search.scss (topbar part)
+     styles/layout/_content.scss, _breadcrumb.scss, utilities/_responsive.scss
+   All class names are prefixed "z-" and every rule is scoped under ".zad".
+   ============================================================================ */
+
+/* ---- Root base ------------------------------------------------------------ */
+.zad {
+  box-sizing: border-box;
+  display: flex;
+  flex-direction: column;
+  min-height: 100vh;
+  font-family: var(--z-font-family);
+  font-size: var(--z-text-base);
+  font-weight: 400;
+  line-height: var(--z-leading-base);
+  color: var(--z-text);
+  background: var(--z-nav-surface);
+  -webkit-font-smoothing: antialiased;
+  -moz-osx-font-smoothing: grayscale;
+  text-size-adjust: 100%;
+}
+.zad *,
+.zad *::before,
+.zad *::after {
+  box-sizing: inherit;
+}
+.zad h1, .zad h2, .zad h3, .zad h4, .zad h5, .zad h6 {
+  margin: 0;
+  font-family: inherit;
+  font-weight: var(--z-heading-weight);
+  line-height: var(--z-heading-leading);
+  color: inherit;
+}
+/* A heading with no space to break on (a long code, a URL) folds rather than running past its box. */
+.zad :is(h1, h2, h3, .z-dialog-title) { overflow-wrap: break-word; }
+.zad h1 { font-size: var(--z-h1); }
+.zad h2 { font-size: var(--z-h2); }
+.zad h3 { font-size: var(--z-h3); }
+.zad h4 { font-size: var(--z-h4); }
+.zad h5 { font-size: var(--z-h5); }
+.zad h6 { font-size: var(--z-h6); }
+.zad p {
+  margin: 0;
+  line-height: var(--z-leading-base);   /* Zad: <p> keeps 1.5 whatever its text class */
+}
+.zad {
+  /* Zad: .layout-container - the whole app sits on the nav surface; the topbar
+     and sidebar are transparent on it, the workspace is the ground-coloured card. */
+  min-height: 100vh;
+  background: var(--z-nav-surface);
+  color: var(--z-text);
+  font-family: var(--z-font-family);
+  font-size: var(--z-text-base);
+}
+.zad a {
+  text-decoration: none;                /* Zad: links are never underlined by utilities */
+  color: inherit;
+}
+.zad ul, .zad ol {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.zad button {
+  font-family: inherit;
+  cursor: pointer;
+}
+.zad img, .zad svg {
+  display: block;
+  max-width: 100%;
+}
+/* Icons that point along the line of reading point the other way in Arabic. Kept at a low
+   specificity, so a rule that moves one of these icons on purpose still wins. */
+[dir="rtl"] :is(.pi-sign-in, .pi-angle-left, .pi-angle-right, .pi-arrow-left, .pi-arrow-right),
+:where(.zad)[dir="rtl"] :is(.pi-sign-in, .pi-angle-left, .pi-angle-right, .pi-arrow-left, .pi-arrow-right) { transform: scaleX(-1); }
+.zad :where(button, a, input, select, textarea, [tabindex]):focus-visible {
+  outline: 2px solid var(--z-focus-ring);
+  outline-offset: 2px;
+}
+.zad .z-sr-only {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  padding: 0;
+  margin: -1px;
+  overflow: hidden;
+  clip: rect(0, 0, 0, 0);
+  white-space: nowrap;
+  border: 0;
+}
+.zad .z-num {
+  font-variant-numeric: tabular-nums;
+}
+/* Figures keep their own reading (the currency after the amount, the sign before it) wherever a
+   sentence drops them. `plaintext` picks the direction from the content, as `dir="auto"` does. */
+.zad .z-num:not(td, th) {
+  unicode-bidi: plaintext;
+}
+/* Zad's scrollbars: a 14px grab area that draws a 6px thumb. */
+.zad {
+  scrollbar-width: thin;
+  scrollbar-color: var(--z-scrollbar-thumb) transparent;
+}
+.zad ::-webkit-scrollbar { width: 14px; height: 14px; }
+.zad ::-webkit-scrollbar-button { display: none; width: 0; height: 0; }
+.zad ::-webkit-scrollbar-track { background-color: var(--z-scrollbar-track); }
+.zad ::-webkit-scrollbar-thumb {
+  background-color: var(--z-scrollbar-thumb);
+  background-clip: padding-box;
+  border: 4px solid transparent;
+  border-radius: 9999px;
+}
+.zad ::-webkit-scrollbar-corner { background: transparent; }
+::selection { background: var(--z-highlight-bg-focus); color: var(--z-highlight-text-focus); }
+
+/* ---- Layout container ----------------------------------------------------- */
+.zad .z-content {
+  /* .layout-content-wrapper */
+  transition: padding-inline-start var(--z-dur-section);
+  padding-top: var(--z-topbar-h);
+  padding-inline-start: var(--z-content-offset);
+  padding-inline-end: 1rem;
+  padding-bottom: 1rem;
+  flex: 1 0 auto;
+}
+.zad[data-zad-nav="slim"]      { --z-content-offset: var(--z-rail-w); }
+.zad[data-zad-nav="slim-plus"] { --z-content-offset: var(--z-plus-w); }
+.zad[data-zad-nav="overlay"]   { --z-content-offset: 1rem; }
+
+.zad .z-workspace {
+  /* .layout-content: the scroll container. The page scrolls here, never the document. */
+  position: relative;
+  border: 1px solid var(--z-border);
+  background-clip: padding-box;
+  overflow: auto;
+  height: calc(100vh - var(--z-topbar-h) - 1rem);
+  background-color: var(--z-ground);
+  border-radius: var(--z-workspace-radius);
+  box-shadow: var(--z-shadow-workspace);
+  scroll-padding-top: 3rem;
+}
+.zad .z-workspace-inner {
+  /* .layout-content-inner: the page's own margin lives here, not on the scrollport */
+  display: flex;
+  flex-direction: column;
+  min-height: 100%;
+  padding: var(--z-content-pad);
+}
+.zad.zad-blocked { overflow: hidden; }
+
+/* ---- Topbar --------------------------------------------------------------- */
+.zad .z-topbar {
+  position: fixed;
+  inset: 0 0 auto 0;
+  z-index: var(--z-i-topbar);
+  display: flex;
+  align-items: center;
+  height: var(--z-topbar-h);
+  padding: 0 2rem 0 1rem;
+  color: var(--z-bar-text);
+}
+.zad .z-logo {
+  display: flex;
+  align-items: center;
+  flex-shrink: 0;
+}
+.zad .z-logo svg {
+  width: 12.5rem;
+  height: 100%;
+  fill: var(--z-bar-text);
+}
+.zad .z-logo.z-logo--compact svg { width: 3rem; height: 3rem; }
+/* Rails: the wordmark folds to the mark; the tab strip moves in (slim-plus) */
+@media screen and (min-width: 960px) {
+  .zad[data-zad-nav="slim"] .z-logo svg,
+  .zad[data-zad-nav="slim-plus"] .z-logo svg { width: 3rem; height: 3rem; }
+  .zad[data-zad-nav="slim-plus"] .z-tabs { margin: 0 2rem; }
+}
+.zad .z-chart text.z-tick { font-size: 11px; fill: var(--z-chart-muted); font-family: var(--z-font-family); }
+
+/* Open-page tabs (.topbar-menu). Scoped row direction: zad-controls.css also
+   styles .z-tabs — its content-tab component, a column — and loads later,
+   which used to stack the topbar tabs on top of each other once several
+   pages were open. */
+.zad .z-topbar .z-tabs {
+  flex-direction: row;
+}
+.zad .z-tabs {
+  display: flex;
+  flex: 1 1 auto;
+  gap: 0.5rem;
+  margin: 0 3rem;
+  padding: 0;
+  overflow: auto;
+  white-space: nowrap;
+}
+.zad .z-tabs > li {
+  display: flex;
+  align-items: center;
+  padding: 0.5rem;
+  border-radius: var(--z-control-radius);
+  cursor: pointer;
+  transition: background-color var(--z-dur);
+}
+.zad .z-tabs > li > a {
+  /* The trailing room is padding at the inline end, in both directions, and it stays on hover:
+     dropping it there (the rule the kit had) slid every tab after the one under the pointer. */
+  padding-right: 0;
+  padding-inline-end: 1.375rem;
+  font-size: 1.25rem;
+  font-weight: 400;
+  white-space: nowrap;
+  color: var(--z-bar-text-muted);
+  opacity: 0.7;
+}
+.zad .z-tabs > li > a[aria-current="page"] { opacity: 1; color: var(--z-bar-text); }
+.zad .z-tab-close {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 1.5rem;
+  height: 1.5rem;
+  margin: 0 0 0 0.5rem;
+  padding: 0;
+  border: 0;
+  border-radius: 50%;
+  background: none;
+  color: var(--z-bar-text-muted);
+  opacity: 0.4;
+  transition: opacity var(--z-dur), background-color var(--z-dur);
+}
+.zad .z-tab-close .pi { font-size: 0.75rem; }
+.zad .z-tab-close:focus-visible { opacity: 1; }
+@media (hover: hover) {
+  .zad .z-tabs > li:hover { background-color: var(--z-bar-hover); }
+  .zad .z-tabs > li:hover .z-tab-close { opacity: 0.7; }
+  .zad .z-tab-close:hover { opacity: 1; background-color: var(--z-bar-hover); }
+}
+/* No page kept yet: the strip takes no room, so the bar's controls stay where they are. */
+.zad .z-topbar .z-tabs:empty { display: none; }
+
+/* Search trigger (.topbar-search): one of the bar's controls, on a quiet filled surface */
+.zad .z-search-host {
+  display: flex;
+  align-items: center;
+  margin-inline-start: auto;
+  margin-inline-end: 0.5rem;
+}
+.zad .z-search {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+  /* The label stays on one line: once open-page tabs take room the button is shrunk to this floor,
+     and without it the label folds onto two lines inside the bar. The tab strip is what gives way. */
+  min-width: 14rem;
+  white-space: nowrap;
+  min-height: 3.14rem;
+  padding: 0 0.625rem 0 0.875rem;
+  border: 0;
+  border-radius: 0.75rem;
+  transition: all var(--z-dur-fast) ease;
+  background: color-mix(in srgb, var(--z-bar-hover) 55%, transparent);
+  color: var(--z-bar-text-muted);
+  font: inherit;
+  font-size: 0.9375rem;
+  font-weight: 500;
+  letter-spacing: 0.01em;
+  text-align: start;
+}
+.zad .z-search > .pi { font-size: 1rem; color: var(--z-bar-text); opacity: 0.7; }
+.zad .z-search-text { flex: 1; text-align: start; }
+.zad .z-search-kbd {
+  padding: 0.125rem 0.375rem;
+  border: 0;
+  border-radius: 0.375rem;
+  background: color-mix(in srgb, var(--z-bar-text) 10%, transparent);
+  color: var(--z-bar-text-muted);
+  font: inherit;
+  font-size: var(--z-text-sm);
+  font-weight: 500;
+  line-height: var(--z-leading-sm);
+}
+@media (hover: hover) {
+  .zad .z-search:hover { background: var(--z-bar-hover); }
+}
+
+/* Action cluster (.topbar-navitems): language, theme, appearance, fullscreen,
+   notifications, account - in that order, 8px apart. */
+.zad .z-bar-items {
+  display: flex;
+  flex-direction: row;
+  align-items: center;
+  gap: 0.5rem;
+  /* The cluster hugs the end edge; with no search box before it, nothing else pushes it there. */
+  margin-inline-start: auto;
+}
+.zad .z-bar-items > li { display: flex; align-items: center; }
+.zad .z-btn-bar,
+.zad .z-btn-bar-fullscreen {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  min-height: 3.14rem;
+  min-width: 3.14rem;
+  padding: 0.875rem;
+  border: 0;
+  border-radius: 0.75rem;
+  background: transparent;
+  color: var(--z-bar-text);
+  font: inherit;
+  font-size: 0.9375rem;
+  font-weight: 500;
+  letter-spacing: 0.01em;
+  transition: all var(--z-dur-fast) ease;
+  gap: 0.5rem;
+}
+.zad .z-btn-bar .pi,
+.zad .z-btn-bar-fullscreen svg {
+  font-size: 1rem;
+  opacity: 0.7;
+  transition: all var(--z-dur-fast) ease;
+}
+.zad .z-btn-bar-fullscreen svg { fill: var(--z-bar-text); width: 16px; height: 16px; }
+@media (hover: hover) {
+  .zad .z-btn-bar:hover,
+  .zad .z-btn-bar-fullscreen:hover { background-color: var(--z-bar-hover); }
+  .zad .z-btn-bar:hover .pi,
+  .zad .z-btn-bar-fullscreen:hover svg { opacity: 0.9; }
+}
+.zad .z-btn-bar:active,
+.zad .z-btn-bar-fullscreen:active { background-color: var(--z-bar-hover); }
+.zad .z-btn-bar[aria-expanded="true"] { background-color: var(--z-bar-hover); }
+.zad .z-btn-bar .z-chevron {
+  margin-inline-start: auto;
+  transition: transform var(--z-dur-fast) ease;
+}
+.zad .z-btn-bar[aria-expanded="true"] .z-chevron { transform: rotate(180deg); }
+.zad .z-btn-bar .z-bar-label { white-space: nowrap; }
+
+/* Account button */
+.zad .z-account {
+  max-width: 16rem;
+  padding-block: 0.7rem;
+}
+.zad .z-account .z-account-text {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+  text-align: start;
+}
+.zad .z-account .z-account-name {
+  overflow: hidden;
+  font-weight: 600;
+  line-height: 1.25;
+  color: var(--z-bar-text);
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.zad .z-account .z-account-tenant {
+  overflow: hidden;
+  font-size: var(--z-text-sm);
+  line-height: 1.25;
+  color: var(--z-bar-text-muted);
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+/* Notifications: the unread count sits over the bell's top corner */
+.zad .z-bell-wrap { position: relative; display: inline-flex; }
+.zad .z-bell-badge {
+  position: absolute;
+  top: 0.125rem;
+  inset-inline-end: 0.125rem;
+  display: flex;
+  pointer-events: none;
+}
+.zad .z-bell-badge > span {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-width: 1.125rem;
+  height: 1.125rem;
+  padding: 0 0.25rem;
+  border-radius: var(--z-radius-pill);
+  background: var(--z-red-500);
+  color: var(--z-surface-0);
+  font-size: var(--z-text-sm);
+  font-weight: 600;
+  line-height: 1;
+  font-variant-numeric: tabular-nums;
+}
+.zad .z-avatar {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  flex: none;
+  width: 1.75rem;
+  height: 1.75rem;
+  border-radius: var(--z-control-radius);
+  background: var(--z-border);
+  color: var(--z-text);
+  font-size: var(--z-text-sm);
+  font-weight: 400;
+}
+.zad .z-avatar-circle { border-radius: 50%; }
+.zad .z-avatar--brand { background: var(--z-primary); color: var(--z-primary-contrast); }
+.zad .z-avatar--xl { width: 3.5rem; height: 3.5rem; font-size: 1.75rem; }
+.zad .z-avatar img { width: 100%; height: 100%; border-radius: inherit; object-fit: cover; }
+@media (max-width: 767.98px) {
+  .zad .z-account .z-account-text,
+  .zad .z-btn-bar .z-bar-label { display: none; }
+}
+
+/* Mobile menu button: fixed in the bottom corner, a hamburger that becomes an X */
+.zad .z-menu-button {
+  position: relative;
+  flex-shrink: 0;
+  width: 3rem;
+  height: 3rem;
+  margin-left: 3rem;
+  padding: 0;
+  border: 0;
+  border-radius: var(--z-control-radius);
+  background: transparent;
+}
+.zad .z-menu-button:hover { background-color: var(--z-bar-hover); }
+.zad .z-menu-button > span,
+.zad .z-menu-button > span::before,
+.zad .z-menu-button > span::after {
+  position: absolute;
+  display: block;
+  border-radius: 7px;
+  background-color: var(--z-bar-text-muted);
+  transition-duration: var(--z-dur-section);
+  transition-timing-function: ease-in-out;
+}
+.zad .z-menu-button { display: none; }   /* mobile only */
+.zad .z-menu-button > span {
+  top: 18px;
+  left: 7px;
+  width: 2rem;
+  height: 4px;
+}
+.zad .z-menu-button > span::before,
+.zad .z-menu-button > span::after {
+  width: 1rem;
+  height: 4px;
+  content: "";
+}
+.zad .z-menu-button > span::before { top: -9px; right: 0; }
+.zad .z-menu-button > span::after { top: 9px; left: 0; }
+
+/* ---- Breadcrumb trail ----------------------------------------------------- */
+.zad .z-crumbs {
+  /* Sticky inside the workspace: it pins 1.5rem above the scrollport top. */
+  position: sticky;
+  top: -1.5rem;
+  z-index: var(--z-i-breadcrumb);
+  display: block;
+  margin: calc(var(--z-content-pad) * -1) calc(var(--z-content-pad) * -1) 0;
+  padding: var(--z-content-pad) var(--z-content-pad) 1rem;
+  background-color: var(--z-ground);
+  transition: box-shadow 160ms ease-out;
+}
+.zad .z-crumbs.is-stuck {
+  box-shadow: 0 1px 0 var(--z-border), 0 14px 16px -16px rgb(0 0 0 / 40%);
+}
+.zad .z-crumbs ol {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 0.5rem;
+  color: var(--z-muted);
+}
+.zad .z-crumbs li { display: inline-flex; align-items: center; min-width: 0; }
+.zad .z-crumb-pill {
+  display: inline-flex;
+  align-items: center;
+  min-width: 0;
+  padding: 0.1875rem;
+  border: 1px solid var(--z-border);
+  border-radius: 0.5rem;                /* the card radius */
+  background-color: var(--z-card);
+}
+.zad .z-crumb {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.5rem;
+  min-width: 0;
+  padding: 0.375rem 0.875rem;
+  border: 0;
+  border-radius: 0.375rem;              /* the button radius */
+  background: transparent;
+  color: var(--z-muted);
+  font: inherit;
+  text-decoration: none;
+}
+.zad .z-crumb > .pi { font-size: 1.0625rem; }
+.zad .z-crumb.is-current {
+  background-color: var(--z-nav-active-bg);
+  color: var(--z-nav-active-text);
+  font-weight: 600;
+}
+.zad .z-crumb-label {
+  min-width: 0;
+  max-inline-size: 18rem;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.zad .z-crumb-sep {
+  padding-inline: 0.125rem;
+  color: var(--z-muted);
+  font-size: var(--z-text-sm);
+}
+.zad .z-crumb-chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.375rem;
+  padding: 0.3125rem 0.75rem;
+  border: 1px solid var(--z-border);
+  border-radius: 0.375rem;
+  background-color: var(--z-card);
+  color: var(--z-muted);
+  font: inherit;
+  font-size: var(--z-text-sm);
+}
+.zad .z-crumb-chip.is-view {
+  border-color: transparent;
+  background-color: var(--z-nav-active-bg);
+  color: var(--z-nav-active-text);
+}
+.zad .z-crumb-changed {
+  width: 0.4375rem;
+  height: 0.4375rem;
+  border-radius: 50%;
+  background-color: var(--z-yellow-500);
+}
+/* A separator and the crumb after it move as one unit inside the pill: a trail that wraps never
+   leaves a chevron dangling at the end of a line. Each step holds `i.z-crumb-sep` + `.z-crumb`. */
+.zad .z-crumb-step {
+  display: inline-flex;
+  align-items: center;
+  min-width: 0;
+}
+@media (max-width: 40rem) {
+  /* Pinned half a rem above the scrollport's edge, as the kit does with its wider margin. */
+  .zad .z-crumbs { top: -0.5rem; }
+  .zad .z-crumb { padding-inline: 0.625rem; }
+  /* A first crumb known by its icon keeps its name for screen readers and shows the icon alone. */
+  .zad .z-crumb-step:first-child:not(:last-child) > .z-crumb:has(> .pi) > .z-crumb-label,
+  .zad .z-crumb-pill .z-crumb:first-child:not(:last-child) .z-crumb-label {
+    position: absolute;
+    inline-size: 1px;
+    block-size: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+  }
+  .zad .z-crumb.is-current .z-crumb-label { max-inline-size: 11rem; }
+}
+
+/* ---- Wide screens: the page column is centred ----------------------------- */
+@media (min-width: 1960px) {
+  .zad .z-workspace-inner { margin-inline: auto; }
+}
+
+/* ---- Mobile: below the nav breakpoint ------------------------------------- */
+@media screen and (max-width: 959.98px) {
+  /* [data-zad-nav] lifts this to the mode rules' specificity: without it the
+     slim / slim-plus / overlay offsets (0,2,0) beat the reset (0,1,0) and the
+     page keeps reserving the hidden sidebar's width. */
+  .zad, .zad[data-zad-nav] { --z-topbar-h: 6rem; --z-content-offset: 0rem; }
+  /* Small screens always use the bottom-sheet overlay, whatever nav mode
+     is stored: the desktop column, its floating dock pill and the flyout
+     are hidden until the screen is wide again, where the selected mode
+     returns intact (the mode attribute is never touched). */
+  .zad .z-nav-column,
+  .zad .z-dock,
+  .zad .z-nav-flyout { display: none; }
+  /* The bar is as tall as what it wraps: with a fixed height the second row of open-page tabs
+     overlapped the page. The kit measures it and publishes the height to `--z-topbar-h`. */
+  .zad { min-height: 100dvh; }
+  .zad .z-topbar {
+    height: auto;
+    flex-wrap: wrap;
+    padding: 1rem 1rem 0 1rem;
+  }
+  /* The wrapped tab strip scrolls sideways; at desktop type size its labels are taller than the row. */
+  .zad .z-topbar .z-tabs { padding-block: 0.25rem; }
+  .zad .z-topbar .z-tabs > li > a {
+    font-size: 1rem;
+    line-height: 1.75;
+  }
+  .zad .z-menu-button {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    position: fixed;
+    right: 0;
+    bottom: 0;
+    width: 4.5rem;
+    height: 4.5rem;
+    margin: 0;
+    border-top-right-radius: 0;
+    border-bottom-left-radius: 0;
+    border-top-left-radius: 30px;
+    background: var(--z-primary);
+    transition: background-color var(--z-dur-section);
+  }
+  .zad .z-menu-button:hover { background-color: var(--z-primary-400); }
+  .zad .z-logo svg,
+  .zad .z-logo.z-logo--compact svg { width: 3rem; }
+  /* The span anchors the bars: top/left place the icon centre in the
+     4.5rem button. */
+  .zad .z-menu-button > span { top: 34px; left: 20px; background-color: var(--z-primary-contrast); }
+  .zad .z-menu-button > span::before,
+  .zad .z-menu-button > span::after { background-color: var(--z-primary-contrast); }
+  .zad[data-zad-sheet="open"] .z-menu-button > span { width: 0; }
+  /* right: auto clears the base rule's right: 0 — with both offsets plus a
+     width the box is overconstrained, and RTL resolves it in favour of
+     right, throwing the bar outside the button instead of forming the X. */
+  .zad[data-zad-sheet="open"] .z-menu-button > span::before { width: 2rem; left: 0; right: auto; transform: translateY(9px) rotate(45deg); }
+  .zad[data-zad-sheet="open"] .z-menu-button > span::after { width: 2rem; left: 0; right: auto; transform: translateY(-9px) rotate(-45deg); }
+  .zad .z-tabs { order: 1; width: 100%; margin: 0; }
+  .zad .z-content {
+    padding-inline-end: 0;
+    padding-bottom: 0;
+    height: calc(100% - var(--z-topbar-h));
+  }
+  .zad .z-workspace {
+    /* As tall as the screen really is under a phone's address bar. */
+    height: calc(100dvh - var(--z-topbar-h));
+    border-radius: 1.5rem 30px 0 0;
+    box-shadow: inset 0 0.1875rem 0.25rem rgb(0 0 0 / 10%);
+  }
+  /* The page ends clear of the round menu button in the corner. */
+  .zad .z-workspace-inner { padding-block-end: calc(4.5rem + var(--z-sp-4)); }
+}
+
+/* Light theme only: on the light bar the chip's faint text does not read; it takes the primary
+   as its ground, with the contrast colour for its text. */
+.zad:not(.zad-dark) .z-search-kbd {
+  color: var(--z-primary-contrast);
+  background: var(--z-primary-800);
+}
+/* On the primary-coloured bar the tenant line is a light tint in both themes. */
+.zad:not(.zad-dark) .z-account-tenant {
+  color: #eaf4fb;
+}
+
+/* Phones: a narrower page margin and a smaller page title. */
+@media (max-width: 40rem) {
+  .zad { --z-content-pad: 1rem; --z-h1: 1.875rem; }
+}
+/* The narrowest phones: the logo and the bar's buttons still share one row. */
+@media (max-width: 22rem) {
+  .zad .z-bar-items { gap: 0; }
+  .zad .z-bar-items .z-btn-bar { min-width: 2.75rem; padding-inline: 0.5rem; }
+}

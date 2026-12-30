@@ -69,7 +69,7 @@ interface TransferListParams {
   ],
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
-    <app-page-header [title]="'transfer.list.title' | translate" accent="custodies" iconName="arrows-exchange">
+    <app-page-header [title]="'transfer.list.title' | translate" accent="custodies" iconName="transfer">
       <div actions class="u-flex u-gap-2">
 <p-button [label]="'transfer.list.create' | translate" size="small" routerLink="/transfers/new" />
       </div>
@@ -82,16 +82,14 @@ interface TransferListParams {
     <app-async-page [resource]="data" variant="list" [empty]="isEmpty">
       @if ((data.hasValue() ? data.value() : null); as page) {
         <div class="kpi-grid">
-        <app-stat-tile [label]="'transfer.list.pending_count'" [value]="summaryValue('pending_count')" accent="custodies" iconName="arrows-exchange" />
+        <app-stat-tile [label]="'transfer.list.pending_count'" [value]="summaryValue('pending_count')" accent="custodies" iconName="transfer" />
         <app-stat-tile [label]="'transfer.list.approved_count'" [value]="summaryValue('approved_count')" iconName="approved" accent="custodies" />
         <app-stat-tile [label]="'transfer.list.rejected_count'" [value]="summaryValue('rejected_count')" iconName="declined" accent="custodies" />
         </div>
 
       @if (pendingForMe() > 0) {
         <div class="dialog__alert" role="alert">
-          <svg width="16" height="16" aria-hidden="true">
-            <use href="assets/icons/sprite.svg#tabler-alert-triangle" />
-          </svg>
+          <i class="pi pi-exclamation-triangle" aria-hidden="true"></i>
           <span>{{ 'transfer.list.pending_for_me' | translate: { count: pendingForMe() } }}</span>
         </div>
       }
@@ -126,7 +124,7 @@ interface TransferListParams {
       </app-data-table>
       }
       <div empty>
-        <app-empty-state [title]="'transfer.list.empty' | translate" [text]="'transfer.list.empty_text' | translate" accent="custodies" iconName="arrows-exchange" />
+        <app-empty-state [title]="'transfer.list.empty' | translate" [text]="'transfer.list.empty_text' | translate" accent="custodies" iconName="transfer" />
       </div>
     </app-async-page>
 

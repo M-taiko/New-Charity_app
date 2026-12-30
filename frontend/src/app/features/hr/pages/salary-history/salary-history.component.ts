@@ -9,6 +9,7 @@ import { PageHeaderComponent } from '@shared/ui/page-header/page-header.componen
 import { SectionNavComponent } from '@shared/ui/section-nav/section-nav.component';
 import { AsyncPageComponent } from '@shared/ui/async-page/async-page.component';
 import { DataTableComponent, TableCellDirective } from '@shared/ui/data-table/data-table.component';
+import { EmptyStateComponent } from '@shared/ui/empty-state/empty-state.component';
 import { StatusStampComponent } from '@shared/ui/status-stamp/status-stamp.component';
 import { MoneyPipe } from '@shared/pipes/money.pipe';
 import { apiFilterDefs } from '@shared/lib/table-filters';
@@ -21,7 +22,7 @@ interface SalaryRow { id: number; year: number; month: number; base_salary: stri
   standalone: true,
   imports: [SectionNavComponent, 
     TranslatePipe, RouterLink, ButtonModule,
-    PageHeaderComponent, AsyncPageComponent, DataTableComponent, TableCellDirective, 
+    PageHeaderComponent, AsyncPageComponent, DataTableComponent, TableCellDirective, EmptyStateComponent,
     StatusStampComponent, MoneyPipe,
   ],
   template: `
@@ -42,6 +43,9 @@ interface SalaryRow { id: number; year: number; month: number; base_salary: stri
           <ng-template appCell="actions" let-row><a [routerLink]="['/hr/salaries', row.id]">{{ 'common.view' | translate }}</a></ng-template>
         </app-data-table>
       }
+      <div empty>
+        <app-empty-state [title]="'hr.salaries.empty'" [text]="'common.no_data'" accent="hr" iconName="briefcase" />
+      </div>
     </app-async-page>
   `,
 })

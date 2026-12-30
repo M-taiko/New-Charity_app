@@ -89,7 +89,7 @@ interface CustodyMovements {
   ],
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
-    <app-page-header [title]="'custody.tracking.title' | translate">
+    <app-page-header [title]="'custody.tracking.title' | translate" accent="custodies" iconName="view">
       <div actions class="u-flex u-gap-2">
         @if (canCreateCustody()) {
           <app-action-button kind="create" label="custody.list.create" size="small" [route]="['/custodies', 'new']" />
@@ -143,10 +143,10 @@ interface CustodyMovements {
       [width]="'min(680px, 94vw)'"
     >
       @if (movementsLoading()) {
-        <div class="skeleton skeleton--row" role="status"></div>
+        <div class="skeleton z-skeleton skeleton--row" role="status"></div>
       } @else if (movements(); as m) {
         <div class="kpi-grid">
-          <app-stat-tile [label]="'custody.create.amount'" [value]="m.amount" [money]="true" iconName="cash" />
+          <app-stat-tile [label]="'custody.create.amount'" [value]="m.amount" [money]="true" iconName="money" />
           <app-stat-tile [label]="'custody.tracking.spent'" [value]="m.spent" [money]="true" iconName="expense" />
           <app-stat-tile [label]="'custody.tracking.returned'" [value]="m.returned" [money]="true" iconName="return" />
           <app-stat-tile [label]="'custody.tracking.remaining'" [value]="m.remaining" [money]="true" iconName="money" />

@@ -84,7 +84,7 @@ export function groupNotices(rows: readonly Row[], now = Date.now()): NoticeGrou
   ],
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
-    <app-page-header [title]="'notification.title' | translate">
+    <app-page-header [title]="'notification.title' | translate" accent="tasks" iconName="notification">
       <div actions>
         <!-- the ONE header action of this page -->
         <app-action-button kind="markRead" label="notifications.mark_all" size="small" [loading]="markingAll()" [disabled]="markingAll()" (action)="markAllRead()" />

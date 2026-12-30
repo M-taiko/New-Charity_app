@@ -1,0 +1,53 @@
+/* The brand in the pattern's logo slot: the NS stamp (the app's own mark — the
+   pattern's is a wide wordmark, this one is square) and the organisation's name
+   beside it. The rails keep the mark alone. */
+.app-logo {
+  gap: 0.75rem;
+}
+
+.zad .z-logo.app-logo {
+  align-items: center;
+}
+
+.zad .z-logo.app-logo .app-logo__mark {
+  width: 3rem;
+  height: 3rem;
+  flex: none;
+  color: var(--z-bar-text);
+}
+
+.zad .z-logo.app-logo .app-logo__text {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+  line-height: 1.25;
+}
+
+.zad .z-logo.app-logo .app-logo__name {
+  max-width: 16rem;
+  overflow: hidden;
+  font-size: var(--z-text-base);
+  font-weight: 600;
+  color: var(--z-bar-text);
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.zad .z-logo.app-logo .app-logo__tagline {
+  font-size: var(--z-text-xs);
+  color: var(--z-bar-text-muted);
+}
+
+/* below the nav breakpoint the bar wraps: the mark alone leaves the bar cluster one row */
+@media (max-width: 959.98px) {
+  .zad .z-logo.app-logo .app-logo__text {
+    display: none;
+  }
+}
+
+/* the overlay drawer and the phone sheet head with the same mark */
+.zad .z-nav-drawer .z-nav-drawer-brand .z-logo svg {
+  width: 3rem;
+  height: 3rem;
+  color: var(--z-nav-text);
+}

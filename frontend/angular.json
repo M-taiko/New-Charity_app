@@ -33,7 +33,15 @@
               }
             ],
             "styles": [
-              "src/styles/main.scss"
+              "src/styles/main.scss",
+              "src/styles/zad/icons/primeicons.css",
+              "src/styles/zad/css/zad-fonts.css",
+              "src/styles/zad/css/zad-tokens.css",
+              "src/styles/zad/css/zad-shell.css",
+              "src/styles/zad/css/zad-nav.css",
+              "src/styles/zad/css/zad-kit.css",
+              "src/styles/zad/css/zad-controls.css",
+              "src/styles/05-zad/zad-theme.scss"
             ],
             "scripts": [],
             "allowedCommonJsDependencies": [

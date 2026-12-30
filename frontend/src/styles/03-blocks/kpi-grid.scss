@@ -1,4 +1,7 @@
 /* ═══ KPI Grid — ONE rule for every page (R4-04) ═══
+   The tiles are the kit's KPI cards (stat-tile.scss); the ROW is the app's own:
+   the pattern's grid is a fixed 1 / 2 / 3, this one also counts its tiles so the
+   last row is never a lone card.
    A `.kpi-grid` is a CSS grid. Its column count follows from two things only
    — how many tiles it holds and how wide the row is — never from a page's
    own modifier class:
@@ -149,13 +152,6 @@ main app-async-page,
   cursor: pointer;
 }
 
-.stat-tile {
-  box-sizing: border-box;
-  display: flex;
-  flex-direction: column;
-  gap: var(--space-1);
-}
-
 /* ── Vertical rhythm — GLOBAL ────────────────────────────────────
    A chart row / card row always keeps breathing room before the block that
    follows it (a table, another section…). Only applies when something
@@ -186,18 +182,3 @@ main .tile-link > app-stat-tile {
   display: flex;
 }
 
-.stat-tile__value {
-  flex: 1;
-  display: flex;
-  align-items: center;
-  gap: var(--space-1);
-  /* R2-02: the value is an LTR-isolated flex row — pack it to flex-end so the
-     figure's edge matches the label/caption/delta inline-start edge above
-     and below (text-align alone does nothing inside a flex container) */
-  justify-content: flex-end;
-}
-
-/* column-flex items keep their height when the tile is stretched/limited */
-.stat-tile__caption {
-  flex-shrink: 0;
-}

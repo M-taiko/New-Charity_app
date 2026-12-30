@@ -43,7 +43,7 @@ interface CaseExpensesData {
   ],
   template: `
     <app-print-sheet [title]="'report.case_expenses.title' | translate">
-      <app-page-header [title]="'report.case_expenses.title' | translate" accent="reports" iconName="report-analytics">
+      <app-page-header [title]="'report.case_expenses.title' | translate" accent="reports" iconName="reports">
         <div actions><p-button [label]="'common.print' | translate" size="small" [outlined]="true" (click)="printPage()" /></div>
       </app-page-header>
 
@@ -78,7 +78,7 @@ interface CaseExpensesData {
           </div>
 
           <div class="kpi-grid">
-            <app-stat-tile [label]="'common.total'" [value]="d.summary.total_amount" [money]="true" accent="reports" iconName="report-analytics" />
+            <app-stat-tile [label]="'common.total'" [value]="d.summary.total_amount" [money]="true" accent="reports" iconName="reports" />
             <app-stat-tile [label]="'common.count'" [value]="d.summary.count" iconName="records" accent="reports" />
             <app-stat-tile [label]="'report.case_expenses.average'" [value]="average()" [money]="true" iconName="average" accent="reports" />
           </div>
@@ -106,7 +106,7 @@ interface CaseExpensesData {
           </div>
         }
         <div empty>
-          <app-empty-state [title]="'report.case_expenses.empty'" [text]="'common.no_data'" accent="reports" iconName="report-analytics" />
+          <app-empty-state [title]="'report.case_expenses.empty'" [text]="'common.no_data'" accent="reports" iconName="reports" />
         </div>
       </app-async-page>
     </app-print-sheet>

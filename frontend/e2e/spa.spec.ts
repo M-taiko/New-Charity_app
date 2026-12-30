@@ -19,7 +19,7 @@ test('SPA boots and the manager can work end to end', async ({ page }) => {
   await page.waitForTimeout(4000);
   await page.waitForURL(/dashboard/, { timeout: 20000 });
   // wait for the sidebar (loads async after /me resolves)
-  await expect(page.locator('.sidebar__link').first()).toBeVisible({ timeout: 15000 });
+  await expect(page.locator('.z-nav-root-link').first()).toBeVisible({ timeout: 15000 });
   await expect(page.locator('app-root')).toBeVisible();
 
   // sidebar built from permissions
@@ -33,7 +33,7 @@ test('SPA boots and the manager can work end to end', async ({ page }) => {
 
   // theme toggle flips the root attribute both ways (plan 13)
   const before = await page.locator('html').getAttribute('data-theme');
-  await page.locator('.theme-toggle').first().click();
+  await page.locator('[data-zad-toggle="theme"]').first().click();
   const after = await page.locator('html').getAttribute('data-theme');
   expect(after).not.toBe(before);
 

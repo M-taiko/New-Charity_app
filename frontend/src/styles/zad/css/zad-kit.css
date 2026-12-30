@@ -1,0 +1,342 @@
+/* ============================================================================
+   Zad UI Pattern - Page kit + Dashboard kit  (FROZEN)
+   Values are the sizes, radii and colours the Zad ERP dashboard actually renders.
+   Scope: every rule lives under `.zad`. Tokens come from zad-tokens.css.
+   Icon font: PrimeIcons (`<i class="pi pi-xyz">`), from assets/icons/primeicons.css.
+   ============================================================================ */
+
+/* --- Tailwind v4 palette values (OKLCH -> sRGB) used by the kit in BOTH schemes.
+       These differ from the Aura `--z-<hue>-<step>` values on purpose: Zad's kit uses
+       Tailwind utilities for these accents and Aura tokens for the rest. ---------- */
+.zad {
+  --z-tw-emerald-50: #ecfdf5; --z-tw-emerald-200: #a4f4cf; --z-tw-emerald-300: #5ee9b5;
+  --z-tw-emerald-400: #00d492; --z-tw-emerald-500: #00bc7d; --z-tw-emerald-600: #009966; --z-tw-emerald-700: #007a55;
+  --z-tw-green-400: #05df72;   --z-tw-green-600: #00a63e;
+  --z-tw-rose-300: #ffa1ad;    --z-tw-rose-400: #ff637e;   --z-tw-rose-500: #ff2056;   --z-tw-rose-600: #ec003f;
+  --z-tw-red-300: #ffa2a2;     --z-tw-red-400: #ff6467;    --z-tw-red-500: #fb2c36;    --z-tw-red-600: #e7000b;  --z-tw-red-700: #c10007;
+  --z-tw-amber-50: #fffbeb;    --z-tw-amber-100: #fef3c6;  --z-tw-amber-300: #ffd230;
+  --z-tw-amber-400: #ffb900;   --z-tw-amber-500: #fe9a00;  --z-tw-amber-600: #e17100;  --z-tw-amber-700: #bb4d00;
+  --z-tw-sky-50: #f0f9ff;      --z-tw-sky-100: #dff2fe;    --z-tw-sky-200: #b8e6fe;    --z-tw-sky-300: #74d4ff;
+  --z-tw-sky-400: #00bcff;     --z-tw-sky-500: #00a6f4;    --z-tw-sky-600: #0084d1;    --z-tw-sky-700: #0069a8;
+  --z-tw-teal-400: #00d5be;    --z-tw-teal-500: #00bba7;   --z-tw-teal-600: #009689;
+  --z-tw-violet-400: #a684ff;  --z-tw-violet-500: #8e51ff; --z-tw-violet-600: #7f22fe;
+  --z-tw-blue-400: #51a2ff;    --z-tw-blue-500: #2b7fff;
+  --z-tw-cyan-400: #00d3f2;    --z-tw-cyan-500: #00b8db;
+  --z-tw-orange-400: #ff8904;  --z-tw-orange-500: #ff6900; --z-tw-orange-700: #ca3500;
+  --z-tw-pink-400: #ff6ac1;    --z-tw-pink-500: #ff3d9a;
+  --z-tw-indigo-400: #818cf8;  --z-tw-indigo-500: #6366f1;
+}
+
+/* Accents. Every "tone" class sets the accent + its light/dark text pair. */
+.zad .tone-emerald { --tone: var(--z-tw-emerald-500); --tone-strong: var(--z-tw-emerald-600); --tone-text: var(--z-good-text);  --tone-soft-bg: var(--z-good-soft-bg); --tone-soft-text: var(--z-good-soft-text); }
+.zad .tone-rose    { --tone: var(--z-tw-rose-500);    --tone-strong: var(--z-tw-rose-600);    --tone-text: var(--z-bad-text);   --tone-soft-bg: var(--z-bad-soft-bg);  --tone-soft-text: var(--z-bad-soft-text); }
+.zad .tone-red     { --tone: var(--z-tw-red-500);     --tone-strong: var(--z-tw-red-600);     --tone-text: var(--z-bad-text);   --tone-soft-bg: var(--z-bad-soft-bg);  --tone-soft-text: var(--z-bad-soft-text); }
+.zad .tone-amber   { --tone: var(--z-tw-amber-500);   --tone-strong: var(--z-tw-amber-600);   --tone-text: var(--z-warn-text);  --tone-soft-bg: var(--z-neutral-soft-bg); --tone-soft-text: var(--z-warn-text); }
+.zad .tone-violet  { --tone: var(--z-tw-violet-500);  --tone-strong: var(--z-tw-violet-600);  --tone-text: var(--z-tw-violet-400); --tone-soft-bg: color-mix(in srgb, var(--z-tw-violet-500) 16%, transparent); --tone-soft-text: var(--z-tw-violet-400); }
+.zad .tone-teal    { --tone: var(--z-tw-teal-500);    --tone-strong: var(--z-tw-teal-600);    --tone-text: var(--z-tw-teal-400);  --tone-soft-bg: color-mix(in srgb, var(--z-tw-teal-500) 16%, transparent);   --tone-soft-text: var(--z-tw-teal-400); }
+.zad .tone-sky     { --tone: var(--z-tw-sky-400);     --tone-strong: var(--z-tw-sky-500);     --tone-text: var(--z-primary-400); --tone-soft-bg: var(--z-highlight-bg);     --tone-soft-text: var(--z-info-soft-text); }
+.zad .tone-blue    { --tone: var(--z-tw-blue-500);    --tone-strong: var(--z-tw-blue-600);    --tone-text: var(--z-tw-blue-400); --tone-soft-bg: color-mix(in srgb, var(--z-tw-blue-500) 16%, transparent); --tone-soft-text: var(--z-tw-blue-400); }
+.zad .tone-green   { --tone: var(--z-tw-green-600);   --tone-strong: var(--z-tw-green-600);   --tone-text: var(--z-good-text);  --tone-soft-bg: var(--z-good-soft-bg);  --tone-soft-text: var(--z-good-soft-text); }
+.zad .tone-neutral { --tone: var(--z-surface-400);    --tone-strong: var(--z-surface-500);    --tone-text: var(--z-muted);      --tone-soft-bg: var(--z-neutral-soft-bg); --tone-soft-text: var(--z-neutral-soft-text); }
+
+/* ============================================================================
+   1. PAGE KIT  (the frame of every routed page)
+   ============================================================================ */
+.zad .z-page { display: flex; flex-direction: column; gap: var(--z-page-gap); }
+.zad .z-page > h1 { order: 0; }
+.zad .z-page-desc { color: var(--z-muted); margin-top: var(--z-sp-1-5); font-size: var(--z-text-base); line-height: var(--z-leading-base); }
+.zad .z-page-actions {
+  display: flex; flex-wrap: wrap; gap: var(--z-sp-2); margin-top: auto;
+  /* The filters and actions beside the title are labelled fields next to plain buttons: their
+     controls line up along the bottom, whatever stands above each one. */
+  align-items: flex-end;
+}
+.zad .z-page-head { display: flex; align-items: flex-end; justify-content: space-between; gap: var(--z-sp-4); flex-wrap: wrap; }
+.zad .z-page-head > :first-child { min-inline-size: 0; }
+
+/* Dashboard page: same as z-page, body rows are 2rem apart */
+.zad .z-dashboard { gap: 2rem; }
+.zad .z-dashboard > .z-page-head { gap: var(--z-page-gap); }
+
+.zad .z-spacer { flex: 1 1 auto; }
+
+/* ============================================================================
+   2. BRIEFING  (plain-language summary banner above the KPIs)
+   ============================================================================ */
+.zad .z-briefing {
+  display: flex; align-items: center; justify-content: space-between; gap: var(--z-sp-5);
+  padding: var(--z-sp-5);
+  border: 1px solid var(--z-border); border-radius: 12px;
+  background: var(--z-card);
+}
+.zad .z-briefing-body { display: flex; flex-direction: column; gap: var(--z-sp-1); min-width: 0; }
+.zad .z-briefing-lead { display: flex; align-items: baseline; flex-wrap: wrap; gap: var(--z-sp-3); }
+.zad .z-briefing-lead > h2 { font-size: 2rem; line-height: 1.2; }
+.zad .z-briefing-verdict { font-size: var(--z-text-base); font-weight: 600; color: var(--z-text); }
+.zad .z-briefing-verdict.is-warn { color: var(--z-warn-text); }
+.zad .z-briefing-verdict.is-good { color: var(--z-good-text); }
+.zad .z-briefing-verdict.is-bad  { color: var(--z-bad-text); }
+.zad .z-briefing-lines { display: flex; flex-direction: column; gap: var(--z-sp-0-5); }
+.zad .z-briefing-line { display: flex; align-items: flex-start; gap: var(--z-sp-2); font-size: var(--z-text-base); color: var(--z-text); }
+.zad .z-briefing-line > .pi { font-size: var(--z-text-base); line-height: 1.5; }
+.zad .z-briefing-line.is-good > .pi { color: var(--z-tw-green-400); }
+.zad .z-briefing-line.is-warn > .pi { color: var(--z-tw-amber-400); }
+.zad .z-briefing-line.is-bad  > .pi { color: var(--z-tw-red-400); }
+.zad .z-briefing-line.is-neutral > .pi { color: var(--z-muted); }
+.zad .z-briefing-line > b { font-weight: 600; }
+.zad .z-briefing-art { flex: none; width: 224px; height: 128px; }
+.zad .z-briefing-art > svg { width: 100%; height: 100%; display: block; }
+@media (max-width: 640px) { .zad .z-briefing-art { display: none; } }
+
+/* ============================================================================
+   3. SECTION  (a titled row of the dashboard)
+   ============================================================================ */
+.zad .z-section { display: flex; flex-direction: column; gap: 12px; }
+.zad .z-section > h2,
+.zad .z-section-title { font-size: 2rem; line-height: 1.2; }
+.zad .z-section-hint { font-size: var(--z-text-sm); color: var(--z-muted); margin-top: var(--z-sp-2); line-height: 1.5; }
+.zad .z-section-head { display: flex; align-items: flex-end; justify-content: space-between; gap: var(--z-sp-4); flex-wrap: wrap; }
+
+/* ============================================================================
+   4. KPI CARDS  (headline numbers)
+   ============================================================================ */
+.zad .z-kpi-grid { display: grid; grid-template-columns: repeat(1, minmax(0, 1fr)); gap: 16px; }
+@media (min-width: 640px)  { .zad .z-kpi-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+@media (min-width: 1280px) { .zad .z-kpi-grid { grid-template-columns: repeat(3, minmax(0, 1fr)); } }
+
+.zad .z-kpi {
+  position: relative; isolation: isolate; overflow: hidden;
+  container-type: inline-size;
+  display: flex; flex-direction: column; gap: 12px;
+  padding: var(--z-sp-5);
+  border: 1px solid var(--z-border); border-radius: 16px;
+  background: var(--z-card);
+  color: var(--z-text);
+  animation: z-kpi-in var(--z-dur, 520ms) var(--z-ease-out) both;
+}
+.zad .z-kpi-glow {
+  position: absolute; inset: 0 0 auto 0; height: 7rem; z-index: -1; pointer-events: none;
+  background: radial-gradient(120% 100% at 100% 0%, color-mix(in srgb, var(--tone) 16%, transparent), transparent 65%);
+}
+.zad .z-kpi-top { display: flex; align-items: center; justify-content: space-between; gap: var(--z-sp-3); }
+.zad .z-kpi-chip {
+  display: inline-flex; align-items: center; justify-content: center; flex: none;
+  width: 36px; height: 36px; border-radius: 12px; font-size: var(--z-text-base);
+  background: color-mix(in srgb, var(--tone) 16%, transparent); color: var(--tone);
+}
+.zad .z-kpi-label { font-size: var(--z-text-sm); color: var(--z-surface-300); line-height: 1.5; font-weight: 500; }
+.zad .z-kpi-title { display: flex; align-items: center; gap: var(--z-sp-2); min-width: 0; }
+.zad .z-kpi-value {
+  /* Sized by the card it is in: a long amount is set smaller in a narrow card rather than running out of it. */
+  font-size: clamp(1.125rem, 11cqi, 30px); font-weight: 700; line-height: 1.25; letter-spacing: -.025em;
+  font-variant-numeric: tabular-nums; display: flex; align-items: baseline; flex-wrap: wrap; gap: var(--z-sp-1);
+}
+.zad .z-kpi-unit { font-size: var(--z-text-base); font-weight: 500; color: var(--z-surface-400); letter-spacing: 0; }
+.zad .z-kpi-exact { font-size: var(--z-text-sm); color: var(--z-muted); line-height: 1.5; margin-top: calc(var(--z-sp-1) * -1); }
+.zad .z-kpi-spark { position: absolute; inset: auto 0 0 0; height: 4.5rem; pointer-events: none; }
+.zad .z-kpi-spark > svg { width: 100%; height: 100%; display: block; overflow: visible; }
+.zad .z-kpi-spark .z-spark-dot { animation: z-dot-in 400ms 1400ms var(--z-ease-out) both, z-breathe 2.4s 1800ms ease-in-out infinite; }
+.zad .z-kpi-meter { height: 8px; border-radius: var(--z-radius-pill); background: var(--z-surface-100); overflow: hidden; }
+.zad .z-kpi-meter > i { display: block; height: 100%; border-radius: inherit; background: var(--tone); }
+.zad .z-kpi-foot { position: relative; z-index: 1; margin-top: auto; font-size: var(--z-text-sm); color: var(--z-muted); line-height: 1.5; display: flex; align-items: center; gap: var(--z-sp-2); }
+.zad .z-kpi-foot > .pi { color: var(--tone); }
+.zad .z-kpi-delta { font-weight: 600; color: var(--z-muted); }
+.zad .z-kpi-delta.is-up   { color: var(--z-good-text); }
+.zad .z-kpi-delta.is-down { color: var(--z-bad-text); }
+.zad .z-kpi-delta.is-up.is-bad-when-up   { color: var(--z-bad-text); }
+.zad .z-kpi-delta.is-down.is-bad-when-up { color: var(--z-good-text); }
+.zad.zad-dark .z-kpi-label { color: var(--z-surface-300); }
+/* On a light card the label and the unit take the muted text colour: the faint surface tints do not read there. */
+.zad:not(.zad-dark) .z-kpi-label,
+.zad:not(.zad-dark) .z-kpi-unit { color: var(--z-muted); }
+
+@keyframes z-kpi-in   { from { opacity: 0; transform: translateY(10px); } to { opacity: 1; transform: none; } }
+@keyframes z-dot-in   { from { opacity: 0; } to { opacity: 1; } }
+@keyframes z-breathe  { 0%, 100% { r: 4; } 50% { r: 6; } }
+
+/* ============================================================================
+   5. DASHBOARD CARD  (panel that holds a chart, list or table)
+   ============================================================================ */
+.zad .z-card {
+  display: flex; flex-direction: column; gap: 16px;
+  padding: var(--z-sp-5);
+  border: 1px solid var(--z-border); border-radius: 16px;
+  background: var(--z-card);
+  min-width: 0;
+}
+@media (min-width: 640px) { .zad .z-card { padding: var(--z-sp-6); } }
+.zad .z-card-head {
+  display: flex; align-items: flex-start; justify-content: space-between; gap: var(--z-sp-4);
+  /* The actions move under the title once the two no longer fit side by side. */
+  flex-wrap: wrap;
+}
+.zad .z-card-head > :first-child { flex: 1 1 min(14rem, 60%); min-inline-size: 0; }
+.zad .z-card-head > h3 { font-size: 28px; line-height: 1.2; }
+.zad .z-card-hint { font-size: var(--z-text-sm); color: var(--z-muted); line-height: 1.5; margin-top: var(--z-sp-1); }
+.zad .z-link {
+  display: inline-flex; align-items: center; gap: var(--z-sp-1);
+  color: var(--z-link); font-size: var(--z-text-sm); font-weight: 500;
+  border-radius: var(--z-radius-sm); text-decoration: none;
+}
+.zad .z-link:hover { color: var(--z-primary-300); }
+.zad .z-link > .pi { font-size: var(--z-text-xs); }
+.zad .z-card-actions { display: flex; align-items: center; flex-wrap: wrap; gap: var(--z-sp-2); }
+.zad .z-chart { position: relative; width: 100%; }
+.zad .z-chart > svg, .zad .z-chart > canvas { display: block; width: 100%; }
+.zad .z-chart--h64 { height: 16rem; }   /* h-64  */
+.zad .z-chart--h80 { height: 20rem; }   /* h-80  */
+.zad .z-chart--h48 { height: 12rem; }   /* h-48  */
+.zad .z-chart--h40 { height: 10rem; }   /* h-40  */
+.zad .z-grid-2   { display: grid; gap: 16px; grid-template-columns: repeat(1, minmax(0, 1fr)); }
+@media (min-width: 1024px) { .zad .z-grid-2 { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+@media (min-width: 1536px) { .zad .z-grid-2 { grid-template-columns: repeat(3, minmax(0, 1fr)); } }
+.zad .z-grid-main { display: grid; gap: 16px; grid-template-columns: minmax(0, 1fr); }
+@media (min-width: 1024px) { .zad .z-grid-main { grid-template-columns: minmax(0, 2fr) minmax(0, 1fr); } }
+/* Beside the sidebar a small laptop has a tablet's width left: a chart and its side card go one under the other. */
+@media (min-width: 1024px) and (max-width: 1279.98px) {
+  .zad .z-grid-main { grid-template-columns: minmax(0, 1fr); }
+}
+
+/* Tiles of figures: as many equal columns as hold a whole amount, whatever the page or card around them. */
+.zad .z-figure-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 10.25rem), 1fr)); gap: var(--z-sp-3); }
+.zad .z-figure-grid-large { grid-template-columns: repeat(auto-fit, minmax(min(100%, 12.5rem), 1fr)); }
+.zad .z-figure-grid > .z-card { padding: var(--z-sp-3) var(--z-sp-4); }
+
+/* ============================================================================
+   6. DONUT + LEGEND
+   ============================================================================ */
+.zad .z-donut { display: flex; align-items: center; gap: var(--z-sp-6); flex-wrap: wrap; }
+.zad .z-donut-ring { position: relative; width: 192px; height: 192px; flex: none; }
+@media (min-width: 640px) { .zad .z-donut-ring { width: 208px; height: 208px; } }
+.zad .z-donut-ring > svg { width: 100%; height: 100%; display: block; }
+.zad .z-donut-center {
+  position: absolute; inset: 0; display: flex; flex-direction: column; align-items: center; justify-content: center;
+  pointer-events: none; text-align: center; width: 128px; margin: auto;
+}
+.zad .z-donut-center > b { font-size: var(--z-text-lg); font-weight: 700; }
+.zad .z-donut-center > span { font-size: var(--z-text-sm); color: var(--z-muted); }
+.zad .z-legend { display: flex; flex-direction: column; gap: var(--z-sp-3); flex: 1 1 14rem; min-width: 0; }
+.zad .z-legend-row { display: flex; flex-direction: column; gap: var(--z-sp-1); font-size: var(--z-text-sm); }
+.zad .z-legend-line { display: flex; align-items: center; gap: var(--z-sp-2); }
+.zad .z-legend-dot { width: 12px; height: 12px; border-radius: 50%; flex: none; background: var(--dot); }
+.zad .z-legend-name { flex: 1 1 auto; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.zad .z-legend-value { font-weight: 600; font-variant-numeric: tabular-nums; }
+.zad .z-legend-bar { height: 6px; border-radius: var(--z-radius-pill); background: var(--z-surface-100); overflow: hidden; }
+.zad .z-legend-bar > i { display: block; height: 100%; border-radius: inherit; background: var(--dot); }
+.zad .z-legend-percent { color: var(--z-muted); min-width: 2.5rem; text-align: right; font-variant-numeric: tabular-nums; }
+
+/* ============================================================================
+   7. RANKED LIST  (horizontal bars, e.g. top customers / accounts)
+   ============================================================================ */
+.zad .z-ranked { display: flex; flex-direction: column; gap: 12px; }
+.zad .z-ranked-row { display: grid; grid-template-columns: minmax(0, 1fr) auto; align-items: center; column-gap: var(--z-sp-3); row-gap: var(--z-sp-1); font-size: var(--z-text-sm); }
+.zad .z-ranked-name { display: flex; align-items: center; gap: var(--z-sp-2); min-width: 0; }
+.zad .z-ranked-name > span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.zad .z-ranked-bar { height: 6px; border-radius: var(--z-radius-pill); background: var(--z-surface-100); overflow: hidden; }
+.zad .z-ranked-bar > i { display: block; height: 100%; border-radius: inherit; background: var(--bar, var(--z-primary)); }
+.zad .z-ranked-pct { font-weight: 600; font-variant-numeric: tabular-nums; color: var(--z-muted); min-width: 2.5rem; text-align: right; }
+.zad .z-ranked-row > .z-ranked-bar { grid-column: 1 / -1; }
+.zad .z-ranked-rank { color: var(--z-muted); font-variant-numeric: tabular-nums; min-width: 1.25rem; }
+
+/* ============================================================================
+   8. ATTENTION CARDS  (things to act on)
+   ============================================================================ */
+.zad .z-attention-grid { display: grid; gap: 16px; grid-template-columns: repeat(auto-fit, minmax(15rem, 1fr)); }
+.zad .z-attention {
+  display: flex; align-items: center; gap: var(--z-sp-4);
+  padding: var(--z-sp-5);
+  border: 1px solid var(--z-border); border-radius: 16px; background: var(--z-card);
+  color: var(--z-text); text-decoration: none;
+  transition: transform var(--z-dur-fast) var(--z-ease-out), border-color var(--z-dur-fast) var(--z-ease-out);
+}
+.zad .z-attention:hover { transform: translateY(-2px); border-color: var(--tone); }
+.zad .z-attention:hover .z-attention-arrow { transform: translateX(4px); color: var(--tone); }
+/* The arrow is a pointing icon, mirrored on a right-to-left page; the nudge keeps the mirroring. */
+.zad[dir="rtl"] .z-attention:hover .z-attention-arrow { transform: translateX(-4px) scaleX(-1); }
+.zad .z-attention-chip {
+  flex: none; display: grid; place-items: center; width: 44px; height: 44px; border-radius: var(--z-radius-lg);
+  background: color-mix(in srgb, var(--tone) 16%, transparent); color: var(--tone); font-size: var(--z-text-xl);
+}
+.zad .z-attention-body { display: flex; flex-direction: column; gap: 2px; min-width: 0; }
+.zad .z-attention-label { font-size: var(--z-text-sm); color: var(--z-muted); }
+.zad .z-attention-value { font-size: var(--z-text-xl); font-weight: 700; line-height: 1.3; font-variant-numeric: tabular-nums; }
+/* margin-inline-start (not margin-left): the physical form hugs the arrow
+   to the text in RTL instead of pinning it to the row's end. */
+.zad .z-attention-arrow { margin-inline-start: auto; color: var(--z-muted); transition: transform var(--z-dur-fast) var(--z-ease-out), color var(--z-dur-fast) var(--z-ease-out); }
+
+/* ============================================================================
+   9. SUMMARY STRIP + BASIS CHIP
+   ============================================================================ */
+.zad .z-strip {
+  display: flex; align-items: center; gap: var(--z-sp-4); flex-wrap: wrap;
+  padding: var(--z-sp-4) var(--z-sp-5);
+  border: 1px solid var(--z-border); border-radius: 16px; background: var(--z-card);
+}
+.zad .z-strip-item { display: flex; align-items: center; gap: var(--z-sp-2); font-size: var(--z-text-sm); color: var(--z-muted); }
+.zad .z-strip-item > b { color: var(--z-text); font-weight: 600; font-variant-numeric: tabular-nums; }
+.zad .z-strip-sep { width: 1px; align-self: stretch; background: var(--z-border); }
+.zad .z-basis-chip {
+  display: inline-flex; align-items: center; gap: var(--z-sp-1);
+  padding: var(--z-sp-1) var(--z-sp-3); border-radius: var(--z-radius-pill);
+  font-size: var(--z-text-sm); font-weight: 500; line-height: 1.25;
+}
+.zad .z-basis-chip.is-open {
+  border: 1px dashed var(--z-warn-strong); color: var(--z-warn-text); background: transparent;
+}
+.zad .z-basis-chip.is-verified { border: 1px solid transparent; color: var(--z-good-soft-text); background: var(--z-good-soft-bg); }
+.zad .z-basis-chip > .pi { font-size: var(--z-text-xs); }
+
+/* ============================================================================
+   10. EMPTY / LOADING / SILENT STATES inside cards
+   ============================================================================ */
+.zad .z-empty {
+  display: flex; flex-direction: column; align-items: center; justify-content: center; gap: var(--z-sp-2);
+  padding: var(--z-sp-8) var(--z-sp-4); text-align: center; color: var(--z-muted); font-size: var(--z-text-sm);
+}
+.zad .z-empty > .pi { font-size: 2rem; color: var(--z-surface-300); }
+.zad .z-empty > b { color: var(--z-text); font-size: var(--z-text-base); font-weight: 600; }
+.zad .z-skeleton { display: block; border-radius: var(--z-radius-md); background: var(--z-skeleton-bg); position: relative; overflow: hidden; }
+.zad .z-skeleton::after {
+  content: ""; position: absolute; inset: 0; transform: translateX(-100%);
+  background: var(--z-skeleton-sheen); animation: z-sheen 1.6s infinite;
+}
+@keyframes z-sheen { to { transform: translateX(100%); } }
+
+/* ============================================================================
+   11. MOTION (charts + reveal) and reduced-motion fallback
+   ============================================================================ */
+.zad .z-reveal { animation: z-reveal 1300ms var(--z-ease-out) both; }
+@keyframes z-reveal { from { opacity: 0; transform: translateY(8px); } to { opacity: 1; transform: none; } }
+.zad .z-chart .z-area-in  { animation: z-area-in 900ms var(--z-ease-out) both; }
+.zad .z-chart .z-area-out { animation: z-area-in 600ms var(--z-ease-out) both; }
+@keyframes z-area-in { from { opacity: 0; } to { opacity: 1; } }
+.zad .z-chart .z-draw { stroke-dasharray: var(--len, 2000); stroke-dashoffset: var(--len, 2000); animation: z-draw 1300ms var(--z-ease-out) forwards; }
+@keyframes z-draw { to { stroke-dashoffset: 0; } }
+.zad .z-chart .z-bar-in { transform-origin: bottom; animation: z-bar-in 700ms var(--z-ease-out) both; animation-delay: calc(var(--i, 0) * 40ms); }
+@keyframes z-bar-in { from { opacity: 0; transform: scaleY(0); } to { opacity: 1; transform: none; } }
+@media (prefers-reduced-motion: reduce) {
+  .zad .z-kpi, .zad .z-reveal, .zad .z-chart .z-area-in, .zad .z-chart .z-area-out, .zad .z-chart .z-bar-in, .zad .z-skeleton::after { animation: none; }
+  .zad .z-kpi-spark .z-spark-dot { animation: none; }
+  .zad .z-chart .z-draw { stroke-dasharray: none; stroke-dashoffset: 0; animation: none; }
+}
+
+/* size variant used by the dashboard period filter */
+.zad .z-seg-sm .z-seg-item { font-size: .875rem; }
+
+/* Dark scheme: progress tracks take the dark surfaces (light 100/200 are not flipped by the theme) */
+.zad.zad-dark .z-legend-bar, .zad.zad-dark .z-ranked-bar, .zad.zad-dark .z-kpi-meter { background: var(--z-surface-800); }
+
+/* ---- Phones ------------------------------------------------------------------ */
+/* Narrower margins and smaller headings: a phone's width is not a third of a desktop's. */
+@media (max-width: 40rem) {
+  .zad .z-section > h2,
+  .zad .z-section-title,
+  .zad .z-briefing-lead > h2 { font-size: 1.5rem; }
+  .zad .z-card-head > :first-child > h3,
+  .zad .z-card-head > h3 { font-size: 1.375rem; }
+  .zad .z-card,
+  .zad .z-kpi,
+  .zad .z-briefing,
+  .zad .z-attention { padding: var(--z-sp-4); }
+  .zad .z-figure-grid > .z-card { gap: var(--z-sp-1); }
+}

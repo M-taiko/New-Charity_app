@@ -94,8 +94,18 @@
     "main_aria": "القائمة الرئيسية",
     "brand_tagline": "للأعمال الخيرية",
     "open_menu": "فتح القائمة",
+    "quick_access": "الوصول السريح",
+    "quick_empty": "علِّم صفحاتك بنجمة لتصل إليها من هنا",
+    "favourite": "أضف «{{page}}» إلى الوصول السريح",
+    "unfavourite": "أزل «{{page}}» من الوصول السريح",
+    "open_pages": "الصفحات المفتوحة",
+    "close_tab": "إغلاق {{tab}}",
+    "language": "اللغة",
+    "language_arabic": "العربية",
+    "custodies_all": "جميع العهد",
+    "expenses_all": "كل المصروفات",
+    "cases_all": "كل الحالات",
     "close_menu": "إغلاق القائمة",
-    "collapse": "تصغير القائمة",
     "expand": "توسيع القائمة",
     "dashboard": "الرئيسية",
     "my_custodies": "عهداتي",
@@ -423,6 +433,7 @@
       "empty_text": "ابدأ بإنشاء أول خزينة لتسجيل التبرعات والعهد",
       "total_balance": "إجمالي الأرصدة",
       "transactions_count": "عدد الحركات",
+      "transactions_n": "عدد الحركات: {{n}}",
       "created_at": "تاريخ الإنشاء",
       "record_expense": "تسجيل مصروف"
     },
@@ -1834,9 +1845,6 @@
       "bar_label": "إجراءات على المحدد",
       "failed_list": "لم يُنفَّذ: {{list}}"
     }
-  },
-  "sidebar": {
-    "collapsed": "القائمة الجانبية مطوية"
   },
   "chart": {
     "js": "الرسوم البيانية",

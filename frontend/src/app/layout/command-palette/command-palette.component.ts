@@ -1,16 +1,15 @@
-import { ChangeDetectionStrategy, Component, type ElementRef, computed, effect, inject, input, output, signal, viewChild } from '@angular/core';
+import { ChangeDetectionStrategy, Component, computed, effect, inject, signal } from '@angular/core';
 import { Router } from '@angular/router';
 import { HttpClient } from '@angular/common/http';
 import { FormsModule } from '@angular/forms';
 import { TranslatePipe, TranslateService } from '@ngx-translate/core';
-import { DialogModule } from 'primeng/dialog';
-import { DialogFocusRestoreDirective } from '@core/primeng/dialog-focus-restore.directive';
-import { InputTextModule } from 'primeng/inputtext';
 import { firstValueFrom } from 'rxjs';
-import { NAV_GROUPS } from '../shell/nav-items';
 import { AuthService } from '@core/auth/auth.service';
 import { LocalStorageService } from '@core/storage/local-storage.service';
-import { iconHref } from '@shared/ui/icon/icon-symbol';
+import { ZadPopoverDirective } from '@core/zad/zad-popover.directive';
+import { zadUi } from '@core/zad/zad-ui';
+import { iconClass } from '@shared/ui/icon/icon-class';
+import { NavStateService } from '../nav/nav-state.service';
 import {
   SEARCH_DEBOUNCE_MS,
   answerIsFor,
@@ -51,44 +50,36 @@ const HEADING_KEYS: Record<Heading, string> = {
  * then each group's records and its "see all results", which opens the
  * group's list page with `?q=`.
  *
+ * It is the Zad UI pattern's search popover (the top bar's `#search`): the
+ * pattern's script opens it from the search box and from Ctrl/Cmd+K, focuses
+ * the field and closes it on Escape or an outside click; `appZadPopover` gives
+ * the focus back to the search box. The list keeps the DOM the keyboard and the
+ * spec lean on: a combobox over a listbox of options with ids.
+ *
  * The decisions that need neither Angular nor the network live in
  * `shared/lib/command-palette.ts`.
- *
- * The look (redesigned 2026-12) is a palette: the search first, the results
- * as rows with their module's tile, the keyboard hints last. It stays a
- * PrimeNG dialog — for the modal mask, the focus restore and the phone sheet —
- * and the list keeps the DOM the keyboard and the spec lean on: a combobox
- * over a listbox of options with ids.
  */
 @Component({
   selector: 'app-command-palette',
   standalone: true,
-  imports: [TranslatePipe, DialogModule, DialogFocusRestoreDirective, FormsModule, InputTextModule],
+  imports: [TranslatePipe, ZadPopoverDirective, FormsModule],
   template: `
-    <p-dialog appendTo="body"
-      appDialogFocusRestore
-      [closeAriaLabel]="'common.close' | translate"
-      [visible]="open()"
-      (visibleChange)="onVisible($event)"
-      [header]="'command.title' | translate"
-      [modal]="true"
-      [draggable]="false"
-      [resizable]="false"
-      [dismissableMask]="true"
-      [closeOnEscape]="true"
-      [style]="{ width: 'min(640px, 94vw)' }"
-      styleClass="command-palette"
+    <div
+      class="z-popover z-popover--bar command-palette"
+      id="search"
+      role="dialog"
+      [attr.aria-label]="'command.title' | translate"
+      appZadPopover
+      (opened)="reset()"
+      (closed)="cancel()"
     >
-      <!-- the search is the palette's head: the title above stays for screen readers -->
-      <div class="command-palette__search">
-        <svg class="command-palette__search-icon" width="18" height="18" aria-hidden="true">
-          <use [attr.href]="iconHref('search')" />
-        </svg>
+      <!-- the search is the palette's head -->
+      <div class="z-field command-palette__search">
+        <i class="pi pi-search" aria-hidden="true"></i>
         <input
           #paletteInput
           type="search"
-          pInputText
-          class="command-palette__input"
+          class="z-input z-input-fluid command-palette__input"
           role="combobox"
           [attr.aria-expanded]="true"
           [attr.aria-controls]="LIST_ID"
@@ -103,16 +94,11 @@ const HEADING_KEYS: Record<Heading, string> = {
         />
         @if (term()) {
           <button type="button" class="command-palette__clear" tabindex="-1" (click)="onTerm('')" [attr.aria-label]="'command.clear' | translate">
-            <svg width="14" height="14" aria-hidden="true">
-              <use [attr.href]="iconHref('x')" />
-            </svg>
+            <i class="pi pi-times" aria-hidden="true"></i>
           </button>
         }
-        <button type="button" class="popover-kbd command-palette__esc u-bidi" (click)="closed.emit()" [attr.aria-label]="'common.close' | translate">
-          Esc
-        </button>
       </div>
-      <div class="command-palette__results popover-scroll">
+      <div class="command-palette__results">
         @if (term().trim() !== '' && !needsRecordSearch(term())) {
           <p class="command-palette__hint">{{ 'command.keep_typing' | translate }}</p>
         }
@@ -125,28 +111,19 @@ const HEADING_KEYS: Record<Heading, string> = {
               role="option"
               [id]="itemId(i)"
               [attr.aria-selected]="i === active()"
-              class="command-palette__item"
+              class="z-menu-item command-palette__item"
               [class.command-palette__item--active]="i === active()"
               [class.command-palette__item--all]="item.kind === 'all'"
-              [attr.data-accent]="accentOf(item)"
               (click)="activate(item)"
               (mouseenter)="active.set(i)"
             >
               @switch (item.kind) {
                 @case ('page') {
-                  <span class="popover-tile">
-                    <svg width="16" height="16" aria-hidden="true">
-                      <use [attr.href]="iconHref(item.entry.icon)" />
-                    </svg>
-                  </span>
+                  <i class="pi" [class]="iconClass(item.entry.icon)" aria-hidden="true"></i>
                   <span>{{ item.entry.label | translate }}</span>
                 }
                 @case ('hit') {
-                  <span class="popover-tile">
-                    <svg width="16" height="16" aria-hidden="true">
-                      <use [attr.href]="iconHref(item.group.icon)" />
-                    </svg>
-                  </span>
+                  <i class="pi" [class]="iconClass(item.group.icon)" aria-hidden="true"></i>
                   <span class="command-palette__record">
                     <span class="command-palette__record-title">
                       @if (splitMatch(item.hit.title, term()); as parts) {
@@ -164,17 +141,13 @@ const HEADING_KEYS: Record<Heading, string> = {
                   </span>
                 }
                 @case ('all') {
-                  <span class="popover-tile command-palette__tile--all">
-                    <svg width="16" height="16" aria-hidden="true">
-                      <use [attr.href]="iconHref('chevron')" />
-                    </svg>
-                  </span>
-                  <span class="command-palette__all">{{ 'command.see_all' | translate: { group: headingKey(item.group.key) | translate } }}</span>
+                  <i class="pi pi-angle-right" aria-hidden="true"></i>
+                  <span>{{ 'command.see_all' | translate: { group: item.group.label | translate } }}</span>
                 }
               }
             </li>
           } @empty {
-            <li class="u-muted command-palette__empty" role="presentation">
+            <li class="command-palette__empty" role="presentation">
               @if (searching()) {
                 {{ 'command.searching' | translate }}
               } @else {
@@ -186,25 +159,25 @@ const HEADING_KEYS: Record<Heading, string> = {
       </div>
       <div class="command-palette__foot" aria-hidden="true">
         <span class="command-palette__hint-item">
-          <span class="popover-kbd">↑</span>
-          <span class="popover-kbd">↓</span>
+          <kbd class="command-palette__kbd">↑</kbd>
+          <kbd class="command-palette__kbd">↓</kbd>
           {{ 'command.hint_move' | translate }}
         </span>
         <span class="command-palette__hint-item">
-          <span class="popover-kbd u-bidi">Enter</span>
+          <kbd class="command-palette__kbd u-bidi">Enter</kbd>
           {{ 'command.hint_open' | translate }}
         </span>
         <span class="command-palette__hint-item">
-          <span class="popover-kbd u-bidi">Esc</span>
+          <kbd class="command-palette__kbd u-bidi">Esc</kbd>
           {{ 'common.close' | translate }}
         </span>
       </div>
-    </p-dialog>
+    </div>
   `,
   changeDetection: ChangeDetectionStrategy.OnPush,
 })
 export class CommandPaletteComponent {
-  readonly iconHref = iconHref;
+  readonly iconClass = iconClass;
   /** exposed to the template — templates see class members, not module imports */
   readonly LIST_ID = LIST_ID;
   readonly sectionStart = sectionStart;
@@ -213,14 +186,10 @@ export class CommandPaletteComponent {
 
   private router = inject(Router);
   private auth = inject(AuthService);
+  private nav = inject(NavStateService);
   private storage = inject(LocalStorageService);
   private http = inject(HttpClient);
   private translate = inject(TranslateService);
-
-  private readonly input = viewChild<ElementRef<HTMLInputElement>>('paletteInput');
-
-  open = input(false);
-  closed = output();
 
   readonly term = signal('');
   readonly recent = signal<string[]>(this.storage.get<string[]>('command.recent', []).filter((route) => typeof route === 'string'));
@@ -235,22 +204,15 @@ export class CommandPaletteComponent {
   /** only the newest request's answer is shown */
   private requestNo = 0;
 
-  private allEntries = computed<PageEntry[]>(() => {
-    const abilities = this.auth.abilities();
-    if (!abilities) {
-      return [];
-    }
-    const entries: PageEntry[] = [];
-    for (const group of NAV_GROUPS) {
-      for (const item of group.items) {
-        if (item.route && (!item.requires || this.auth.can(item.requires))) {
-          // the name as the user reads it: it is what a page is matched against
-          entries.push({ label: item.label, text: this.translate.instant(item.label), route: item.route, icon: item.icon, accent: item.accent });
-        }
-      }
-    }
-    return entries;
-  });
+  /** every page this user may open, in navigation order */
+  private allEntries = computed<PageEntry[]>(() =>
+    this.nav.model().pages.map((page) => ({
+      label: page.label,
+      text: this.translate.instant(page.label),
+      route: page.route,
+      icon: page.icon,
+    })),
+  );
 
   /** with nothing typed: the pages opened last; with a term: every page, to match against it */
   private pages = computed<PageEntry[]>(() => {
@@ -274,14 +236,14 @@ export class CommandPaletteComponent {
     const can = this.auth.can.bind(this.auth);
     const groups: GroupInfo[] = [];
     if (can('may_manage_treasury') || can('is_agent')) {
-      groups.push({ key: 'custodies', label: HEADING_KEYS.custodies, icon: 'custody', accent: 'custodies', list: can('may_manage_treasury') ? '/custodies' : '/custodies/mine', detail: '/custodies' });
+      groups.push({ key: 'custodies', label: HEADING_KEYS.custodies, icon: 'custody', list: can('may_manage_treasury') ? '/custodies' : '/custodies/mine', detail: '/custodies' });
     }
-    groups.push({ key: 'expenses', label: HEADING_KEYS.expenses, icon: 'expense', accent: 'expenses', list: can('may_view_all_expenses') ? '/expenses' : '/expenses/mine', detail: '/expenses' });
+    groups.push({ key: 'expenses', label: HEADING_KEYS.expenses, icon: 'expense', list: can('may_view_all_expenses') ? '/expenses' : '/expenses/mine', detail: '/expenses' });
     if (can('is_manager') || can('is_accountant') || can('is_researcher')) {
-      groups.push({ key: 'social_cases', label: HEADING_KEYS.social_cases, icon: 'case', accent: 'cases', list: can('is_manager') || can('is_accountant') ? '/social-cases' : '/social-cases/mine', detail: '/social-cases' });
+      groups.push({ key: 'social_cases', label: HEADING_KEYS.social_cases, icon: 'case', list: can('is_manager') || can('is_accountant') ? '/social-cases' : '/social-cases/mine', detail: '/social-cases' });
     }
     if (can('may_manage_users')) {
-      groups.push({ key: 'users', label: HEADING_KEYS.users, icon: 'users', accent: 'hr', list: '/users', detail: '/users' });
+      groups.push({ key: 'users', label: HEADING_KEYS.users, icon: 'users', list: '/users', detail: '/users' });
     }
     return groups;
   });
@@ -290,20 +252,6 @@ export class CommandPaletteComponent {
   readonly items = computed<PaletteItem[]>(() => paletteItems({ term: this.term(), pages: this.pages(), groups: this.groups(), hits: this.answer()?.data ?? null }, MAX_MATCHING_PAGES));
 
   constructor() {
-    effect(() => {
-      if (this.open()) {
-        this.term.set('');
-        this.active.set(0);
-        this.answer.set(null);
-        this.searching.set(false);
-        // the input is created with the dialog: the focus goes to it as soon as it exists
-        setTimeout(() => this.input()?.nativeElement.focus());
-      } else {
-        this.clearPending();
-        this.requestNo++;
-        // the focus goes back to where the palette was opened from: the dialog's directive does that (appDialogFocusRestore)
-      }
-    });
     // the list can shrink under the cursor (a character typed, an answer arriving)
     effect(() => {
       const length = this.items().length;
@@ -313,10 +261,18 @@ export class CommandPaletteComponent {
     });
   }
 
-  onVisible(next: boolean): void {
-    if (!next) {
-      this.closed.emit();
-    }
+  /** the popover opened: a clean palette, and the field ready */
+  reset(): void {
+    this.term.set('');
+    this.active.set(0);
+    this.answer.set(null);
+    this.searching.set(false);
+  }
+
+  /** the popover closed: an answer on its way no longer has a screen to land on */
+  cancel(): void {
+    this.clearPending();
+    this.requestNo++;
   }
 
   onTerm(value: string): void {
@@ -332,7 +288,9 @@ export class CommandPaletteComponent {
     }
     this.searching.set(true);
     const q = value.trim();
-    this.debounce = setTimeout(() => { void this.search(q); }, SEARCH_DEBOUNCE_MS);
+    this.debounce = setTimeout(() => {
+      void this.search(q);
+    }, SEARCH_DEBOUNCE_MS);
   }
 
   private async search(q: string): Promise<void> {
@@ -391,7 +349,10 @@ export class CommandPaletteComponent {
       case 'Enter': {
         event.preventDefault();
         if (this.active() < length) {
-          this.activate(this.items()[this.active()]);
+          const item: PaletteItem | undefined = this.items()[this.active()];
+          if (item) {
+            this.activate(item);
+          }
         }
         break;
       }
@@ -412,26 +373,14 @@ export class CommandPaletteComponent {
     return this.itemId(this.active());
   }
 
-  headingKey(key: Heading): string {
-    return HEADING_KEYS[key];
-  }
-
   /** the heading above the item at `index`, when it starts a section */
   headingOf(index: number): string {
     const start = sectionStart(this.items(), index);
     // nothing typed: the pages on screen are the ones opened last
     if (start === 'pages' && this.term().trim() === '') {
-      return this.recent().length > 0 ? 'command.recent' : 'command.pages';
+      return 'command.recent';
     }
-    return start === '' ? '' : this.headingKey(start);
-  }
-
-  /** the module colour of a row's tile — the page's own, or its record group's */
-  accentOf(item: PaletteItem): string | undefined {
-    if (item.kind === 'page') {
-      return item.entry.accent;
-    }
-    return item.group.accent;
+    return start === '' ? '' : HEADING_KEYS[start];
   }
 
   // ── choosing ──────────────────────────────────────────────────────────────
@@ -450,7 +399,7 @@ export class CommandPaletteComponent {
   }
 
   private navigate(route: string): void {
-    this.closed.emit();
+    zadUi()?.popover('search', false);
     void this.router.navigateByUrl(route);
   }
 

@@ -1,36 +1,33 @@
-import { ChangeDetectionStrategy, Component, ElementRef, OnDestroy, computed, inject, signal, viewChild } from '@angular/core';
+import { ChangeDetectionStrategy, Component, computed, inject } from '@angular/core';
 import { RouterLink } from '@angular/router';
 import { TranslatePipe, TranslateService } from '@ngx-translate/core';
 import { AuthService } from '@core/auth/auth.service';
 import { MotionService } from '@core/motion/motion.service';
 import { ThemeService } from '@core/theme/theme.service';
-import { PopoverFocusDirective } from '@core/popover/popover-focus.directive';
-import { IconComponent } from '@shared/ui/icon/icon.component';
+import { ZadPopoverDirective } from '@core/zad/zad-popover.directive';
+import { zadUi } from '@core/zad/zad-ui';
 import { AvatarComponent } from '@shared/ui/avatar/avatar.component';
 
 /**
- * The user chip in the top bar and its menu (plan 19.1): who is signed in,
- * their profile, their activity, the appearance and motion preferences, and
- * the way out.
- *
- * The menu (redesigned 2026-12) is a header popover of our own
- * (popover.scss) — fixed under the bar over a click-away backdrop, with the
- * page scroll-locked while it is open. It stays open through a toggle (the
- * PrimeNG popup menu used to shut after every click), walks with the arrow
- * keys, closes on Escape, and gives the focus back to the chip.
+ * The account button of the top bar and its popover (plan 19.1): who is signed
+ * in, their profile, their activity, the appearance and motion preferences, and
+ * the way out. The popover is the Zad UI pattern's `#account` — opened and
+ * closed by its script; `appZadPopover` moves the focus in and back — and it
+ * stays open through a toggle: the row itself shows the state.
  */
 @Component({
-  selector: 'app-user-menu',
+  selector: 'li[app-user-menu]',
   standalone: true,
-  imports: [TranslatePipe, RouterLink, IconComponent, AvatarComponent, PopoverFocusDirective],
+  imports: [TranslatePipe, RouterLink, AvatarComponent, ZadPopoverDirective],
   template: `
     <button
       type="button"
-      class="topbar__icon-btn user-chip"
-      (click)="toggle()"
-      [title]="allRoles()"
+      class="z-btn-bar z-account"
+      data-zad-popover="account"
+      data-zad-autofocus="false"
       [attr.aria-haspopup]="'menu'"
-      [attr.aria-expanded]="open()"
+      [attr.aria-expanded]="false"
+      [attr.title]="allRoles()"
     >
       <!-- W20 (round 6, F-146): no aria-label override — the visible name IS part of
            the accessible name; the menu hint rides along, visually hidden -->
@@ -38,90 +35,87 @@ import { AvatarComponent } from '@shared/ui/avatar/avatar.component';
       <!-- R4-07: initials whenever there is no usable photo; the first role
            plus "+N", with every role in the tooltip -->
       <span class="user-chip__avatar">
-        <app-avatar [name]="name()" [picture]="pictureUrl()" [size]="36" />
+        <app-avatar [name]="name()" [picture]="pictureUrl()" [size]="28" fallback="initials" [brand]="true" />
       </span>
-      <span class="user-chip__text">
-        <span class="user-chip__name">{{ name() }}</span>
-        <span class="user-chip__role">
+      <span class="z-account-text">
+        <span class="z-account-name">{{ name() }}</span>
+        <span class="z-account-tenant">
           {{ firstRole() }}
           @if (moreRolesCount() > 0) {
             <span class="u-bidi">+{{ moreRolesCount() }}</span>
           }
         </span>
       </span>
+      <i class="pi pi-angle-down z-chevron" aria-hidden="true"></i>
     </button>
 
-    @if (open()) {
-      <div class="popover-backdrop" (click)="open.set(false)" aria-hidden="true"></div>
-      <div
-        #panel
-        class="user-menu__panel popover-panel"
-        role="menu"
-        [attr.aria-label]="'user.menu' | translate"
-        appPopoverFocus
-        (closed)="open.set(false)"
-        (keydown)="onKeydown($event)"
-      >
-        <!-- who is signed in -->
-        <div class="user-menu__head">
-          <span class="user-menu__avatar">
-            <app-avatar [name]="name()" [picture]="pictureUrl()" [size]="44" />
-          </span>
-          <span class="user-menu__who">
-            <span class="user-menu__name">{{ name() }}</span>
-            <span class="user-menu__email u-bidi" dir="ltr">{{ email() }}</span>
-            <span class="user-menu__roles">{{ allRoles() }}</span>
-          </span>
-        </div>
+    <div
+      class="z-popover z-popover--bar user-menu__panel"
+      id="account"
+      role="menu"
+      [attr.aria-label]="'user.menu' | translate"
+      appZadPopover
+      (keydown)="onKeydown($event)"
+    >
+      <!-- who is signed in -->
+      <div class="z-popover-head user-menu__head">
+        <span class="user-menu__avatar">
+          <app-avatar [name]="name()" [picture]="pictureUrl()" [size]="56" fallback="initials" [brand]="true" />
+        </span>
+        <span class="user-menu__who">
+          <span class="user-menu__name">{{ name() }}</span>
+          <span class="user-menu__email u-bidi" dir="ltr">{{ email() }}</span>
+          <span class="user-menu__roles">{{ allRoles() }}</span>
+        </span>
+      </div>
 
-        <div class="user-menu__items">
-          <a class="user-menu__item" role="menuitem" data-accent="hr" routerLink="/profile" (click)="open.set(false)">
-            <span class="popover-tile">
-              <app-icon name="profile" [size]="16" />
-            </span>
+      <ul class="z-menu">
+        <li>
+          <a class="z-menu-item" role="menuitem" routerLink="/profile" (click)="close()">
+            <i class="pi pi-user" aria-hidden="true"></i>
             <span>{{ 'nav.profile' | translate }}</span>
           </a>
-          <a class="user-menu__item" role="menuitem" data-accent="custodies" routerLink="/activity/mine" (click)="open.set(false)">
-            <span class="popover-tile">
-              <app-icon name="activity" [size]="16" />
-            </span>
+        </li>
+        <li>
+          <a class="z-menu-item" role="menuitem" routerLink="/activity/mine" (click)="close()">
+            <i class="pi pi-history" aria-hidden="true"></i>
             <span>{{ 'nav.my_activity' | translate }}</span>
           </a>
-        </div>
+        </li>
+      </ul>
 
-        <!-- the toggles: the menu stays open, the row itself shows the state -->
-        <p class="popover-label">{{ 'user.preferences' | translate }}</p>
-        <div class="user-menu__items">
-          <button type="button" class="user-menu__item" role="menuitem" data-accent="gold" (click)="theme.toggle()">
-            <span class="popover-tile">
-              <app-icon [name]="theme.theme() === 'dark' ? 'sun' : 'moon'" [size]="16" />
-            </span>
+      <!-- the toggles: the menu stays open, the row itself shows the state -->
+      <p class="user-menu__label">{{ 'user.preferences' | translate }}</p>
+      <ul class="z-menu">
+        <li>
+          <button type="button" class="z-menu-item" role="menuitem" (click)="theme.toggle()">
+            <i class="pi" [class]="theme.theme() === 'dark' ? 'pi pi-sun' : 'pi pi-moon'" aria-hidden="true"></i>
             <span>{{ (theme.theme() === 'dark' ? 'common.light_theme' : 'common.dark_theme') | translate }}</span>
           </button>
-          <button type="button" class="user-menu__item" role="menuitem" data-accent="tasks" (click)="cycleMotion()">
-            <span class="popover-tile">
-              <app-icon name="bolt" [size]="16" />
-            </span>
-            <span class="user-menu__item-text">{{ 'user.motion' | translate }}</span>
-            <span class="user-menu__value">{{ motionLabel() }}</span>
+        </li>
+        <li>
+          <button type="button" class="z-menu-item" role="menuitem" (click)="cycleMotion()">
+            <i class="pi pi-bolt" aria-hidden="true"></i>
+            <span>{{ 'user.motion' | translate }}</span>
+            <span class="z-menu-end">{{ motionLabel() }}</span>
           </button>
-        </div>
+        </li>
+      </ul>
 
-        <div class="user-menu__sep"></div>
-        <div class="user-menu__items">
-          <button type="button" class="user-menu__item user-menu__item--danger" role="menuitem" (click)="logout()">
-            <span class="popover-tile user-menu__tile--danger">
-              <app-icon name="logout" [size]="16" />
-            </span>
+      <div class="z-menu-sep"></div>
+      <ul class="z-menu">
+        <li>
+          <button type="button" class="z-menu-item z-menu-item-danger" role="menuitem" (click)="logout()">
+            <i class="pi pi-sign-out" aria-hidden="true"></i>
             <span>{{ 'auth.logout' | translate }}</span>
           </button>
-        </div>
-      </div>
-    }
+        </li>
+      </ul>
+    </div>
   `,
   changeDetection: ChangeDetectionStrategy.OnPush,
 })
-export class UserMenuComponent implements OnDestroy {
+export class UserMenuComponent {
   private auth = inject(AuthService);
   private motion = inject(MotionService);
   private translate = inject(TranslateService);
@@ -129,15 +123,11 @@ export class UserMenuComponent implements OnDestroy {
   /** the theme row reads the current mode in the template */
   readonly theme = inject(ThemeService);
 
-  private panel = viewChild<ElementRef<HTMLElement>>('panel');
-
-  readonly open = signal(false);
-
   readonly name = computed(() => this.auth.me()?.name ?? '');
   readonly email = computed(() => this.auth.me()?.email ?? '');
 
   /** every role, joined for menus and tooltips (RD-2.2 user chip) */
-  readonly allRoles = computed(() => (this.auth.me()?.roles ?? []).join(this.t('common.list_separator')));
+  readonly allRoles = computed(() => (this.auth.me()?.roles ?? []).join(this.translate.instant('common.list_separator')));
 
   /** R4-07: the role line shows ONE role — all of them were joined and then
    * truncated to "مدير، محاسب، مندوب، باحث اج…" */
@@ -155,17 +145,8 @@ export class UserMenuComponent implements OnDestroy {
   readonly motionLabel = computed(() => {
     const level = this.motion.level();
     const key = level === 'full' ? 'user.motion_full' : level === 'lite' ? 'user.motion_lite' : 'user.motion_off';
-    return this.t(key);
+    return this.translate.instant(key);
   });
-
-  private t(key: string): string {
-    const result = this.translate.instant(key);
-    return result !== key ? result : key;
-  }
-
-  toggle(): void {
-    this.open.update((open) => !open);
-  }
 
   /** full → lite → off → full, the order the old menu cycled in */
   cycleMotion(): void {
@@ -174,14 +155,19 @@ export class UserMenuComponent implements OnDestroy {
   }
 
   logout(): void {
-    this.open.set(false);
+    this.close();
     this.auth.logout();
+  }
+
+  /** a click inside a popover is not an outside click — the pattern leaves it open, so a link out closes it itself */
+  close(): void {
+    zadUi()?.popover('account', false);
   }
 
   /** the menu pattern: ↑ ↓ walk the items, Home/End jump — the focus follows */
   onKeydown(event: KeyboardEvent): void {
-    const root = this.panel()?.nativeElement;
-    const items = root ? (Array.from(root.querySelectorAll<HTMLElement>('[role="menuitem"]')) ?? []) : [];
+    const root = event.currentTarget;
+    const items = root instanceof HTMLElement ? Array.from(root.querySelectorAll<HTMLElement>('[role="menuitem"]')) : [];
     if (items.length === 0) {
       return;
     }
@@ -204,23 +190,6 @@ export class UserMenuComponent implements OnDestroy {
         return;
     }
     event.preventDefault();
-    items[next].focus();
-  }
-
-  /** an outside click shuts the menu — for what the backdrop cannot reach */
-  private readonly outsideClick = (event: MouseEvent): void => {
-    const root = this.panel()?.nativeElement;
-    const chip = event.target as Node | null;
-    if (root && chip && !root.contains(chip) && !(chip instanceof Element && chip.closest('.user-chip'))) {
-      this.open.set(false);
-    }
-  };
-
-  constructor() {
-    document.addEventListener('click', this.outsideClick);
-  }
-
-  ngOnDestroy(): void {
-    document.removeEventListener('click', this.outsideClick);
+    items[next]?.focus();
   }
 }
