@@ -663,6 +663,8 @@ final class CustodyController extends Controller
     private function detail(Custody $c): array
     {
         return $this->row($c) + [
+            // the page shows the agent's own actions (accept, receive, transfer, return) to this user
+            'agent_id' => (int) $c->agent_id,
             'accountant' => $c->accountant?->name,
             'accepted_at' => $c->accepted_at?->toIso8601ZuluString(),
             'received_at' => $c->received_at?->toIso8601ZuluString(),

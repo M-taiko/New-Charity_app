@@ -60,6 +60,16 @@ final class CustodyDetailTransfersTest extends TestCase
         ]);
     }
 
+    /** the page offers accept / receive / transfer / return to the custody's own agent — by this id */
+    public function test_the_detail_says_whose_custody_it_is(): void
+    {
+        $this->be($this->manager);
+
+        $this->getJson('/api/v1/custodies/' . $this->custody->id)
+            ->assertOk()
+            ->assertJsonPath('data.agent_id', $this->agent->id);
+    }
+
     public function test_a_custody_with_transfers_opens_and_names_who_decided_each(): void
     {
         $this->be($this->manager);
