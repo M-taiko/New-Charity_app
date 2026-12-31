@@ -353,6 +353,20 @@
             color: var(--dark);
         }
 
+        /* Chrome in Arabic draws the letters of an empty date box backwards
+           (its "يوم/شهر/سنة"): each part is isolated, and the parts keep their
+           order. Dates only: a time would be shown with its minutes first. */
+        input[type="date"]::-webkit-datetime-edit-day-field,
+        input[type="date"]::-webkit-datetime-edit-month-field,
+        input[type="date"]::-webkit-datetime-edit-year-field {
+            unicode-bidi: isolate !important;
+        }
+
+        input[type="date"]::-webkit-datetime-edit-fields-wrapper {
+            direction: ltr;
+            unicode-bidi: isolate;
+        }
+
         /* Tables */
         .table {
             background: white;
