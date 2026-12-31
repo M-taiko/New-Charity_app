@@ -270,7 +270,7 @@
                                 <div class="col-md-12 mb-3">
                                     <label class="form-label"><strong>عدد أفراد الأسرة (تفصيلي) <span class="text-danger">*</span></strong></label>
                                     <input type="number" id="familyMembersCount" name="family_members_count" class="form-control @error('family_members_count') is-invalid @enderror"
-                                           value="{{ old('family_members_count', isset($socialCase) && $socialCase->familyMembers ? count($socialCase->familyMembers) : 1) }}"
+                                           value="{{ old('family_members_count', isset($socialCase) ? ($socialCase->family_members_count ?? $socialCase->familyMembers->count()) : 1) }}"
                                            min="0" max="20" placeholder="عدد أفراد الأسرة" onchange="generateFamilyMembersInputs()">
                                     @error('family_members_count')
                                         <div class="invalid-feedback">{{ $message }}</div>
@@ -308,7 +308,7 @@
                             <div class="row">
                                 <div class="col-md-6 mb-3">
                                     <label class="form-label"><strong>نوع المساعدة <span class="text-danger">*</span></strong></label>
-                                    <select name="assistance_type" class="form-select @error('assistance_type') is-invalid @enderror" onchange="toggleOtherAssistance()">
+                                    <select name="assistance_type" class="form-select @error('assistance_type') is-invalid @enderror" onchange="toggleOtherAssistance()" required>
                                         <option value="">-- اختر --</option>
                                         <option value="financial" {{ old('assistance_type', $socialCase->assistance_type ?? '') == 'financial' ? 'selected' : '' }}>مساعدة مالية</option>
                                         <option value="medical" {{ old('assistance_type', $socialCase->assistance_type ?? '') == 'medical' ? 'selected' : '' }}>مساعدة طبية</option>
@@ -316,6 +316,11 @@
                                         <option value="education" {{ old('assistance_type', $socialCase->assistance_type ?? '') == 'education' ? 'selected' : '' }}>مساعدة تعليمية</option>
                                         <option value="housing" {{ old('assistance_type', $socialCase->assistance_type ?? '') == 'housing' ? 'selected' : '' }}>مساعدة سكنية</option>
                                         <option value="other" {{ old('assistance_type', $socialCase->assistance_type ?? '') == 'other' ? 'selected' : '' }}>أخرى</option>
+                                        {{-- a type no longer offered stays on the case that has it --}}
+                                        @php $olderTypes = ['cash' => 'مبلغ نقدي', 'monthly_salary' => 'مبلغ شهري', 'medicine' => 'أدوية', 'treatment' => 'علاج']; @endphp
+                                        @if(isset($socialCase) && isset($olderTypes[$socialCase->assistance_type]))
+                                        <option value="{{ $socialCase->assistance_type }}" {{ old('assistance_type', $socialCase->assistance_type) == $socialCase->assistance_type ? 'selected' : '' }}>{{ $olderTypes[$socialCase->assistance_type] }}</option>
+                                        @endif
                                     </select>
                                     @error('assistance_type')
                                         <div class="invalid-feedback">{{ $message }}</div>
@@ -422,28 +427,30 @@
     </div>
 </div>
 
+@php
+    // saving replaces the case's members with the ones the form sends, so it must start from the saved ones
+    $familyMembers = array_values(old('family_members', isset($socialCase)
+        ? $socialCase->familyMembers->map->only(['name', 'relationship', 'gender', 'status', 'phone'])->all()
+        : []));
+@endphp
+
 <script>
+    const savedFamilyMembers = @json($familyMembers);
+    const familyMemberFields = ['name', 'relationship', 'gender', 'status', 'phone'];
+
+    // the ID is required, and 14 digits long, for Egyptians only
     function toggleNationalityField() {
         const egyptian = document.getElementById('nationality_egyptian').checked;
-        const nationalIdField = document.getElementById('national_id_field');
-        const passportField = document.getElementById('passport_field');
-        const idRequired = document.getElementById('id_required');
+        const input = document.getElementById('national_id_input');
 
+        input.required = egyptian;
         if (egyptian) {
-            nationalIdField.style.display = 'block';
-            passportField.style.display = 'none';
-            document.getElementById('national_id_input').required = true;
-            document.getElementById('passport_input').required = false;
-            idRequired.textContent = '*';
-            document.getElementById('national_id_hint').textContent = 'أدخل 14 رقم فقط للمصريين';
+            input.pattern = '\\d{14}';
         } else {
-            nationalIdField.style.display = 'none';
-            passportField.style.display = 'block';
-            document.getElementById('national_id_input').required = false;
-            document.getElementById('passport_input').required = true;
-            idRequired.textContent = '';
-            document.getElementById('national_id_hint').textContent = '';
+            input.removeAttribute('pattern');
         }
+        document.getElementById('id_required').textContent = egyptian ? '*' : '';
+        document.getElementById('national_id_hint').textContent = egyptian ? 'أدخل 14 رقم فقط للمصريين' : '';
     }
 
     function toggleDisabilityField() {
@@ -526,7 +533,32 @@
         renderDocuments();
     }
 
-    function generateFamilyMembersInputs() {
+    function familyMemberField(index, field) {
+        return document.querySelector(`[name="family_members[${index}][${field}]"]`);
+    }
+
+    // what is typed in the rows now, so that changing the count loses nothing
+    function readFamilyMembers() {
+        return Array.from(document.getElementById('familyMembersContainer').children, (row, i) =>
+            Object.fromEntries(familyMemberFields.map(field => [field, familyMemberField(i, field).value])));
+    }
+
+    function fillFamilyMember(index, member) {
+        familyMemberFields.forEach(field => {
+            const value = member[field];
+            if (value === null || value === undefined) {
+                return;
+            }
+            const input = familyMemberField(index, field);
+            // a relationship written in words elsewhere is kept, not dropped
+            if (input.tagName === 'SELECT' && !Array.from(input.options).some(option => option.value === value)) {
+                input.add(new Option(value, value));
+            }
+            input.value = value;
+        });
+    }
+
+    function generateFamilyMembersInputs(members = readFamilyMembers()) {
         const familyMembersCount = document.getElementById('familyMembersCount');
         const familyMembersContainer = document.getElementById('familyMembersContainer');
 
@@ -595,6 +627,9 @@
                 </div>
             `;
             familyMembersContainer.appendChild(memberDiv);
+            if (members[i]) {
+                fillFamilyMember(i, members[i]);
+            }
         }
     }
 
@@ -602,8 +637,22 @@
         toggleNationalityField();
         toggleDisabilityField();
         toggleOtherAssistance();
-        renderDocuments();
-        generateFamilyMembersInputs();
+        if (document.getElementById('documents_input')) {
+            renderDocuments();
+        }
+
+        const count = document.getElementById('familyMembersCount');
+        count.value = Math.max(parseInt(count.value) || 0, savedFamilyMembers.length);
+        generateFamilyMembersInputs(savedFamilyMembers);
+
+        // a row without a name is not a member yet: it is not sent
+        count.form.addEventListener('submit', function() {
+            readFamilyMembers().forEach((member, i) => {
+                familyMemberFields.forEach(field => {
+                    familyMemberField(i, field).disabled = member.name.trim() === '';
+                });
+            });
+        });
     });
 </script>
 

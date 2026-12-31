@@ -112,6 +112,14 @@ class ExpenseItemController extends Controller
         return $this->formBackOrJson($request, 'success', 'تم إضافة البند بنجاح');
     }
 
+    /** An item has no page of its own: its address opens its form. */
+    public function show(ExpenseItem $expenseItem)
+    {
+        $this->authorize('manage_expense_items');
+
+        return redirect()->route('expense-items.edit', $expenseItem);
+    }
+
     public function edit(ExpenseItem $expenseItem)
     {
         $this->authorize('manage_expense_items');

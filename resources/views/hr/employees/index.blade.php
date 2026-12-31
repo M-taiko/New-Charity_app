@@ -59,6 +59,11 @@
                                 <a href="{{ route('hr.employees.edit', $employee) }}" class="btn btn-sm btn-outline-primary">
                                     <i class="fas fa-edit"></i>
                                 </a>
+                                @if(auth()->user()->hasAnyRole(['مدير', 'محاسب']))
+                                <a href="{{ route('hr.salaries.history', $employee) }}" class="btn btn-sm btn-outline-info" title="سجل المرتبات" aria-label="سجل المرتبات">
+                                    <i class="fas fa-history"></i>
+                                </a>
+                                @endif
                                 <button onclick="deleteEmployee({{ $employee->id }})" class="btn btn-sm btn-outline-danger">
                                     <i class="fas fa-trash"></i>
                                 </button>

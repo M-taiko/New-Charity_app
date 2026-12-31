@@ -239,7 +239,7 @@ class SocialCaseController extends Controller
             'disabled_count' => 'nullable|integer|min:0',
             'disability_type' => 'nullable|string|max:255',
             'health_conditions' => 'nullable|string|max:500',
-            'assistance_type' => ['nullable', Rule::in(SocialCase::ASSISTANCE_TYPES)],
+            'assistance_type' => ['sometimes', 'required', Rule::in(SocialCase::ASSISTANCE_TYPES)],
             'assistance_reason' => 'nullable|string|max:500',
             'other_assistance' => 'nullable|string|max:255',
             'description' => 'nullable|string|max:1000',
