@@ -10,7 +10,8 @@ use Illuminate\Http\JsonResponse;
 /**
  * GET /manifest.webmanifest — what the browser needs to install the Blade pages
  * as an app. It is built here, not kept as a file, because the app carries the
- * organisation's name from the settings. The Angular app has its own static
+ * organisation's name from the settings. Its icons are the Angular app's own, so
+ * there is one logo to change (frontend/public/icons). The Angular app has its own static
  * manifest (frontend/public).
  */
 final class WebManifestController extends Controller
@@ -32,9 +33,9 @@ final class WebManifestController extends Controller
             'background_color' => '#1f2937',
             'theme_color' => '#1f2937',
             'icons' => [
-                ['src' => '/pwa/icon-192.png', 'sizes' => '192x192', 'type' => 'image/png', 'purpose' => 'any'],
-                ['src' => '/pwa/icon-512.png', 'sizes' => '512x512', 'type' => 'image/png', 'purpose' => 'any'],
-                ['src' => '/pwa/icon-maskable-512.png', 'sizes' => '512x512', 'type' => 'image/png', 'purpose' => 'maskable'],
+                ['src' => '/app/icons/icon-192.png', 'sizes' => '192x192', 'type' => 'image/png', 'purpose' => 'any'],
+                ['src' => '/app/icons/icon-512.png', 'sizes' => '512x512', 'type' => 'image/png', 'purpose' => 'any'],
+                ['src' => '/app/icons/icon-maskable-512.png', 'sizes' => '512x512', 'type' => 'image/png', 'purpose' => 'maskable'],
             ],
         ], 200, ['Content-Type' => 'application/manifest+json'], JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES);
     }

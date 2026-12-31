@@ -1,8 +1,9 @@
 {{-- Makes the page installable as an app (Chrome / Edge: "Install"). A button
-     marked `data-pwa-install hidden` appears only while the browser offers it. --}}
+     marked `data-pwa-install hidden` appears only while the browser offers it.
+     The tab and the installed app carry the Angular app's logo (frontend/public/icons). --}}
 <link rel="manifest" href="{{ route('manifest') }}">
-<link rel="icon" type="image/png" sizes="192x192" href="/pwa/icon-192.png">
-<link rel="apple-touch-icon" href="/pwa/apple-touch-icon.png">
+<link rel="icon" type="image/png" sizes="192x192" href="/app/icons/icon-192.png">
+<link rel="apple-touch-icon" href="/app/icons/apple-touch-icon.png">
 <meta name="theme-color" content="#1f2937">
 <style>[data-pwa-install][hidden] { display: none !important; }</style>
 <script>

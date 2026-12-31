@@ -156,7 +156,6 @@ jobs:
           expect /app/sw.js '*javascript'
           expect /manifest.webmanifest application/manifest+json
           expect /app/manifest.webmanifest application/manifest+json
-          expect /pwa/icon-512.png image/png
           expect /app/icons/icon-512.png image/png
           expect /pwa/offline.html text/html
           expect /app/offline.html text/html

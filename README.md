@@ -196,7 +196,8 @@ Both interfaces can be installed from Chrome or Edge (the install icon in the ad
 | Scope | `/` | `/app/` |
 | Manifest | `/manifest.webmanifest` (`WebManifestController`, named after the organisation) | `frontend/public/manifest.webmanifest` |
 | Service worker | `public/sw.js` | `frontend/public/sw.js` |
-| Icons, offline page | `public/pwa/` | `frontend/public/` |
+| Offline page | `public/pwa/` | `frontend/public/` |
+| Logo (tab and installed app) | the Angular app's | `frontend/public/icons/` |
 
 - Browsers only install from **HTTPS** (or `localhost`).
 - The apps still need the server: without it they show an offline page. Pages and data are never cached.

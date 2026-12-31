@@ -28,7 +28,9 @@ final class InstallableAppTest extends TestCase
     public function test_every_file_the_installation_needs_exists(): void
     {
         foreach ($this->get('/manifest.webmanifest')->json('icons') as $icon) {
-            $this->assertFileExists(public_path($icon['src']));
+            // the build copies frontend/public to public/app
+            $this->assertStringStartsWith('/app/icons/', $icon['src']);
+            $this->assertFileExists(base_path('frontend/public/' . substr($icon['src'], strlen('/app/'))));
         }
         $this->assertFileExists(public_path('sw.js'));
         $this->assertFileExists(public_path('pwa/offline.html'));
@@ -39,6 +41,7 @@ final class InstallableAppTest extends TestCase
         foreach (['/', '/login'] as $page) {
             $this->get($page)->assertOk()
                 ->assertSee('rel="manifest"', false)
+                ->assertSee('href="/app/icons/icon-192.png"', false)
                 ->assertDontSee('orientation-lock', false);
         }
     }
