@@ -18,6 +18,11 @@
     RewriteRule ^app(/.*)?$ public/app$1 [L]
     RewriteRule ^app(/.*)?$ public/index.php [L]
 
+    # The installable app's service worker, icons and offline page live in public/
+    # and are asked for at the root: serve them from there.
+    RewriteCond %{DOCUMENT_ROOT}/public%{REQUEST_URI} -f
+    RewriteRule ^(sw\.js|pwa/.+)$ public/$1 [L]
+
     # If the request is for files or directories that exist, skip the rewriting
     RewriteCond %{REQUEST_FILENAME} !-f
     RewriteCond %{REQUEST_FILENAME} !-d

@@ -245,6 +245,10 @@ Each feature has `<feature>.routes.ts` (lazy routes) + `pages/<page>/<page>.comp
 | `profile` | `list` |
 | `errors` | `error-pages.ts` (403 forbidden / 404 not-found) |
 
+## Installing as an app
+
+`public/` is copied to the root of the build: the manifest, the icons, the offline page and the service worker (offline page only — it caches no data). `core/install/install.service.ts` registers the worker (production builds only) and holds the browser's install offer for the user menu's "تثبيت التطبيق" row.
+
 ## Server deployment
 
 Nothing Node-based runs on the server: `npm run build && npm run pack`, then upload `public/app`. Deep links work through the `/app/{any?}` route in `routes/web.php` (HTML served no-cache, hashed assets cached forever via `.htaccess`).

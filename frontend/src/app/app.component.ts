@@ -1,5 +1,6 @@
 import { ChangeDetectionStrategy, Component, HostListener, inject } from '@angular/core';
 import { DOCUMENT } from '@angular/common';
+import { InstallService } from '@core/install/install.service';
 import { ThemeService } from '@core/theme/theme.service';
 import { ShellComponent } from '@layout/shell/shell.component';
 
@@ -36,6 +37,8 @@ export class AppComponent {
     inject(DOCUMENT).body.classList.add('zad', 'zad-nav-primary');
     // reads the saved theme and paints `zad-dark` on the root with it
     inject(ThemeService);
+    // the browser offers the installation once, soon after load — listen from the start
+    inject(InstallService);
   }
 
   /**

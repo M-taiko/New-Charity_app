@@ -26,6 +26,10 @@ use App\Http\Controllers\PurchaseRequestController;
 use App\Http\Controllers\MaintenanceRequestController;
 use App\Http\Controllers\SupplierController;
 use App\Http\Controllers\SalaryController;
+use App\Http\Controllers\WebManifestController;
+
+// The installable app's manifest: public, and outside the session (the browser fetches it on its own)
+Route::get('/manifest.webmanifest', WebManifestController::class)->withoutMiddleware('web')->name('manifest');
 
 Route::get('/', function () {
     if (auth()->check()) {
@@ -259,10 +263,13 @@ if (!function_exists('spa_file')) {
             'woff2' => 'font/woff2',
             'svg' => 'image/svg+xml',
             'json' => 'application/json',
+            'webmanifest' => 'application/manifest+json',
             'html' => 'text/html',
             default => null,
         };
-        $headers = ['Cache-Control' => str_ends_with($full, '.html')
+        // the entry page, the service worker and the manifest keep their names between releases
+        $keepsName = str_ends_with($full, '.html') || in_array(basename($full), ['sw.js', 'manifest.webmanifest'], true);
+        $headers = ['Cache-Control' => $keepsName
             ? 'no-cache, no-store, must-revalidate'
             : 'public, max-age=31536000, immutable'];
         if ($mime !== null) {

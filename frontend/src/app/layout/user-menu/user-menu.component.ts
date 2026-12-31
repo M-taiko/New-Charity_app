@@ -2,6 +2,7 @@ import { ChangeDetectionStrategy, Component, computed, inject } from '@angular/c
 import { RouterLink } from '@angular/router';
 import { TranslatePipe, TranslateService } from '@ngx-translate/core';
 import { AuthService } from '@core/auth/auth.service';
+import { InstallService } from '@core/install/install.service';
 import { MotionService } from '@core/motion/motion.service';
 import { ThemeService } from '@core/theme/theme.service';
 import { ZadPopoverDirective } from '@core/zad/zad-popover.directive';
@@ -100,6 +101,15 @@ import { AvatarComponent } from '@shared/ui/avatar/avatar.component';
             <span class="z-menu-end">{{ motionLabel() }}</span>
           </button>
         </li>
+        <!-- only while the browser offers it: not installed yet, and able to install -->
+        @if (install.available()) {
+          <li>
+            <button type="button" class="z-menu-item" role="menuitem" (click)="installApp()">
+              <i class="pi pi-download" aria-hidden="true"></i>
+              <span>{{ 'user.install' | translate }}</span>
+            </button>
+          </li>
+        }
       </ul>
 
       <div class="z-menu-sep"></div>
@@ -122,6 +132,7 @@ export class UserMenuComponent {
 
   /** the theme row reads the current mode in the template */
   readonly theme = inject(ThemeService);
+  readonly install = inject(InstallService);
 
   readonly name = computed(() => this.auth.me()?.name ?? '');
   readonly email = computed(() => this.auth.me()?.email ?? '');
@@ -152,6 +163,11 @@ export class UserMenuComponent {
   cycleMotion(): void {
     const level = this.motion.level();
     this.motion.set(level === 'full' ? 'lite' : level === 'lite' ? 'off' : 'full');
+  }
+
+  installApp(): void {
+    this.close();
+    void this.install.prompt();
   }
 
   logout(): void {

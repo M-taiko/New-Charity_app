@@ -35,6 +35,7 @@ const htaccess = `# Naguib Selim Charity SPA — served as static files by PHP o
   AddType text/css .css
   AddType font/woff2 .woff2
   AddType image/svg+xml .svg
+  AddType application/manifest+json .webmanifest
 </IfModule>
 <IfModule mod_deflate.c>
   AddOutputFilterByType DEFLATE text/html text/css application/javascript application/json image/svg+xml
@@ -53,6 +54,10 @@ const htaccess = `# Naguib Selim Charity SPA — served as static files by PHP o
   </FilesMatch>
   <FilesMatch "\\.(js|css|woff2|svg)$">
     Header set Cache-Control "public, max-age=31536000, immutable"
+  </FilesMatch>
+  # the service worker and the manifest keep their names between releases
+  <FilesMatch "^(sw\\.js|manifest\\.webmanifest)$">
+    Header set Cache-Control "no-cache"
   </FilesMatch>
 </IfModule>
 `;

@@ -42,6 +42,7 @@
             <h5 class="mb-0">قائمة الطلبات</h5>
         </div>
         <div class="card-body">
+            <div class="table-responsive">
             <table class="table table-hover datatable" id="editRequestsTable">
                 <thead class="table-light">
                     <tr>
@@ -55,6 +56,7 @@
                     </tr>
                 </thead>
             </table>
+            </div>
         </div>
     </div>
 </div>

@@ -1849,7 +1849,8 @@
     "motion": "الحركة في الصفحات",
     "motion_full": "كاملة",
     "motion_lite": "بسيطة",
-    "motion_off": "بدون"
+    "motion_off": "بدون",
+    "install": "تثبيت التطبيق"
   },
   "settings": {
     "title": "الإعدادات",

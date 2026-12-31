@@ -7,6 +7,9 @@
     <meta name="viewport" content="width=device-width, initial-scale=1" />
     <meta name="theme-color" id="theme-color" content="#f4f3f1" />
     <link rel="icon" type="image/svg+xml" href="assets/brand/favicon.svg" />
+    <!-- installable as an app: public/ is copied to the root of the build -->
+    <link rel="manifest" href="manifest.webmanifest" />
+    <link rel="apple-touch-icon" href="icons/apple-touch-icon.png" />
     <!-- The Zad UI pattern's shell behaviour (frozen: src/assets/zad/js, from
          styles/zad's pattern). Deferred, so it runs before Angular's module script
          and finds no `.zad` root yet: the shell mounts it once it is in the DOM. -->

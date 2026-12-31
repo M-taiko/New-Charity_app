@@ -18,6 +18,10 @@ import { AvatarComponent } from '@shared/ui/avatar/avatar.component';
     </span>
   `,
   styles: `
+    /* inside a flex row a long name is cut, not pushed out of the screen */
+    :host {
+      min-width: 0;
+    }
     .user-chip {
       width: 24px;
       height: 24px;

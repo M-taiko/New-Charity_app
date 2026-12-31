@@ -5,6 +5,7 @@
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <meta name="csrf-token" content="{{ csrf_token() }}">
     <title>{{ \App\Models\Setting::get('organization_name', 'جمعية أبي ذر الغفاري') }}</title>
+    @include('partials.pwa-head')
 
     <!-- Bootstrap 5 RTL -->
     <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/css/bootstrap.rtl.min.css" rel="stylesheet">
@@ -39,6 +40,7 @@
             --light: #f9fafb;
             --border: #e5e7eb;
             --text: #374151;
+            --navbar-h: 81px;
             --shadow-sm: 0 1px 2px rgba(0, 0, 0, 0.05);
             --shadow-md: 0 4px 6px rgba(0, 0, 0, 0.1);
             --shadow-lg: 0 10px 25px rgba(0, 0, 0, 0.15);
@@ -75,17 +77,16 @@
         /* Sidebar Styles */
         .sidebar {
             background: linear-gradient(180deg, var(--dark) 0%, #374151 100%);
-            min-height: 100vh;
             padding: 2rem 0;
             position: fixed;
             width: 280px;
             right: 0;
-            top: 80px;
+            top: var(--navbar-h);
+            bottom: 0;
             z-index: 100;
             box-shadow: var(--shadow-lg);
             transition: all 0.3s ease;
             overflow-y: auto;
-            max-height: calc(100vh - 80px);
         }
 
         .sidebar-nav {
@@ -125,7 +126,7 @@
         /* Main Content */
         .main-content {
             margin-right: 280px;
-            margin-top: 80px;
+            margin-top: var(--navbar-h);
             padding: 2rem;
             min-height: 100vh;
         }
@@ -462,28 +463,64 @@
             padding: 1rem;
         }
 
-        /* Responsive */
-        @media (max-width: 991px) {
-            .sidebar {
-                width: 250px;
-            }
-
-            .main-content {
-                margin-right: 250px;
-            }
+        /* Responsive: below 992px (phones both ways round, upright tablets) the
+           sidebar is a drawer over the page, opened from the navbar's button */
+        .navbar > .container-fluid {
+            flex-wrap: nowrap;
+            gap: 0.75rem;
         }
 
-        @media (max-width: 768px) {
+        .navbar-brand {
+            min-width: 0;
+            margin: 0;
+        }
+
+        .navbar-brand > span {
+            overflow: hidden;
+            text-overflow: ellipsis;
+        }
+
+        .sidebar-backdrop {
+            display: none;
+        }
+
+        @media (max-width: 991.98px) {
+            :root {
+                --navbar-h: 72px;
+            }
+
+            .navbar {
+                padding: 0.75rem 0;
+            }
+
+            .navbar > .container-fluid {
+                padding-left: 1rem !important;
+                padding-right: 1rem !important;
+            }
+
+            .navbar-brand {
+                font-size: 1.15rem;
+            }
+
             .sidebar {
-                position: fixed;
+                width: min(280px, 85vw);
                 transform: translateX(100%);
-                width: 280px;
-                transition: transform 0.3s ease;
+                visibility: hidden;
+                transition: transform 0.3s ease, visibility 0.3s;
                 z-index: 1000;
             }
 
             .sidebar.show {
                 transform: translateX(0);
+                visibility: visible;
+            }
+
+            .sidebar.show + .sidebar-backdrop {
+                display: block;
+                position: fixed;
+                inset: var(--navbar-h) 0 0 0;
+                background: rgba(0, 0, 0, 0.45);
+                z-index: 999;
             }
 
             .main-content {
@@ -491,17 +528,18 @@
                 padding: 1rem;
             }
 
-            .navbar {
-                padding: 0.75rem 0;
-            }
-
             .stat-card {
                 margin-bottom: 1rem;
             }
 
+            /* a panel under the navbar, inside the screen whatever its size */
             .notification-dropdown {
-                width: 350px;
-                left: -100px;
+                position: fixed;
+                top: calc(var(--navbar-h) + 0.5rem);
+                left: 0.75rem;
+                width: min(400px, calc(100vw - 1.5rem));
+                max-height: calc(100vh - var(--navbar-h) - 1rem);
+                max-height: calc(100dvh - var(--navbar-h) - 1rem);
             }
 
             .table {
@@ -511,24 +549,53 @@
             .table td {
                 padding: 0.75rem;
             }
+
+            /* a title and its buttons share a row while they fit, then wrap */
+            .main-content .justify-content-between,
+            .main-content [style*="space-between"],
+            .main-content .d-flex:has(> .btn),
+            .main-content [style*="display: flex"]:has(> .btn),
+            .main-content .btn-group:not(table .btn-group) {
+                flex-wrap: wrap;
+                row-gap: 0.5rem;
+            }
         }
 
-        @media (max-width: 576px) {
-            .main-content {
-                margin-top: 129px;
-            }
-
+        @media (max-width: 575.98px) {
             .stat-number {
                 font-size: 1.75rem;
             }
 
-            .notification-dropdown {
-                width: 300px;
-                left: -150px;
-            }
-
             .card {
                 margin-bottom: 1rem;
+            }
+
+            .main-content .container-fluid {
+                padding-left: 0;
+                padding-right: 0;
+            }
+        }
+
+        /* a phone on its side: height is what is short */
+        @media (max-height: 500px) and (orientation: landscape) {
+            :root {
+                --navbar-h: 58px;
+            }
+
+            .navbar {
+                padding: 0.3rem 0;
+            }
+
+            .sidebar {
+                padding: 0.5rem 0;
+            }
+
+            .sidebar-nav {
+                padding: 0;
+            }
+
+            .sidebar-nav li {
+                margin: 0.1rem 0;
             }
         }
 
@@ -558,7 +625,7 @@
             border-radius: 8px;
         }
 
-        @media (max-width: 768px) {
+        @media (max-width: 991.98px) {
             .sidebar-toggle {
                 display: block;
             }
@@ -756,7 +823,7 @@
     <nav class="navbar navbar-expand-lg navbar-dark fixed-top">
         <div class="container-fluid px-4">
             <!-- Sidebar Toggle -->
-            <button class="navbar-toggler sidebar-toggle" type="button" onclick="toggleSidebar()">
+            <button class="navbar-toggler sidebar-toggle" type="button" onclick="toggleSidebar()" aria-label="القائمة" aria-controls="sidebar" aria-expanded="false">
                 <i class="fas fa-bars"></i>
             </button>
 
@@ -834,7 +901,7 @@
                             @if(auth()->user()->profile_picture)
                                 <img src="{{ '/storage/app/public/' . auth()->user()->profile_picture }}" alt="{{ auth()->user()->name }}" style="width: 100%; height: 100%; object-fit: cover;">
                             @else
-                                <span style="font-size: 1.5rem;">{{ strtoupper(substr(auth()->user()->name, 0, 1)) }}</span>
+                                <span style="font-size: 1.5rem;">{{ mb_strtoupper(mb_substr(auth()->user()->name, 0, 1)) }}</span>
                             @endif
                         </div>
                         <div class="user-info d-none d-lg-flex">
@@ -847,6 +914,7 @@
                     <ul class="dropdown-menu dropdown-menu-end" style="border-radius: 12px; border: none; box-shadow: var(--shadow-lg);">
                         <li><a class="dropdown-item" href="{{ route('profile.edit') }}"><i class="fas fa-user-circle"></i> الملف الشخصي</a></li>
                         <li><a class="dropdown-item" href="{{ route('settings.index') }}"><i class="fas fa-cog"></i> الإعدادات</a></li>
+                        <li><button type="button" class="dropdown-item" data-pwa-install hidden><i class="fas fa-download"></i> تثبيت التطبيق</button></li>
                         <li><hr class="dropdown-divider"></li>
                         <li>
                             <form action="{{ route('logout') }}" method="POST" style="display: inline;">
@@ -1193,6 +1261,7 @@
             </ul>
         </div>
     </aside>
+    <div class="sidebar-backdrop" onclick="toggleSidebar(false)"></div>
 
     <!-- Main Content -->
     <div class="main-content">
@@ -1271,18 +1340,20 @@
         });
 
         // Toggle Sidebar
-        function toggleSidebar() {
-            const sidebar = document.getElementById('sidebar');
-            sidebar.classList.toggle('show');
+        function toggleSidebar(open) {
+            const isOpen = document.getElementById('sidebar').classList.toggle('show', open);
+            document.querySelector('.sidebar-toggle').setAttribute('aria-expanded', String(isOpen));
         }
+
+        document.addEventListener('keydown', event => {
+            if (event.key === 'Escape') {
+                toggleSidebar(false);
+            }
+        });
 
         // Close sidebar on link click
         document.querySelectorAll('.sidebar-nav a').forEach(link => {
-            link.addEventListener('click', () => {
-                if (window.innerWidth <= 768) {
-                    document.getElementById('sidebar').classList.remove('show');
-                }
-            });
+            link.addEventListener('click', () => toggleSidebar(false));
         });
 
         // Shared money formatter: Western digits, comma thousands separator, exactly two decimals
@@ -1689,6 +1760,5 @@
 
     @stack('scripts')
 
-    @include('partials.orientation-lock')
 </body>
 </html>

@@ -1,7 +1,7 @@
 @extends('layouts.modern')
 
 @section('content')
-<div class="container-fluid" style="height: calc(100vh - 80px); display: flex; flex-direction: column;">
+<div class="container-fluid" style="height: calc(100vh - 80px); min-height: 26rem; display: flex; flex-direction: column;">
     <!-- Header -->
     <div class="row mb-3" data-aos="fade-down">
         <div class="col-12">

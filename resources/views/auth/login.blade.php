@@ -4,6 +4,7 @@
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>تسجيل الدخول — {{ \App\Models\Setting::get('organization_name', config('app.name')) }}</title>
+    @include('partials.pwa-head')
     <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/css/bootstrap.rtl.min.css" rel="stylesheet">
     <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
     <link href="https://fonts.googleapis.com/css2?family=Cairo:wght@400;500;600;700;800&display=swap" rel="stylesheet">
@@ -16,7 +17,7 @@
             color: white;
             min-height: 100vh;
             display: flex;
-            overflow: hidden;
+            overflow-x: hidden;
         }
 
         /* ─── LEFT PANEL (branding) ─── */
@@ -229,6 +230,11 @@
             transition: color .2s;
         }
         .back-link a:hover { color: #94a3b8; }
+        .install-app {
+            display: block; margin: 1rem auto 0; padding: .6rem 1.2rem;
+            background: none; color: #cbd5e1; border: 1px solid #475569; border-radius: 10px;
+            font-size: .85rem; cursor: pointer;
+        }
 
         /* Error */
         .alert-err {
@@ -390,6 +396,7 @@
                     العودة للصفحة الرئيسية
                 </a>
             </div>
+            <button type="button" class="install-app" data-pwa-install hidden><i class="fas fa-download"></i> تثبيت التطبيق</button>
         </div>
     </div>
 
@@ -411,6 +418,5 @@
             btn.disabled = true;
         });
     </script>
-@include('partials.orientation-lock')
     </body>
 </html>

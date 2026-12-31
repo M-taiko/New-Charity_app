@@ -97,11 +97,11 @@ interface TaskDetail {
           </div>
 
           <div class="u-flex u-gap-4 u-flex-wrap u-mb-4">
-            <span class="u-flex u-gap-1">
+            <span class="u-flex u-gap-1 u-min-0">
               <span class="u-muted u-small">{{ 'task.detail.creator' | translate }}:</span>
               <app-user-chip [name]="item.created_by ?? '—'" />
             </span>
-            <span class="u-flex u-gap-1">
+            <span class="u-flex u-gap-1 u-min-0">
               <span class="u-muted u-small">{{ 'task.detail.assignee' | translate }}:</span>
               <app-user-chip [name]="item.assigned_to ?? '—'" />
             </span>

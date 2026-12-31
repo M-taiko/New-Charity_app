@@ -11,7 +11,8 @@
 #      PHP 8.2), then `php artisan migrate --force` — additive migrations
 #      ONLY. The database is NEVER dropped/wiped/reseeded: migrate:fresh,
 #      db:wipe and db:seed are forbidden here.
-#   4. Smoke-tests the live site (Blade app at /, SPA at /app, /api/v1).
+#   4. Smoke-tests the live site (Blade app at /, SPA at /app, /api/v1, and
+#      the files that make both UIs installable).
 #
 # Required repo secret: SSH_PRIVATE_KEY — the deploy key authorized on the
 # VPS (u734216585@82.29.189.151, ~/.ssh/authorized_keys).
@@ -144,4 +145,20 @@ jobs:
           code=$(curl -sS -o /dev/null -w '%{http_code}' --max-time 30 "$SITE_URL/api/v1/auth/login")
           case "$code" in 405|401|419|429) ;; *) echo "::error::/api/v1/auth/login GET returned $code (expected 405/401/419/429)"; exit 1;; esac
 
-          echo "Smoke tests passed: Blade /, SPA /app, API /api/v1 are live."
+          # Installing both UIs as apps: a missing file is answered by a page
+          # (the SPA fallback says 200), so the content type is checked too.
+          expect() {
+            local got
+            got=$(curl -sS -o /dev/null -w '%{http_code} %{content_type}' --max-time 30 "$SITE_URL$1")
+            [[ "$got" == 200\ $2* ]] || { echo "::error::$1 returned '$got' (expected 200 $2)"; exit 1; }
+          }
+          expect /sw.js '*javascript'
+          expect /app/sw.js '*javascript'
+          expect /manifest.webmanifest application/manifest+json
+          expect /app/manifest.webmanifest application/manifest+json
+          expect /pwa/icon-512.png image/png
+          expect /app/icons/icon-512.png image/png
+          expect /pwa/offline.html text/html
+          expect /app/offline.html text/html
+
+          echo "Smoke tests passed: Blade /, SPA /app, API /api/v1 and the installable apps are live."

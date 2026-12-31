@@ -187,10 +187,24 @@ Manager (مدير), Accountant (محاسب), Agent (مندوب), Social Research
 | `api_v1.php` | 169 JSON routes under `/api/v1`, grouped by domain, wrapped in `ApiV1Response` middleware |
 | `auth.php` / `console.php` | Web auth and command scheduling |
 
+## Installing as an app
+
+Both interfaces can be installed from Chrome or Edge (the install icon in the address bar, or "تثبيت التطبيق" in the user menu). They are two separate apps:
+
+| | Blade pages | Angular app |
+|---|---|---|
+| Scope | `/` | `/app/` |
+| Manifest | `/manifest.webmanifest` (`WebManifestController`, named after the organisation) | `frontend/public/manifest.webmanifest` |
+| Service worker | `public/sw.js` | `frontend/public/sw.js` |
+| Icons, offline page | `public/pwa/` | `frontend/public/` |
+
+- Browsers only install from **HTTPS** (or `localhost`).
+- The apps still need the server: without it they show an offline page. Pages and data are never cached.
+
 ## `resources/` — legacy Blade screens (116 files)
 
 - `layouts/app.blade.php` / `layouts/modern.blade.php` — the two base layouts (legacy / modern).
-- `partials/` — `pagination`, `orientation-lock` (portrait-only lock), edit-request action buttons.
+- `partials/` — `pagination`, `pwa-head` (makes the Blade pages installable: manifest, icons, service worker, install button), edit-request action buttons.
 - `auth/` — `login`, `register`.
 - `dashboard/` — modern home, per-role shortcuts (manager/accountant/agent/researcher), activities, stars partial.
 - `treasury/` — list/create/show/edit/transfer + modern variants.
