@@ -20,6 +20,9 @@
 /** where the script keeps the sidebar's colour */
 const SIDEBAR_COLOUR_KEY = 'zad-nav-theme';
 
+/** the sidebar of a user who has not chosen a mode: the narrow one, icons with names under them */
+const DEFAULT_NAV_MODE = 'slim-plus';
+
 /** the mounted instance, on the `.zad` root */
 export function zadUi(): ZadMountedApi | undefined {
   return document.body.ZadUI;
@@ -34,6 +37,10 @@ export function mountZadUi(): ZadMountedApi | undefined {
     localStorage.removeItem(SIDEBAR_COLOUR_KEY);
   } catch {
     // storage is blocked: the script reads nothing from it either
+  }
+  // the script starts from the root's mode, then puts the user's saved one over it
+  if (!zadUi()) {
+    document.body.setAttribute('data-zad-nav', DEFAULT_NAV_MODE);
   }
   return window.ZadUI?.mount(document.body);
 }

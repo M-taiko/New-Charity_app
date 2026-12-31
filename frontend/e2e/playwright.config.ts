@@ -14,6 +14,12 @@ export default defineConfig({
     headless: true,
     viewport: { width: 1366, height: 768 },
     locale: 'ar-EG',
+    // the specs read and click the full menu: start as a user who chose it
+    // (the app's own default is the narrow `slim-plus`, core/zad/zad-ui.ts)
+    storageState: {
+      cookies: [],
+      origins: [{ origin: 'http://127.0.0.1:8000', localStorage: [{ name: 'zad-nav', value: 'static' }] }],
+    },
     // run on the system Edge browser — no Playwright browser download needed
     channel: 'msedge',
   },
