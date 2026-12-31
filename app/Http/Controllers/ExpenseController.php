@@ -20,6 +20,7 @@ use Yajra\DataTables\DataTables;
 use Illuminate\Http\Request;
 use Illuminate\Support\Carbon;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Storage;
 
 class ExpenseController extends Controller
 {
@@ -396,6 +397,12 @@ class ExpenseController extends Controller
             $redistribution = null;
 
             DB::transaction(function () use ($expense, $request, $itemId, $oldAmount, $newAmount, $amountChanged, $affectedCustodyId, $pivotCustodies, $attachmentPath, $isDistributed, &$redistribution) {
+                // المبلغ المقروء قبل المعاملة هو أساس الفرق: إن غيّره تعديل آخر في نفس اللحظة لا يُطبق الفرق مرتين
+                $liveAmount = Expense::where('id', $expense->id)->lockForUpdate()->value('amount');
+                if ($liveAmount === null || round((float) $liveAmount, 2) !== $oldAmount) {
+                    throw new \Exception('تم تعديل هذا المصروف للتو. يرجى تحديث الصفحة والمحاولة مرة أخرى');
+                }
+
                 if ($isDistributed && $amountChanged) {
                     // T27: تحرير الحصص وإعادة توزيع المبلغ الجديد بنفس قاعدة التسجيل
                     $redistribution = $this->service->redistributeExpenseAmount(
@@ -405,6 +412,11 @@ class ExpenseController extends Controller
                         (int) $request->expense_category_id,
                         $itemId
                     );
+                }
+
+                if ($amountChanged) {
+                    // صرف مباشر من الخزينة: الفرق يُخصم من رصيدها أو يعود إليه
+                    $this->service->changeTreasuryExpenseAmount($expense, $newAmount);
                 }
 
                 if ($affectedCustodyId && $amountChanged) {
@@ -726,7 +738,8 @@ class ExpenseController extends Controller
         // IDOR: attachments follow the expense-show policy (viewers of all or the owner)
         $user = auth()->user();
         abort_unless(
-            $user->hasRole('مدير') || $user->hasRole('محاسب') || $user->hasRole('مشرف') || $expense->user_id === $user->id,
+            $user->hasRole('مدير') || $user->hasRole('محاسب') || $user->hasRole('مشرف') || $expense->user_id === $user->id
+                || $expense->custody?->agent_id === $user->id,
             403,
             'غير مصرح لك بتحميل مرفق هذا المصروف'
         );
@@ -735,13 +748,14 @@ class ExpenseController extends Controller
             abort(404, 'لا يوجد مرفق لهذا المصروف');
         }
 
-        // new uploads live on the private disk; legacy ones under app/public
-        $privatePath = storage_path('app/' . $expense->attachment);
-        $filePath = file_exists($privatePath)
-            ? $privatePath
-            : storage_path('app/public/' . $expense->attachment);
+        // new uploads live on the private disk (app/private); older ones under app/ or app/public
+        $filePath = collect([
+            Storage::disk('local')->path($expense->attachment),
+            storage_path('app/' . $expense->attachment),
+            Storage::disk('public')->path($expense->attachment),
+        ])->first(fn (string $path) => is_file($path));
 
-        if (!file_exists($filePath)) {
+        if ($filePath === null) {
             abort(404, 'الملف غير موجود');
         }
 
@@ -1018,7 +1032,7 @@ class ExpenseController extends Controller
                 null,
                 null,
                 'general',
-                $validated['line_items'] ? json_encode(['raw_text' => $validated['line_items']]) : null,
+                !empty($validated['line_items']) ? ['raw_text' => $validated['line_items']] : null,
                 $validated['expense_date'],
                 true
             );
@@ -1032,8 +1046,10 @@ class ExpenseController extends Controller
             NotificationService::notifyByRoles(['مدير', 'محاسب'], 'مصروف جديد للمراجعة', $notificationMessage, 'warning', $expense->id, 'expense');
 
             return response()->json(['success' => true, 'message' => 'تم تسجيل المصروف بنجاح']);
+        } catch (\Illuminate\Validation\ValidationException $e) {
+            throw $e; // 422 with the field errors
         } catch (\Exception $e) {
-            return response()->json(['success' => false, 'message' => $e->getMessage()], 500);
+            return response()->json(['success' => false, 'message' => $e->getMessage()], 422);
         }
     }
 

@@ -929,7 +929,7 @@
         const extension = attachment.split('.').pop().toLowerCase();
         const isImage = ['jpg', 'jpeg', 'png', 'gif'].includes(extension);
         const isPdf = extension === 'pdf';
-        const attachmentUrl = `/storage/app/public/${attachment}`;
+        const attachmentUrl = `/expenses/${expenseId}/download-attachment`;
         const downloadUrl = `/expenses/${expenseId}/download-attachment`;
 
         let modalContent = '';

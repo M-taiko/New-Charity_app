@@ -29,6 +29,7 @@ function sameMenuItem(a: MenuItem, b: MenuItem): boolean {
   return (
     a.id === b.id &&
     a.label === b.label &&
+    a.icon === b.icon &&
     a.separator === b.separator &&
     a.disabled === b.disabled &&
     a.visible === b.visible &&

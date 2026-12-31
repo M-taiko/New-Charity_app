@@ -4,7 +4,6 @@ import { TranslatePipe, TranslateService } from '@ngx-translate/core';
 import type { HttpErrorResponse } from '@angular/common/http';
 import { HttpClient } from '@angular/common/http';
 import { firstValueFrom } from 'rxjs';
-import { ButtonModule } from 'primeng/button';
 import { ToastService } from '@core/errors/toast.service';
 import { AuthService } from '@core/auth/auth.service';
 import { ApiClient } from '@core/http/api-client';
@@ -28,7 +27,7 @@ import type { TableColumn } from '@shared/ui/data-table/data-table.component';
 import { DataTableComponent, TableCellDirective } from '@shared/ui/data-table/data-table.component';
 import { ActionButtonComponent } from '@shared/ui/actions/action-button.component';
 
-interface CaseExpense { id: number; user: string | null; amount: string; description: string | null; date: string | null }
+interface CaseExpense { id: number; user: string | null; type?: string | null; amount: string; description: string | null; date: string | null }
 interface CaseFamilyMember { id: number; name: string; relation: string | null; gender: string | null; phone: string | null; status: string | null }
 interface CaseDocument { id: number; name: string; path: string; type: string | null; created_at: string | null }
 
@@ -54,6 +53,13 @@ interface CaseDetail {
   income_source: string | null;
   housing_type: string | null;
   housing_status: string | null;
+  house_description?: string | null;
+  requested_amount?: string | null;
+  assistance_required?: string | null;
+  case_type?: string | null;
+  case_outcome?: string | null;
+  dependent_on?: string | null;
+  case_intake_date?: string | null;
   family_members_count: number;
   affiliated_to: string | null;
   gender: string | null;
@@ -77,7 +83,7 @@ interface CaseDetail {
   selector: 'app-case-detail',
   standalone: true,
   imports: [AppTabsComponent, 
-    TranslatePipe, RouterLink, ButtonModule, PageHeaderComponent,
+    TranslatePipe, RouterLink, PageHeaderComponent,
     AsyncPageComponent, DataTableComponent, TableCellDirective, 
     KeyValueListComponent, StatusStampComponent, StatTileComponent, PrintSheetComponent,
     ReasonDialogComponent, ConfirmDeleteComponent, RowActionsComponent, MoneyPipe, DatetimePipe, ActionButtonComponent,
@@ -94,7 +100,7 @@ interface CaseDetail {
           @if (canManage()) {
             <app-action-button kind="delete" label="common.delete" size="small" (action)="openCaseDelete()" />
           }
-          <p-button [label]="'common.back_to_list' | translate" size="small" [text]="true" routerLink="/social-cases" />
+          <app-action-button kind="back" label="common.back_to_list" size="small" [route]="['/social-cases']" />
         </div>
       </app-page-header>
 
@@ -375,6 +381,14 @@ export class CaseDetailPage {
       { label: 'case.form.housing_type', value: this.label(`case.enums.house_type.${item.housing_type}`) },
       { label: 'case.form.housing_status', value: this.label(`case.enums.house_condition.${item.housing_status}`) },
       { label: 'case.form.affiliated', value: item.affiliated_to ?? '—' },
+      // what only some cases carry (the imported ones, mostly): a line for each that is there
+      ...(item.requested_amount ? [{ label: 'case.detail.requested_amount', value: this.money(Number(item.requested_amount)) }] : []),
+      ...(item.case_type ? [{ label: 'case.detail.case_type', value: item.case_type }] : []),
+      ...(item.assistance_required ? [{ label: 'case.detail.assistance_required', value: item.assistance_required }] : []),
+      ...(item.house_description ? [{ label: 'case.detail.house_description', value: item.house_description }] : []),
+      ...(item.dependent_on ? [{ label: 'case.detail.dependent_on', value: item.dependent_on }] : []),
+      ...(item.case_outcome ? [{ label: 'case.detail.case_outcome', value: item.case_outcome }] : []),
+      ...(item.case_intake_date ? [{ label: 'case.detail.intake_date', value: this.datePipe.transform(item.case_intake_date, false) }] : []),
     ];
   }
 

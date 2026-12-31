@@ -18,13 +18,13 @@ test('quick-expense dialog opens from my-expenses', async ({ page }) => {
 test('attendance add dialog opens', async ({ page }) => {
   await login(page);
   await page.goto('/app/hr/attendance');
-  await expect(page.getByRole('button', { name: 'إضافة السجل' })).toBeVisible({ timeout: 15000 });
+  await expect(page.getByRole('button', { name: 'تسجيل حضور' })).toBeVisible({ timeout: 15000 });
 });
 
 test('KPI add dialog opens', async ({ page }) => {
   await login(page);
   await page.goto('/app/hr/kpi');
-  await expect(page.getByRole('button', { name: 'إضافة المؤشر' })).toBeVisible({ timeout: 15000 });
+  await expect(page.getByRole('button', { name: 'إضافة مؤشر' })).toBeVisible({ timeout: 15000 });
 });
 
 test('salary calculate dialog opens', async ({ page }) => {
@@ -36,7 +36,7 @@ test('salary calculate dialog opens', async ({ page }) => {
 test('broadcast send dialog opens', async ({ page }) => {
   await login(page);
   await page.goto('/app/broadcasts');
-  await expect(page.getByRole('button', { name: 'إرسال رسالة عاجلة' })).toBeVisible({ timeout: 15000 });
+  await expect(page.getByRole('button', { name: 'رسالة عاجلة جديدة' })).toBeVisible({ timeout: 15000 });
 });
 
 test('supplier add dialog opens', async ({ page }) => {

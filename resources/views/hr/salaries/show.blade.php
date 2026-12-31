@@ -264,6 +264,15 @@
                         @if($salary->status === 'approved')
                         <form action="{{ route('hr.salaries.record-expense', $salary) }}" method="POST" style="display: inline;">
                             @csrf
+                            @php($payTreasuries = \App\Models\Treasury::orderBy('name')->get(['id', 'name']))
+                            @if($payTreasuries->count() > 1)
+                            <select name="treasury_id" class="form-select form-select-sm mb-2" aria-label="الخزينة" required>
+                                <option value="">اختر الخزينة</option>
+                                @foreach($payTreasuries as $payTreasury)
+                                <option value="{{ $payTreasury->id }}">{{ $payTreasury->name }}</option>
+                                @endforeach
+                            </select>
+                            @endif
                             <button type="submit" class="btn btn-success btn-sm w-100">
                                 <i class="fas fa-save"></i> تسجيل كمصروف
                             </button>

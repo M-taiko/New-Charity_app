@@ -1,5 +1,5 @@
 // activity.title (plan 20) — T4-20: async-page states.
-import { ChangeDetectionStrategy, Component, inject, resource, signal } from '@angular/core';
+import { ChangeDetectionStrategy, Component, inject, resource, signal, computed } from '@angular/core';
 import { TranslatePipe } from '@ngx-translate/core';
 import { HttpClient } from '@angular/common/http';
 import { firstValueFrom } from 'rxjs';
@@ -7,6 +7,8 @@ import { PageHeaderComponent } from '@shared/ui/page-header/page-header.componen
 import { EnumLabelPipe } from '@shared/pipes/enum-label.pipe';
 import { AsyncPageComponent } from '@shared/ui/async-page/async-page.component';
 import { DataTableComponent, TableCellDirective } from '@shared/ui/data-table/data-table.component';
+import { apiFilterDefs, filterParams, type TableQuery } from '@shared/lib/table-filters';
+import { reloadList } from '@shared/lib/list-state';
 import { EmptyStateComponent } from '@shared/ui/empty-state/empty-state.component';
 import type { ListResponse } from '@shared/models/api.models';
 import { DatetimeCellComponent } from '@shared/ui/datetime-cell/datetime-cell.component';
@@ -15,6 +17,11 @@ interface Row {
   id: number;
   user: string | null;
   event: string;
+  event_label?: string;
+  subject_label: string | null;
+  subject_id: number | null;
+  user_role: string | null;
+  ip_address: string | null;
   subject_type: string | null;
   description: string | null;
   created_at: string | null;
@@ -44,12 +51,20 @@ interface Row {
           [total]="page.meta.total"
           [perPage]="params().per_page"
           [loading]="data.isLoading()"
-          (pageChange)="onPage($event)"
+          [filters]="metaFilters()"
+          (queryChange)="onQuery($event)"
         >
           <div toolbar class="u-flex u-gap-2 u-flex-wrap"></div>
           <ng-template appCell="created_at" let-row><app-datetime-cell [value]="row.created_at" /></ng-template>
-          <ng-template appCell="user" let-row>{{ row.user ?? '—' }}</ng-template>
-          <ng-template appCell="event" let-row>{{ row.event | enumLabel: 'activity_event' }}</ng-template>
+          <ng-template appCell="user" let-row>
+            {{ row.user ?? '—' }}
+            @if (row.user_role) { <div class="u-small u-muted">{{ row.user_role }}</div> }
+          </ng-template>
+          <ng-template appCell="ip_address" let-row><span class="u-bidi u-small">{{ row.ip_address ?? '—' }}</span></ng-template>
+          <ng-template appCell="event" let-row>{{ row.event_label ?? (row.event | enumLabel: 'activity_event') }}</ng-template>
+          <ng-template appCell="subject" let-row>
+            @if (row.subject_label) { {{ row.subject_label }} @if (row.subject_id) { <span class="u-bidi u-muted u-small">#{{ row.subject_id }}</span> } } @else { — }
+          </ng-template>
           <ng-template appCell="description" let-row>{{ row.description ?? '—' }}</ng-template>
           <div empty>
             <app-empty-state [title]="'activity.empty' | translate" [text]="'common.no_data' | translate" />
@@ -68,24 +83,26 @@ export class ActivityListPage {
     { field: 'created_at', header: 'activity.col_time', sortable: true },
     { field: 'user', header: 'activity.col_user', sortable: true },
     { field: 'event', header: 'activity.col_event', sortable: true },
-    { field: 'description', header: 'activity.col_description', sortable: true }
+    { field: 'subject', header: 'activity.col_subject', sortable: false },
+    { field: 'description', header: 'activity.col_description', sortable: true },
+    { field: 'ip_address', header: 'activity.col_ip', sortable: false },
   ];
 
 
   /** the export replays EXACTLY the params this list was fetched with
    *  (minus paging) — the file always matches the table on screen */
   tableExportQuery(): Record<string, string> {
-    const query = cleanParams(this.params());
+    const query = { ...cleanParams(this.params()), ...filterParams(this.filterBag) };
     delete query.page;
     delete query.per_page;
     return query;
   }
 
-  params = signal({ page: 1, per_page: 25, q: '', status: 'all' });
+  params = signal({ page: 1, per_page: 25, sort: '', q: '', status: 'all' });
 
   data = resource<ListResponse<Row>, { page: number; per_page: number; q: string; status: string }>({
     loader: () =>
-      firstValueFrom(this.http.get<ListResponse<Row>>('/activity-logs', { params: cleanParams(this.params()) })),
+      firstValueFrom(this.http.get<ListResponse<Row>>('/activity-logs', { params: { ...cleanParams(this.params()), ...filterParams(this.filterBag) } })),
   });
 
   summaryValue(key: string): string {
@@ -100,15 +117,15 @@ export class ActivityListPage {
 
   onSearch(term: string): void { this.setParam('q', term); }
 
-  onPage(event: { page: number; per_page: number; sort?: string }): void {
-    // p-table re-emits onLazyLoad on every render — only reload on real changes
-    const current = this.params();
-    const sort = event.sort ?? '';
-    if (current.page === event.page && current.per_page === event.per_page && (current as { sort?: string }).sort === sort) {
-      return;
-    }
-    this.params.update((p) => ({ ...p, page: event.page, per_page: event.per_page, sort }));
-    this.data.reload();
+  /** the filters the endpoint declares */
+  readonly metaFilters = computed(() => apiFilterDefs(this.data.hasValue() ? this.data.value().meta : null));
+  private filterBag: Record<string, unknown> = {};
+
+  /** the search, the filters, the sort and the page all reach the server */
+  onQuery(query: TableQuery): void {
+    this.filterBag = query.filters;
+    this.params.update((p) => ({ ...p, page: query.page, per_page: query.perPage, sort: query.sort, q: query.q }));
+    reloadList(this.data);
   }
 }
 

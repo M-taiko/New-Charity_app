@@ -3,9 +3,9 @@
 // calculation_method and notes (amount/description belong to the allowance
 // form, not here). Blocked for paid salaries by the server.
 // T4-23: app-form-section + app-field; T4-26: back-to-list in the header.
-import { ChangeDetectionStrategy, Component, inject, input, signal, viewChild } from '@angular/core';
+import { ActionButtonComponent } from '@shared/ui/actions/action-button.component';
+import { ChangeDetectionStrategy, Component, computed, inject, input, signal, viewChild } from '@angular/core';
 import type { OnInit } from '@angular/core';
-import { RouterLink } from '@angular/router';
 import { FormsModule } from '@angular/forms';
 import { TranslatePipe, TranslateService } from '@ngx-translate/core';
 import { HttpErrorResponse } from '@angular/common/http';
@@ -22,17 +22,19 @@ import type { LoadableResource } from '@shared/ui/async-page/async-page.componen
 import { FieldComponent } from '@shared/ui/field/field.component';
 import { serverFieldError } from '@shared/lib/server-field-errors';
 import { FormSectionComponent } from '@shared/ui/form-section/form-section.component';
+import { KeyValueListComponent, type KeyValueItem } from '@shared/ui/key-value-list/key-value-list.component';
+import { MoneyPipe } from '@shared/pipes/money.pipe';
 import { ValidSubmitDirective } from '@shared/ui/form/valid-submit.directive';
 import { UnsavedChangesDirective } from '@shared/ui/form/unsaved-changes.directive';
 
 @Component({
   selector: 'app-salary-edit',
   standalone: true,
-  imports: [UnsavedChangesDirective, ValidSubmitDirective, TranslatePipe, RouterLink, FormsModule, ButtonModule, InputNumberModule, TextareaModule, SelectModule, PageHeaderComponent, FieldComponent, FormSectionComponent, AsyncPageComponent],
+  imports: [ActionButtonComponent, UnsavedChangesDirective, ValidSubmitDirective, TranslatePipe, FormsModule, ButtonModule, InputNumberModule, TextareaModule, SelectModule, PageHeaderComponent, FieldComponent, FormSectionComponent, AsyncPageComponent, KeyValueListComponent],
   template: `
     <app-page-header [title]="'hr.salaries.edit_title' | translate" accent="hr" iconName="briefcase">
       <div actions>
-        <p-button [label]="'common.back_to_list' | translate" size="small" [text]="true" routerLink="/hr/salaries" />
+        <app-action-button kind="back" label="common.back_to_list" size="small" [route]="['/hr/salaries']" />
       </div>
     </app-page-header>
     <!-- T5-07: a failed load shows the error state with retry instead of a blank
@@ -64,6 +66,11 @@ import { UnsavedChangesDirective } from '@shared/ui/form/unsaved-changes.directi
             <textarea pInputTextarea id="s-notes" rows="3" [(ngModel)]="notes" name="notes" [maxlength]="1000" class="u-full"></textarea>
           </app-field>
         </app-form-section>
+        <!-- the sum the server will reach with these figures (SalaryCalculation::calculateSalary) -->
+        <section class="chart-card u-mt-4">
+          <div class="chart-card__head"><span class="chart-card__title">{{ 'hr.salaries.preview' | translate }}</span></div>
+          <app-key-value-list [items]="preview()" />
+        </section>
         @if (alert(); as msg) { <div class="dialog__alert" role="alert">{{ msg }}</div> }
         <div class="sticky-actions">
           <p-button type="submit" [label]="'common.save' | translate" [loading]="sending()" [disabled]="sending()" />
@@ -97,6 +104,26 @@ export class SalaryEditPage implements OnInit {
     { label: this.translate.instant('hr.salaries.method_deduction'), value: 'deduction_method' },
   ];
 
+  private readonly workingDays = signal(30);
+  private readonly bonuses = signal(0);
+  private readonly deductions = signal(0);
+  private readonly money = new MoneyPipe();
+
+  readonly preview = computed<KeyValueItem[]>(() => {
+    const base = this.baseSalary() ?? 0;
+    const daily = base / this.workingDays();
+    const calculated = this.calculationMethod() === 'deduction_method'
+      ? base - daily * (this.absenceDays() ?? 0)
+      : daily * (this.attendanceDays() ?? 0);
+    const show = (value: number): string => this.money.transform(value, false);
+    return [
+      { label: 'hr.salaries.detail.calculated', value: show(calculated) },
+      { label: 'hr.salaries.detail.bonuses', value: show(this.bonuses()) },
+      { label: 'hr.salaries.detail.deductions', value: show(this.deductions()) },
+      { label: 'hr.salaries.col_final', value: show(calculated + this.bonuses() - this.deductions()) },
+    ];
+  });
+
   private loading = signal(true);
   private loadError = signal<unknown>(undefined);
   private loaded = signal(false);
@@ -123,6 +150,9 @@ export class SalaryEditPage implements OnInit {
       this.absenceDays.set(Number(salary.absence_days ?? 0));
       this.lateDays.set(Number(salary.late_days ?? 0));
       this.leaveDays.set(Number(salary.leave_days ?? 0));
+      this.workingDays.set(Number(salary.total_working_days ?? 30) || 30);
+      this.bonuses.set(Number(salary.bonuses ?? 0));
+      this.deductions.set(Number(salary.deductions ?? 0));
       this.notes.set(String(salary.notes ?? ''));
       this.loading.set(false);
       this.loaded.set(true);

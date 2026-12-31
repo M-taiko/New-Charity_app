@@ -49,7 +49,7 @@ final class SocialCaseListSortTest extends TestCase
         $sortable = $this->getJson('/api/v1/social-cases?per_page=1')->assertOk()->json('meta.sortable');
         $this->assertIsArray($sortable);
         $this->assertContains('amount', $sortable);
-        $this->assertCount(8, $sortable);
+        $this->assertCount(9, $sortable);
 
         foreach ($sortable as $key) {
             foreach (['', '-'] as $direction) {

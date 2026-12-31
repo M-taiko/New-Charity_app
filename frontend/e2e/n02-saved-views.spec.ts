@@ -36,7 +36,7 @@ const LISTS: readonly ListCase[] = [
   {
     route: 'expenses', api: '/expenses',
     hide: { field: 'type', header: 'expense.list.col_type' },
-    sort: { field: 'amount', key: 'amount' }, otherSort: { field: 'created_at', key: 'created_at' },
+    sort: { field: 'amount', key: 'amount' }, otherSort: { field: 'expense_date', key: 'expense_date' },
     filter: { index: 1, option: label('enums.review_state.reviewed') },
   },
   {

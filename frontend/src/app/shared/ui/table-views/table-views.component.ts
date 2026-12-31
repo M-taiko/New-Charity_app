@@ -1,3 +1,4 @@
+import { letCardOverflow } from '@shared/lib/card-overflow';
 import { ChangeDetectionStrategy, Component, type ElementRef, computed, inject, input, output, signal, viewChild } from '@angular/core';
 import { FormsModule } from '@angular/forms';
 import { TranslatePipe, TranslateService } from '@ngx-translate/core';
@@ -414,6 +415,10 @@ export class TableViewsComponent {
 
   /** the message under the box when the name is refused (an empty box says nothing) */
   readonly saveMessage = computed<string | null>(() => this.messageFor(this.saveProblem()));
+
+  constructor() {
+    letCardOverflow(this.panelOpen);
+  }
 
   open(): void {
     this.name.set('');

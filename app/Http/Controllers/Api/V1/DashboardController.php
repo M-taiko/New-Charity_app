@@ -37,13 +37,13 @@ final class DashboardController extends BladeDashboardController
     public function moneyFlow(Request $request): JsonResponse
     {
         $months = collect(range(5, 0))->map(function ($back) {
-            $now = now()->subMonths($back);
+            $now = now()->startOfMonth()->subMonths($back); // from the 1st: on the 31st a shorter month would be skipped
             $start = $now->copy()->startOfMonth();
             $end = $now->copy()->endOfMonth();
 
             return [
                 'month' => $start->format('Y-m'),
-                'income' => number_format((float) \App\Models\TreasuryTransaction::where('type', 'like', '%in%')->whereBetween('transaction_date', [$start, $end])->sum('amount'), 2, '.', ''),
+                'income' => number_format((float) $this->incomeQuery()->whereBetween('transaction_date', [$start, $end])->sum('amount'), 2, '.', ''),
                 'expenses' => number_format((float) \App\Models\Expense::whereBetween('expense_date', [$start, $end])->sum('amount'), 2, '.', ''),
             ];
         });
@@ -142,7 +142,7 @@ final class DashboardController extends BladeDashboardController
     {
         $range = in_array((string) $request->query('range'), self::RANGES, true) ? (string) $request->query('range') : '30d';
         [$from, $to] = $this->rangeBounds($range);
-        $prevFrom = (clone $from)->subDays($to->diffInDays($from) + 1)->startOfDay();
+        $prevFrom = (clone $from)->subDays((int) $from->diffInDays($to) + 1)->startOfDay();
         $prevTo = (clone $from)->subDay()->endOfDay();
 
         return cache()->remember("dashboard.perf.{$range}", 60, fn () => response()->json(['data' => [
@@ -193,6 +193,16 @@ final class DashboardController extends BladeDashboardController
         };
     }
 
+    /**
+     * Income is what came into the organization: donations, whether banked in a
+     * treasury or received straight onto a custody. Money moved between agents
+     * or treasuries is not income.
+     */
+    private function incomeQuery(): \Illuminate\Database\Eloquent\Builder
+    {
+        return \App\Models\TreasuryTransaction::whereIn('type', ['donation', 'external_donation']);
+    }
+
     /** one KPI's value, previous-period value, % delta and a daily sparkline */
     private function kpiSparks($from, $to, $prevFrom, $prevTo): array
     {
@@ -200,7 +210,7 @@ final class DashboardController extends BladeDashboardController
         $prevSum = fn ($query, $dateColumn) => (clone $query)->whereBetween($dateColumn, [$prevFrom, $prevTo])->sum('amount');
 
         $expenses = \App\Models\Expense::query();
-        $income = \App\Models\TreasuryTransaction::where('type', 'like', '%in%');
+        $income = $this->incomeQuery();
         $custodies = \App\Models\Custody::query();
         $cases = \App\Models\SocialCase::query();
 
@@ -250,7 +260,7 @@ final class DashboardController extends BladeDashboardController
                 'value' => number_format((float) $sum($income, 'transaction_date'), 2, '.', ''),
                 'prev' => number_format((float) $prevSum($income, 'transaction_date'), 2, '.', ''),
                 'delta' => $delta((float) $sum($income, 'transaction_date'), (float) $prevSum($income, 'transaction_date')),
-                'spark' => $moneySpark(\App\Models\TreasuryTransaction::where('type', 'like', '%in%'), 'transaction_date'),
+                'spark' => $moneySpark($this->incomeQuery(), 'transaction_date'),
             ],
             'custodies' => [
                 'value' => (int) (clone $custodies)->whereBetween('created_at', [$from, $to])->count(),

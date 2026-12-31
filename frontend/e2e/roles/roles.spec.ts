@@ -43,7 +43,7 @@ async function expectPageInMenu(page: import('@playwright/test').Page, name: str
 
 test('agent sees my-custodies and my-expenses, not management', async ({ page }) => {
   await login(page, 'agent-t@t.local');
-  await expectPageInMenu(page, 'عهداتي');
+  await expectPageInMenu(page, 'عهدتي');
   await expectPageInMenu(page, 'مصروفاتي');
   const sidebar = page.locator('.z-nav-column');
   await expect(sidebar.getByText('الخزائن')).toHaveCount(0);
@@ -58,7 +58,7 @@ test('researcher sees cases and my cases', async ({ page }) => {
 test('supervisor is read-only: no action buttons anywhere', async ({ page }) => {
   await login(page, 'supervisor-t@t.local');
   // tracking page is visible to supervisor
-  await expectPageInMenu(page, 'متابعة العهدات');
+  await expectPageInMenu(page, 'متابعة العهد');
   await page.goto('/app/custodies/tracking');
   await expect(page.locator('.ledger-table, .stat-tile').first()).toBeVisible({ timeout: 15000 });
   // no create/add/approve buttons on supervisor pages

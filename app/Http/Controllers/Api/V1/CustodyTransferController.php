@@ -49,8 +49,7 @@ final class CustodyTransferController extends Controller
     {
         $user = $request->user();
         $isParty = $custodyTransfer->from_agent_id === $user->id || $custodyTransfer->to_agent_id === $user->id;
-        $isManagement = $user->can('approve_custody_transfer') || $user->can('manage_treasury');
-        abort_unless($isParty || $isManagement, 403, 'غير مصرح لك بعرض هذا التحويل');
+        abort_unless($isParty || $this->isManagement($user), 403, 'غير مصرح لك بعرض هذا التحويل');
 
         $custodyTransfer->load(['fromAgent', 'toAgent', 'custody.treasury', 'custody.agent', 'approver', 'canceller']);
 
@@ -62,11 +61,15 @@ final class CustodyTransferController extends Controller
                 'id' => $custody->id,
                 'agent' => $custody->agent?->name,
                 'treasury' => $custody->treasury?->name,
+                'treasury_id' => $custody->treasury_id,
                 'amount' => number_format((float) $custody->amount, 2, '.', ''),
                 'remaining' => number_format((float) $custody->getRemainingBalance(), 2, '.', ''),
                 'frozen' => number_format((float) $custody->pending_transfer_out, 2, '.', ''),
             ];
         }
+
+        // where the money landed, once it was accepted
+        $data['received_custody_id'] = $custodyTransfer->status === 'approved' ? $custodyTransfer->receivedCustody()->first()?->id : null;
 
         return response()->json(['data' => $data]);
     }
@@ -126,9 +129,8 @@ final class CustodyTransferController extends Controller
 
         $query = CustodyTransfer::with(['fromAgent', 'toAgent', 'custody.treasury', 'approver', 'canceller']);
 
-        $isManagement = $user->can('approve_custody_transfer') || $user->can('manage_treasury');
         if ($scope === 'all') {
-            abort_unless($isManagement, 403, 'عرض كل التحويلات متاح للإدارة فقط');
+            abort_unless($this->isManagement($user), 403, 'عرض كل التحويلات متاح للإدارة فقط');
         } elseif ($scope === 'received') {
             $query->where('to_agent_id', $user->id);
         } else {
@@ -136,6 +138,15 @@ final class CustodyTransferController extends Controller
         }
 
         return [$query, $scope];
+    }
+
+    /**
+     * Who sees everyone's transfers — the Blade page's rule. Not approve_custody_transfer:
+     * every agent holds that one, to accept what is sent to them.
+     */
+    private function isManagement(\App\Models\User $user): bool
+    {
+        return $user->can('view_all_records') || $user->can('approve_custody') || $user->can('manage_treasury');
     }
 
     /** @return array<string, string> */
@@ -149,10 +160,10 @@ final class CustodyTransferController extends Controller
     {
         return [
             'status' => ['type' => 'select', 'column' => 'status', 'options' => fn () => [
-                ['value' => 'pending', 'label' => 'معلق'],
+                ['value' => 'pending', 'label' => 'قيد الانتظار'],
                 ['value' => 'approved', 'label' => 'مقبول'],
                 ['value' => 'rejected', 'label' => 'مرفوض'],
-                ['value' => 'cancelled', 'label' => 'ملغي'],
+                ['value' => 'cancelled', 'label' => 'ملغى'],
             ]],
             'date' => ['type' => 'date-range', 'column' => 'created_at'],
             'amount' => ['type' => 'number-range', 'column' => 'amount'],
@@ -163,10 +174,10 @@ final class CustodyTransferController extends Controller
     private function statusLabel(string $status): string
     {
         return match ($status) {
-            'pending' => 'معلق',
+            'pending' => 'قيد الانتظار',
             'approved' => 'مقبول',
             'rejected' => 'مرفوض',
-            'cancelled' => 'ملغي',
+            'cancelled' => 'ملغى',
             default => $status,
         };
     }
@@ -200,6 +211,6 @@ final class CustodyTransferController extends Controller
     {
         $user = \App\Models\User::find($userId);
 
-        return $user !== null && ($user->hasRole('مدير') || $user->can('approve_custody_transfer'));
+        return $user !== null && ($user->hasRole('مدير') || $user->can('approve_custody'));
     }
 }

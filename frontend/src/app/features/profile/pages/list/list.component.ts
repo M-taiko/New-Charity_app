@@ -124,7 +124,7 @@ import { AvatarComponent } from '@shared/ui/avatar/avatar.component';
       <p-button type="submit" [label]="'profile.update_password' | translate" [loading]="sending()" [disabled]="sending()" />
     </form>
     <app-form-section>
-      <app-field label="profile.motion.full" controlId="p-motion">
+      <app-field label="user.motion" controlId="p-motion">
         <p-select [ariaLabelledBy]="'p-motion-label'" appendTo="body" inputId="p-motion" [options]="motionOptions" optionLabel="label" optionValue="value" [ngModel]="motion.level()" name="level" (ngModelChange)="setMotion($event)" styleClass="u-full" />
       </app-field>
     </app-form-section>

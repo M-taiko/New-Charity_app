@@ -70,11 +70,6 @@
   }
 
   .p-select-overlay {
-    background: var(--dark-2);
-    border: 1px solid var(--dark-4);
-    border-radius: var(--radius-m);
-    box-shadow: 3px 3px 0 rgb(0,0,0,0.4);
-
     .p-select-option {
       color: var(--palette-cream);
       &:hover { background: var(--dark-3); }
@@ -261,22 +256,6 @@
     }
   }
   .p-datepicker-panel { background: var(--dark-2); }
-
-  // Menu / Context Menu
-  .p-menu {
-    background: var(--dark-2);
-    border: 1px solid var(--dark-4);
-    border-radius: var(--radius-m);
-    box-shadow: 3px 3px 0 rgb(0,0,0,0.4);
-
-    .p-menuitem-link {
-      color: var(--palette-cream);
-      .p-menuitem-text { color: var(--palette-cream); }
-      .p-menuitem-icon { color: var(--palette-taupe); }
-      &:hover { background: var(--dark-3); }
-    }
-    .p-menu-separator { border-color: var(--dark-4); }
-  }
 
   // Tooltip
   .p-tooltip .p-tooltip-text {

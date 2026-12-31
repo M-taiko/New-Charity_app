@@ -34,6 +34,8 @@ interface AnalyticsRow {
   percentage: number;
 }
 
+import { RowActionsComponent, type RowActionItem } from '@shared/ui/row-actions/row-actions.component';
+
 interface AnalyticsData {
   grand_total: string;
   rows: AnalyticsRow[];
@@ -66,7 +68,7 @@ interface DrillExpense {
     PageHeaderComponent, AsyncPageComponent, EmptyStateComponent,
     DataTableComponent, TableCellDirective, 
     PrintSheetComponent, StatTileComponent, ChartCardComponent, MoneyPipe,
-    ActionButtonComponent,
+    ActionButtonComponent, RowActionsComponent,
   ],
   template: `
     <app-print-sheet [title]="'report.directions.title' | translate">
@@ -116,6 +118,7 @@ interface DrillExpense {
                   <div class="u-muted u-small">{{ 'report.directions.under' | translate }}: {{ row.parent_name }}</div>
                 }
               </ng-template>
+              <ng-template appCell="actions" let-row><app-row-actions [actions]="actionsFor(row)" /></ng-template>
               <ng-template appCell="code" let-row><span class="money money--neg u-bidi u-fw-semibold">{{ row.code ?? '—' }}</span></ng-template>
               <ng-template appCell="parent_name" let-row>{{ row.parent_name ?? '—' }}</ng-template>
               <ng-template appCell="total_amount" let-row><span class="money money--pos u-bidi u-fw-semibold">{{ row.total_amount | money: false }}</span></ng-template>
@@ -178,7 +181,8 @@ export class DirectionsReportPage {
       ).then((r) => r.data),
   });
 
-  isEmpty = (): boolean => (this.data.value()?.rows ?? []).length === 0;
+  /** a period without a result keeps the page: its filter is the way back */
+  isEmpty = (): boolean => (this.data.value()?.rows ?? []).length === 0 && Object.keys(this.exportQuery()).length === 0;
 
   readonly rowCols = [
     { field: 'level', header: 'report.directions.col_level' },
@@ -190,6 +194,7 @@ export class DirectionsReportPage {
     { field: 'average_amount', header: 'report.directions.col_average', numeric: true },
     { field: 'reviewed_by', header: 'report.directions.col_reviewer' },
     { field: 'percentage', header: 'report.directions.col_percent', numeric: true },
+    { field: 'actions', header: 'common.actions', pinned: 'end' as const },
   ];
 
   readonly drillCols = [
@@ -213,7 +218,7 @@ export class DirectionsReportPage {
   rootsSeries = computed(() =>
     (this.data.value()?.rows ?? [])
       .filter((r) => r.level === 1)
-      .slice(0, 6)
+      .slice(0, 10)
       .map((r) => ({ label: r.name, value: parseFloat(r.total_amount) || 0, id: r.id })),
   );
 
@@ -221,7 +226,7 @@ export class DirectionsReportPage {
   topAmountsSeries = computed(() =>
     [...(this.data.value()?.rows ?? [])]
       .sort((a, b) => (parseFloat(b.total_amount) || 0) - (parseFloat(a.total_amount) || 0))
-      .slice(0, 8)
+      .slice(0, 10)
       .map((r) => ({ label: r.name, value: parseFloat(r.total_amount) || 0, id: r.id })),
   );
 
@@ -249,7 +254,11 @@ export class DirectionsReportPage {
     return 'report.directions.level_item';
   }
 
-  /** row click → its expenses via the drill-down endpoint (categories or items) */
+  actionsFor(row: AnalyticsRow): RowActionItem[] {
+    return [{ icon: 'eye', label: 'report.directions.open', severity: 'info', handler: () => { this.openDrill(row); } }];
+  }
+
+  /** row action → its expenses via the drill-down endpoint (categories or items) */
   openDrill(row: AnalyticsRow): void {
     this.drillTitle.set(row.name);
     this.drillRows.set([]);

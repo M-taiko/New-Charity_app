@@ -4,6 +4,7 @@
 // allowance fields come from SalaryController@addAllowance: type, name,
 // amount, description. T4-20: async-page states; T4-23: app-field in the
 // allowance dialog.
+import { iconClass } from '@shared/ui/icon/icon-class';
 import { computed, ChangeDetectionStrategy, Component, inject, input, resource, signal } from '@angular/core';
 import { CanDirective } from '@core/permissions/permissions';
 import { FormsModule } from '@angular/forms';
@@ -33,6 +34,7 @@ import { ActionButtonComponent } from '@shared/ui/actions/action-button.componen
 interface SalaryAllowance {
   id: number;
   type: string;
+  name: string | null;
   description: string | null;
   amount: string;
 }
@@ -52,6 +54,8 @@ interface SalaryDetail {
   final_salary: string;
   status: string;
   calculation_method: string | null;
+  job_title?: string | null;
+  calculated_at?: string | null;
   late_days: number;
   leave_days: number;
   notes: string | null;
@@ -59,6 +63,12 @@ interface SalaryDetail {
   approved_at: string | null;
   paid_at: string | null;
   allowances: SalaryAllowance[];
+}
+
+interface PayTreasury {
+  readonly id: number;
+  readonly name: string;
+  readonly balance: string;
 }
 
 /** Salary details (plan 20): approve, record as expense, add allowance (T3-90). */
@@ -86,7 +96,7 @@ interface SalaryDetail {
                 <app-action-button kind="approve" label="hr.salaries.detail.approve" size="small" [appCan]="'may_manage_hr'" (action)="act('approve')" [loading]="sending()" />
               }
               @if (item.status === 'approved') {
-                <app-action-button kind="recordExpense" label="hr.salaries.detail.record_expense" size="small" [appCan]="'may_manage_hr'" (action)="act('record-expense')" [loading]="sending()" />
+                <app-action-button kind="recordExpense" label="hr.salaries.detail.record_expense" size="small" [appCan]="'may_manage_hr'" (action)="recordExpense()" [loading]="sending()" />
               }
             </div>
           }
@@ -114,13 +124,31 @@ interface SalaryDetail {
                     <span class="stamp" [class.stamp--danger]="allowance.type === 'deduction'" [class.stamp--success]="allowance.type !== 'deduction'">
                       {{ allowance.type === 'deduction' ? ('hr.salaries.allowance.deduction' | translate) : ('hr.salaries.allowance.bonus' | translate) }}
                     </span>
-                    <span>{{ allowance.description ?? '—' }}</span>
+                    <span>{{ allowance.name ?? allowance.description ?? '—' }}</span>
+                    @if (allowance.name && allowance.description) { <span class="u-muted u-small">{{ allowance.description }}</span> }
                     <span class="u-bidi">{{ allowance.amount | money }}</span>
                   </li>
                 }
               </ul>
             </section>
           }
+
+          <!-- the treasury that pays the salary — asked only when there is more than one -->
+          <app-form-dialog
+            [header]="'hr.salaries.detail.record_expense' | translate"
+            [submitLabel]="'hr.salaries.detail.record_expense' | translate"
+            [sending]="sending()"
+            [error]="payError()"
+            [(visible)]="payOpen"
+            (submit)="payFromTreasury()"
+          >
+            <app-field label="expense.form.treasury" controlId="pay-treasury" [required]="true">
+              <p-select [ariaLabelledBy]="'pay-treasury-label'" inputId="pay-treasury" appendTo="body" [options]="treasuries()" optionLabel="name" optionValue="id" [(ngModel)]="payTreasuryId" name="treasury_id" styleClass="u-full" required />
+              @if (payTreasury(); as t) {
+                <span class="field__hint u-bidi">{{ 'custody.return_requests.treasury_balance' | translate }}: {{ t.balance | money }}</span>
+              }
+            </app-field>
+          </app-form-dialog>
 
           <app-form-dialog
             [header]="'hr.salaries.detail.add_allowance' | translate"
@@ -156,8 +184,8 @@ interface SalaryDetail {
 export class SalaryDetailPage {
   /** T6-10: edit + add-allowance live in the header More menu */
   readonly moreMenuItems = computed<MenuItem[]>(() => [
-    { label: this.translate.instant('common.edit'), routerLink: ['/hr/salaries', this.id(), 'edit'] },
-    { label: this.translate.instant('hr.salaries.detail.add_allowance'), command: () => { this.openAllowance(); } },
+    { label: this.translate.instant('common.edit'), icon: iconClass('pencil'), routerLink: ['/hr/salaries', this.id(), 'edit'] },
+    { label: this.translate.instant('hr.salaries.detail.add_allowance'), icon: iconClass('plus'), command: () => { this.openAllowance(); } },
   ]);
 
   /** T6-71.6: individual payslip PDF — authenticated blob download */
@@ -183,6 +211,13 @@ export class SalaryDetailPage {
 
   id = input.required<number>();
   sending = signal(false);
+
+  /** the treasuries a salary can be paid from — loaded when the action is used, so balances are current */
+  readonly treasuries = signal<PayTreasury[]>([]);
+  payOpen = signal(false);
+  payError = signal<HttpErrorResponse | null>(null);
+  payTreasuryId = signal<number | null>(null);
+  readonly payTreasury = computed(() => this.treasuries().find((t) => t.id === this.payTreasuryId()) ?? null);
 
   /** add-allowance dialog (T3-90) — visible while the salary is not paid */
   allowanceOpen = signal(false);
@@ -217,6 +252,8 @@ export class SalaryDetailPage {
   keyValues(item: SalaryDetail): { label: string; value: string }[] {
     const values = [
       { label: 'hr.salaries.detail.employee', value: item.employee ?? '—' },
+      { label: 'hr.employees.job_title', value: item.job_title ?? '—' },
+      { label: 'hr.salaries.method', value: this.translate.instant(item.calculation_method === 'deduction_method' ? 'hr.salaries.method_deduction' : 'hr.salaries.method_daily') },
       { label: 'hr.salaries.detail.period', value: `${item.month}/${item.year}` },
       { label: 'hr.salaries.col_base', value: this.moneyPipe.transform(item.base_salary, false) },
       { label: 'hr.salaries.col_attendance', value: String(item.attendance_days) },
@@ -228,6 +265,9 @@ export class SalaryDetailPage {
       { label: 'hr.salaries.detail.bonuses', value: this.moneyPipe.transform(item.bonuses, false) },
       { label: 'hr.salaries.col_final', value: this.moneyPipe.transform(item.final_salary, false) },
     ];
+    if (item.calculated_at) {
+      values.push({ label: 'hr.salaries.detail.calculated_at', value: this.dt.transform(item.calculated_at) });
+    }
     if (item.approved_at) {
       values.push({ label: 'hr.salaries.detail.approved_at', value: this.formatDate(item.approved_at, item.approved_by) });
     }
@@ -280,6 +320,49 @@ export class SalaryDetailPage {
       .catch((err: unknown) => {
         this.allowanceSending.set(false);
         this.allowanceError.set((err as HttpErrorResponse));
+      });
+  }
+
+  /** one treasury: paid from it directly; several: the user picks */
+  recordExpense(): void {
+    if (this.sending()) {
+      return;
+    }
+    this.sending.set(true);
+    void firstValueFrom(this.api.loadLookups(true))
+      .then((lookups) => {
+        this.sending.set(false);
+        this.treasuries.set(lookups.treasuries);
+        if (lookups.treasuries.length <= 1) {
+          this.act('record-expense');
+          return;
+        }
+        this.payError.set(null);
+        this.payTreasuryId.set(null);
+        this.payOpen.set(true);
+      })
+      .catch(() => {
+        this.sending.set(false);
+        this.toast.apiError('errors.generic');
+      });
+  }
+
+  payFromTreasury(): void {
+    if (this.sending()) {
+      return;
+    }
+    this.sending.set(true);
+    this.payError.set(null);
+    void firstValueFrom(this.api.action(`/hr/salaries/${this.id()}/record-expense`, { treasury_id: this.payTreasuryId() }))
+      .then((res) => {
+        this.sending.set(false);
+        this.payOpen.set(false);
+        this.toast.success(res.message);
+        this.data.reload();
+      })
+      .catch((err: unknown) => {
+        this.sending.set(false);
+        this.payError.set(err as HttpErrorResponse);
       });
   }
 

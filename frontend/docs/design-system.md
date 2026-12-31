@@ -75,10 +75,12 @@ without the chrome (`login`, `forbidden`, `not-found`) carry
   section is a row of its module — glyph, name, count pill, chevron — and its pages
   hang from a guide line under the glyph (`05-zad/_nav.scss`);
   the stars are the app's state. A page kept in Quick access is lit there alone.
-- **One nav mode.** The pattern's others (slim, slim-plus, overlay), its dock pill,
-  the neutral colour and the fullscreen button are not offered (owner's decision,
-  2026-12): `mountZadUi()` drops a choice kept from before. Below 960px the phone
-  sheet is the navigation.
+- **Nav modes** are the script's (`data-zad-nav`: full, slim, slim-plus, overlay),
+  switched and remembered from the **dock pill** on the sidebar's edge: its arrow
+  closes and opens the sidebar, its second button lists the modes (in the shell).
+  In the rails the modules have hidden panels under the list; the script copies one
+  into the flyout, where every section stands open. The neutral colour and the
+  fullscreen button are not offered. Below 960px the phone sheet is the navigation.
 - **The breadcrumb** is the open page's path as the sidebar tells it: its
   section (a heading — never a link), the pages above the record (links), then
   the page on screen (never a link); each separator travels inside its crumb's
@@ -86,7 +88,8 @@ without the chrome (`login`, `forbidden`, `not-found`) carry
 - **Popovers** of the bar open under their own button (the script places them);
   `core/zad/zad-popover.directive.ts` moves the focus in, traps Tab, and gives
   the focus back to the opener.
-- A phone hides the language button; the bar is as tall as what it wraps — the script
+- The bar offers no search box and no language button (owner's decision, 2026-12):
+  the command palette answers to Ctrl/Cmd+K alone. The bar is as tall as what it wraps — the script
   measures it and publishes `--z-topbar-h`.
 
 **The kit on the app's components.** A shared component wears the kit's class

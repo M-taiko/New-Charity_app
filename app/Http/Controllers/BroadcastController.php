@@ -48,6 +48,8 @@ class BroadcastController extends Controller
 
             return back()->with('success', "تم إرسال الرسالة العاجلة إلى {$targetLabel}");
         } catch (\Exception $e) {
+            $this->rethrowFieldErrors($request, $e);
+
             return back()->withInput()->with('error', 'حدث خطأ: ' . $e->getMessage());
         }
     }
@@ -87,7 +89,7 @@ class BroadcastController extends Controller
     public function dismiss(Request $request)
     {
         // Store dismissed broadcast IDs in session
-        $broadcast = Broadcast::activeNow();
+        $broadcast = Broadcast::activeNow((int) auth()->id());
         if ($broadcast) {
             $dismissed = session('dismissed_broadcasts', []);
             $dismissed[] = $broadcast->id;

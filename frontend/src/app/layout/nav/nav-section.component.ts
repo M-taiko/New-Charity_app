@@ -22,7 +22,7 @@ import { NavStateService } from './nav-state.service';
           type="button"
           class="z-nav-heading-toggle"
           (click)="toggle($event)"
-          [attr.aria-expanded]="state.isSectionOpen(section())"
+          [attr.aria-expanded]="isOpen()"
         >
           <i class="z-nav-icon" [class]="iconClass(section().icon)" aria-hidden="true"></i>
           <span class="z-nav-heading-text">{{ section().label | translate }}</span>
@@ -32,7 +32,7 @@ import { NavStateService } from './nav-state.service';
           <i class="pi pi-angle-down z-nav-chevron" aria-hidden="true"></i>
         </button>
       }
-      <div class="z-nav-collapsible" [class.is-open]="loose() || state.isSectionOpen(section())">
+      <div class="z-nav-collapsible" [class.is-open]="isOpen()">
         <div class="z-nav-collapsible-inner">
           <div class="z-nav-list">
             @for (page of section().pages; track page.key) {
@@ -52,6 +52,11 @@ export class NavSectionComponent {
 
   /** a loose section is only a list — the pages that sit directly under the module */
   loose = input(false);
+
+  /** in the rail's flyout every section stands open: the panel is there to pick a page from */
+  unfolded = input(false);
+
+  readonly isOpen = computed(() => this.loose() || this.unfolded() || this.state.isSectionOpen(this.section()));
 
   readonly iconClass = iconClass;
 

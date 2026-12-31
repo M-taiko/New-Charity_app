@@ -32,7 +32,7 @@ export class ZadPopoverDirective implements OnDestroy {
 
   private isOpen = false;
 
-  /** what had the focus when the panel opened — the bell, the account button, the search box */
+  /** where the focus goes back to — the bell, the account button, or what had it before a shortcut */
   private opener: HTMLElement | null = null;
 
   constructor() {
@@ -72,10 +72,9 @@ export class ZadPopoverDirective implements OnDestroy {
     this.isOpen = open;
     if (open) {
       this.opened.emit();
-      // the control that opens the panel is where the focus goes back to — the
-      // bell, the account button, the search box (opened by the shortcut, the
-      // focus was wherever the user last left it)
-      this.opener = this.trigger();
+      // the control that opens the panel is where the focus goes back to; a panel with
+      // no control of its own (the palette's shortcut) returns it to where the user was
+      this.opener = this.trigger() ?? (document.activeElement instanceof HTMLElement ? document.activeElement : null);
       // one beat later: the panel is on screen, its first control can take the focus
       queueMicrotask(() => {
         if (!this.host.nativeElement.contains(document.activeElement)) {

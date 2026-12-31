@@ -9,7 +9,7 @@
 // and "save" sent the names back, which matched no role and would have
 // stripped them all. The editor now preselects by id and saves only a change.
 import { computed, ChangeDetectionStrategy, Component, inject, input, resource, signal, viewChild } from '@angular/core';
-import { Router, RouterLink } from '@angular/router';
+import { Router } from '@angular/router';
 import { FormsModule } from '@angular/forms';
 import { TranslatePipe, TranslateService } from '@ngx-translate/core';
 import type { HttpErrorResponse } from '@angular/common/http';
@@ -42,14 +42,14 @@ interface RoleOption {
 @Component({
   selector: 'app-user-detail',
   standalone: true,
-  imports: [TranslatePipe, RouterLink, FormsModule, ButtonModule, MultiSelectModule, PageHeaderComponent, AsyncPageComponent, ConfirmDeleteComponent, AvatarComponent, IconComponent, ActionButtonComponent],
+  imports: [TranslatePipe, FormsModule, ButtonModule, MultiSelectModule, PageHeaderComponent, AsyncPageComponent, ConfirmDeleteComponent, AvatarComponent, IconComponent, ActionButtonComponent],
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
     <app-page-header [title]="headerTitle()" [subtitle]="'user.detail.title' | translate" accent="hr" iconName="users">
       <div actions class="u-flex u-gap-2">
         @if (safeValue(); as u) {
           @if (canManage) {
-            <p-button [label]="'common.edit' | translate" size="small" [routerLink]="['/users', u.id, 'edit']" />
+            <app-action-button kind="edit" label="common.edit" size="small" [route]="['/users', u.id, 'edit']" />
             @if (isSelf(u.id)) {
               <span class="u-muted u-small" [title]="'user.detail.delete_self_hint' | translate">{{ 'user.detail.delete_self_hint' | translate }}</span>
             } @else {
@@ -57,7 +57,7 @@ interface RoleOption {
             }
           }
         }
-        <p-button [label]="'common.back_to_list' | translate" size="small" [text]="true" routerLink="/users" />
+        <app-action-button kind="back" label="common.back_to_list" size="small" [route]="['/users']" />
       </div>
     </app-page-header>
 

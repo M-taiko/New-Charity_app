@@ -1,5 +1,5 @@
-import { ChangeDetectionStrategy, Component, effect, inject, input, resource, signal, viewChild } from '@angular/core';
-import { Router, RouterLink } from '@angular/router';
+import { ChangeDetectionStrategy, Component, computed, effect, inject, input, resource, signal, viewChild } from '@angular/core';
+import { Router } from '@angular/router';
 import { FormsModule } from '@angular/forms';
 import { TranslatePipe, TranslateService } from '@ngx-translate/core';
 import { HttpClient, HttpErrorResponse } from '@angular/common/http';
@@ -18,11 +18,11 @@ import { FieldComponent } from '@shared/ui/field/field.component';
 import { serverFieldError } from '@shared/lib/server-field-errors';
 import { isoToDate, toIsoDate } from '@shared/lib/date';
 import { DirectionPickerComponent } from '@shared/ui/direction-picker/direction-picker.component';
-import { LineItemsEditorComponent } from '@shared/ui/line-items-editor/line-items-editor.component';
+import { LineItemsEditorComponent, storedLineItems } from '@shared/ui/line-items-editor/line-items-editor.component';
 import { AttachmentFieldComponent } from '@shared/ui/attachment-field/attachment-field.component';
 import { KeyValueListComponent } from '@shared/ui/key-value-list/key-value-list.component';
 import { ActionButtonComponent } from '@shared/ui/actions/action-button.component';
-import type { ActionResponse, DirectionNode, ItemResponse, ListResponse } from '@shared/models/api.models';
+import type { ActionResponse, DirectionNode, ItemResponse } from '@shared/models/api.models';
 import { ValidSubmitDirective } from '@shared/ui/form/valid-submit.directive';
 import { CanDirective } from '@core/permissions/permissions';
 import { UnsavedChangesDirective } from '@shared/ui/form/unsaved-changes.directive';
@@ -37,12 +37,12 @@ interface ApprovedCase { id: number; name: string }
 @Component({
   selector: 'app-edit-request-form',
   standalone: true,
-  imports: [UnsavedChangesDirective, ValidSubmitDirective, CanDirective, TranslatePipe, RouterLink, FormsModule, ButtonModule, InputNumberModule, InputTextModule, TextareaModule, SelectModule, DatePickerModule, PageHeaderComponent, AsyncPageComponent, FormSectionComponent, FieldComponent, DirectionPickerComponent, LineItemsEditorComponent, AttachmentFieldComponent, KeyValueListComponent, ActionButtonComponent],
+  imports: [UnsavedChangesDirective, ValidSubmitDirective, CanDirective, TranslatePipe, FormsModule, ButtonModule, InputNumberModule, InputTextModule, TextareaModule, SelectModule, DatePickerModule, PageHeaderComponent, AsyncPageComponent, FormSectionComponent, FieldComponent, DirectionPickerComponent, LineItemsEditorComponent, AttachmentFieldComponent, KeyValueListComponent, ActionButtonComponent],
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
     <app-page-header [title]="'expense.form.request_title' | translate" accent="expenses" iconName="expense">
       <div actions>
-        <p-button [label]="'common.back_to_list' | translate" size="small" [text]="true" [routerLink]="['/expenses', id()]" />
+        <app-action-button kind="back" label="common.back_to_list" size="small" [route]="['/expenses', id()]" />
       </div>
     </app-page-header>
     <app-async-page [resource]="expense" variant="form" [backLink]="['/expenses', id()]">
@@ -162,7 +162,7 @@ export class EditRequestFormPage {
   cases = resource<ApprovedCase[], unknown>({
     loader: () =>
       firstValueFrom(
-        this.http.get<ListResponse<ApprovedCase>>('/social-cases', { params: { status: 'approved', per_page: 100 } }),
+        this.http.get<ItemResponse<ApprovedCase[]>>('/social-cases/options', { params: { status: 'approved' } }),
       )
         .then((r) => r.data)
         .catch(() => [] as ApprovedCase[]),
@@ -181,8 +181,8 @@ export class EditRequestFormPage {
     // prefill from the current expense once the direction tree arrives
     effect(() => {
       const e = this.expense.value();
-      const tree = this.lookups.value()?.direction_tree;
-      if (!e || !tree?.length || this.seeded) {
+      const picker = this.picker();
+      if (!e || !picker || this.seeded) {
         return;
       }
       this.seeded = true;
@@ -191,22 +191,8 @@ export class EditRequestFormPage {
       this.location.set(e.location ?? '');
       this.expenseType.set(e.type === 'social_case' ? 'social_case' : 'general');
       this.expenseDate.set(e.expense_date ? new Date(e.expense_date) : new Date());
-      this.picker()?.seed(e.direction_ids.category_id ?? null, e.direction_ids.item_id ?? null);
-      this.onDirection({
-        category_id: e.direction_ids.category_id ?? null,
-        item_id: e.direction_ids.item_id ?? null,
-        complete: e.direction_ids.item_id != null,
-      });
-    });
-
-    // the case id can only be resolved once the approved-cases list arrives
-    effect(() => {
-      const e = this.expense.value();
-      const cases = this.cases.value();
-      if (!e || !cases?.length || this.socialCaseId() !== null || this.expenseType() !== 'social_case') {
-        return;
-      }
-      this.socialCaseId.set(cases.find((c) => c.name === e.case)?.id ?? null);
+      this.socialCaseId.set(e.case_id);
+      picker.seed(e.direction_ids.category_id ?? null, e.direction_ids.item_id ?? null);
     });
   }
 
@@ -222,7 +208,7 @@ export class EditRequestFormPage {
   /**
    * W5 (round 6): the request starts from the expense's own items — `preset()` was never called, so
    * the editor opened with one blank row whatever the expense had. Once the expense and the editor
-   * are both there. A legacy `{ rawText }` shape is no list: the editor then starts empty.
+   * are both there. The free text of a quick expense becomes the first row, as on the Blade page.
    */
   private itemsSeeded = false;
   private readonly seedItems = effect(() => {
@@ -232,14 +218,17 @@ export class EditRequestFormPage {
       return;
     }
     this.itemsSeeded = true;
-    const rows = Array.isArray(expense.line_items) ? (expense.line_items as { description: string; quantity: number; unit_price: number }[]) : [];
+    const rows = storedLineItems(expense.line_items);
     this.items = rows;
     editor.preset(rows);
   });
 
-  caseOptions(): ApprovedCase[] {
-    return this.cases.value() ?? [];
-  }
+  /** the approved cases, and the expense's own case when it is no longer among them */
+  readonly caseOptions = computed<ApprovedCase[]>(() => {
+    const cases = this.cases.value() ?? [];
+    const e = this.expense.hasValue() ? this.expense.value() : null;
+    return e?.case_id && e.case && !cases.some((c) => c.id === e.case_id) ? [{ id: e.case_id, name: e.case }, ...cases] : cases;
+  });
 
   currentAttachmentName(): string | null {
     const e = this.expense.value();
@@ -323,7 +312,7 @@ export class EditRequestFormPage {
     if (this.file) {
       body.append('attachment', this.file);
     } else if (this.attachmentField()?.removed() ?? false) {
-      body.append('remove_attachment', 'true');
+      body.append('remove_attachment', '1');
     }
     void firstValueFrom(this.http.post<ActionResponse>(`/expenses/${this.id()}/edit-request`, body))
       .then((res) => {
@@ -346,6 +335,7 @@ interface EditRequestExpense {
   direction: string | null;
   type: string | null;
   case: string | null;
+  case_id: number | null;
   attachment: string | null;
   has_attachment: boolean;
   expense_date: string | null;

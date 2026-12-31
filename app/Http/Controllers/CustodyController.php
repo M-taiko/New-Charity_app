@@ -172,7 +172,21 @@ class CustodyController extends Controller
             'notes' => 'nullable|string',
         ]);
 
-        $custody->update($request->only(['amount', 'notes']));
+        $oldAmount = (float) $custody->amount;
+        try {
+            $custody = $this->service->changeCustodyAmount(
+                $custody,
+                $request->amount,
+                $request->has('notes') ? $request->notes : $custody->notes,
+                (int) auth()->id()
+            );
+        } catch (\Exception $e) {
+            return $this->formBackOrJson($request, 'error', $e->getMessage(), true);
+        }
+
+        if (round($oldAmount - (float) $custody->amount, 2) !== 0.0) {
+            ActivityLogService::updated($custody, 'تم تعديل مبلغ العهدة #' . $custody->id . ' من ' . number_format($oldAmount, 2) . ' إلى ' . number_format((float) $custody->amount, 2) . ' ج.م');
+        }
 
         return redirect()->route('custodies.index')->with('success', 'تم تحديث العهدة بنجاح');
     }
@@ -337,7 +351,11 @@ class CustodyController extends Controller
             'returned_amount' => 'required|numeric|min:0.01|max:' . $remainingBalance,
         ]);
 
-        $this->service->requestReturnCustody($custody, $request->returned_amount);
+        try {
+            $this->service->requestReturnCustody($custody, $request->returned_amount);
+        } catch (\Exception $e) {
+            return $this->formBackOrJson($request, 'error', $e->getMessage());
+        }
         ActivityLogService::returned($custody, 'طلب رد ' . number_format($request->returned_amount, 2) . ' ج.م من العهدة #' . $custody->id);
         return $this->formBackOrJson($request, 'success', 'تم إرسال طلب رد العهدة للمحاسب');
     }
@@ -414,13 +432,17 @@ class CustodyController extends Controller
 
                     $custody = Custody::create([
                         'agent_id' => $user->id,
-                        'accountant_id' => null,
+                        'accountant_id' => $user->id, // سجّلها المندوب بنفسه (كالاستلام الخارجي)
+                        'initiated_by' => 'agent',
                         'treasury_id' => $defaultTreasury->id,
                         'amount' => $request->amount,
                         'spent' => 0,
                         'returned' => 0,
-                        'status' => 'accepted',
-                        'reason' => 'استرجاع: ' . $request->description,
+                        // المال في يد المندوب بالفعل: لا استلام لاحق يخصم من الخزينة
+                        'status' => 'active',
+                        'accepted_at' => now(),
+                        'received_at' => now(),
+                        'notes' => 'استرجاع: ' . $request->description,
                     ]);
                 }
 
@@ -528,7 +550,11 @@ class CustodyController extends Controller
         $pendingAmount = $custody->pending_return;
         $treasuryId = $request->input('treasury_id');
 
-        $this->service->approveCustodyReturn($custody, $treasuryId);
+        try {
+            $this->service->approveCustodyReturn($custody, $treasuryId);
+        } catch (\Exception $e) {
+            return $this->formBackOrJson($request, 'error', $e->getMessage());
+        }
         ActivityLogService::approved($custody, 'تم قبول رد ' . number_format($pendingAmount, 2) . ' ج.م من العهدة #' . $custody->id . ' للمندوب ' . $custody->agent->name . ' وإضافتها إلى الخزينة');
         return $this->formBackOrJson($request, 'success', 'تم قبول رد العهدة والتحويل للخزينة المختارة');
     }
@@ -578,8 +604,8 @@ class CustodyController extends Controller
                 'title' => 'طلب رد عهدة',
                 'message' => 'المحاسب ' . auth()->user()->name . ' يطلب رد ' . number_format($request->return_amount, 2) . ' ج.م من العهدة #' . $custody->id,
                 'type' => 'info',
-                'reference_id' => $returnRequest->id,
-                'reference_type' => 'custody_return_request',
+                'related_id' => $custody->id,
+                'related_type' => 'custody',
             ]);
 
             ActivityLogService::logged('تم تقديم طلب رد عهدة', 'CustodyReturnRequest', $returnRequest->id);
@@ -651,6 +677,16 @@ class CustodyController extends Controller
         }
     }
 
+    /** The live status of a return request, locked: two reviewers cannot both decide it. */
+    private function lockPendingReturnRequest(CustodyReturnRequest $returnRequest, string $message): void
+    {
+        $status = CustodyReturnRequest::where('id', $returnRequest->id)->lockForUpdate()->value('status');
+
+        if ($status !== 'pending') {
+            throw new \Exception($message);
+        }
+    }
+
     /**
      * Approve return request (custody owner action only)
      */
@@ -673,6 +709,8 @@ class CustodyController extends Controller
 
         try {
             DB::transaction(function () use ($returnRequest, $custody) {
+                $this->lockPendingReturnRequest($returnRequest, 'لا يمكن الموافقة على طلب تم البت فيه بالفعل');
+
                 // Update request status
                 $returnRequest->update([
                     'status' => 'approved',
@@ -689,8 +727,8 @@ class CustodyController extends Controller
                     'title' => 'موافقة على طلب الرد',
                     'message' => 'تمت الموافقة على طلب رد ' . number_format($returnRequest->amount, 2) . ' ج.م من العهدة #' . $custody->id,
                     'type' => 'success',
-                    'reference_id' => $returnRequest->id,
-                    'reference_type' => 'custody_return_request',
+                    'related_id' => $custody->id,
+                    'related_type' => 'custody',
                 ]);
 
                 // Notify accountants and managers about the approved return
@@ -728,8 +766,10 @@ class CustodyController extends Controller
 
         try {
             DB::transaction(function () use ($request, $returnRequest) {
-                $custody = $returnRequest->custody;
-                $treasury = Treasury::findOrFail($request->treasury_id);
+                $this->lockPendingReturnRequest($returnRequest, 'لا يمكن الموافقة على طلب تم البت فيه بالفعل');
+                $custody = Custody::where('id', $returnRequest->custody_id)->lockForUpdate()->firstOrFail();
+                $treasury = Treasury::where('id', $request->treasury_id)->lockForUpdate()->firstOrFail();
+                $this->service->assertReturnable($custody, $returnRequest->amount);
 
                 // Update request status
                 $returnRequest->update([
@@ -826,12 +866,16 @@ class CustodyController extends Controller
         ]);
 
         try {
-            $returnRequest->update([
-                'status' => 'rejected',
-                'approved_by' => auth()->id(),
-                'approval_notes' => $request->rejection_reason,
-                'approved_at' => now(),
-            ]);
+            DB::transaction(function () use ($request, $returnRequest) {
+                $this->lockPendingReturnRequest($returnRequest, 'لا يمكن رفض طلب تم البت فيه بالفعل');
+
+                $returnRequest->update([
+                    'status' => 'rejected',
+                    'approved_by' => auth()->id(),
+                    'approval_notes' => $request->rejection_reason,
+                    'approved_at' => now(),
+                ]);
+            });
 
             // Notify requester
             Notification::create([
@@ -839,8 +883,8 @@ class CustodyController extends Controller
                 'title' => 'رفض طلب الرد',
                 'message' => 'تم رفض طلب رد ' . number_format($returnRequest->amount, 2) . ' ج.م من العهدة #' . $returnRequest->custody_id,
                 'type' => 'warning',
-                'reference_id' => $returnRequest->id,
-                'reference_type' => 'custody_return_request',
+                'related_id' => $returnRequest->custody_id,
+                'related_type' => 'custody',
             ]);
 
             ActivityLogService::logged('تم رفض طلب رد عهدة', 'CustodyReturnRequest', $returnRequest->id);
@@ -1210,24 +1254,21 @@ class CustodyController extends Controller
         try {
             DB::beginTransaction();
 
-            // Get the agent who was supposed to receive the custody
-            $agent = $custody->agent;
+            // The agent may accept in the same moment: decide on the live row
+            $custody = Custody::where('id', $custody->id)->lockForUpdate()->firstOrFail();
+            if ($custody->status !== 'pending') {
+                throw new \Exception('لا يمكن إلغاء هذه العهدة في الوقت الحالي.');
+            }
 
-            // Delete any pending notifications for this custody
-            Notification::where('notifiable_id', $agent->id)
-                ->where('notifiable_type', User::class)
-                ->where('data', 'like', '%"custody_id":' . $custody->id . '%')
+            // Delete the notifications that ask the agent to accept this custody
+            Notification::where('user_id', $custody->agent_id)
+                ->where('related_type', 'custody')
+                ->where('related_id', $custody->id)
                 ->delete();
 
             // Create activity log
             $cancelReason = $validated['cancel_reason'] ?? 'بدون سبب محدد';
-            ActivityLogService::log(
-                auth()->user()->id,
-                'cancel_custody',
-                'custodies',
-                $custody->id,
-                'تم إلغاء العهدة: ' . $cancelReason
-            );
+            ActivityLogService::log('cancel_custody', 'تم إلغاء العهدة #' . $custody->id . ': ' . $cancelReason, $custody);
 
             // Change status to cancelled (or delete)
             $custody->status = 'cancelled';

@@ -1,3 +1,4 @@
+import { iconClass } from '@shared/ui/icon/icon-class';
 import { ChangeDetectionStrategy, Component, computed, inject, input, resource, signal } from '@angular/core';
 import { Router, RouterLink } from '@angular/router';
 import { TranslatePipe, TranslateService } from '@ngx-translate/core';
@@ -24,6 +25,8 @@ import { MoneyPipe } from '@shared/pipes/money.pipe';
 import { ActionButtonComponent } from '@shared/ui/actions/action-button.component';
 import { DatetimePipe } from '@shared/pipes/datetime.pipe';
 import type { ActionResponse, ItemResponse } from '@shared/models/api.models';
+import { rawLineItems } from '@shared/ui/line-items-editor/line-items-editor.component';
+import { EditComparisonComponent } from '../../ui/edit-comparison.component';
 import { reloadList } from '@shared/lib/list-state';
 
 /** Expense details (plan 20, T3-20): summary tiles, grouped info cards, review
@@ -32,7 +35,7 @@ import { reloadList } from '@shared/lib/list-state';
 @Component({
   selector: 'app-expense-detail',
   standalone: true,
-  imports: [MenuModule, TranslatePipe, SharedModule, ContentDialogComponent, RouterLink, ButtonModule, PageHeaderComponent, AsyncPageComponent, KeyValueListComponent, StatusStampComponent, PrintSheetComponent, StatTileComponent, DataTableComponent, TableCellDirective, ConfirmDeleteComponent, MoneyPipe, ActionButtonComponent],
+  imports: [MenuModule, TranslatePipe, SharedModule, ContentDialogComponent, RouterLink, ButtonModule, PageHeaderComponent, AsyncPageComponent, KeyValueListComponent, StatusStampComponent, PrintSheetComponent, StatTileComponent, DataTableComponent, TableCellDirective, ConfirmDeleteComponent, EditComparisonComponent, MoneyPipe, ActionButtonComponent],
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
     <app-print-sheet [title]="'expense.detail.title' | translate">
@@ -121,6 +124,13 @@ import { reloadList } from '@shared/lib/list-state';
             </section>
           }
 
+          @if (rawItems(); as raw) {
+            <section class="chart-card u-mt-4">
+              <div class="chart-card__head"><span class="chart-card__title">{{ 'expense.detail.line_items' | translate }}</span></div>
+              <p class="u-mb-0">{{ raw }}</p>
+            </section>
+          }
+
           @if (e.custody_split.length > 1) {
             <section class="chart-card u-mt-4">
               <div class="chart-card__head"><span class="chart-card__title">{{ 'expense.detail.custody_split' | translate }}</span></div>
@@ -129,6 +139,27 @@ import { reloadList } from '@shared/lib/list-state';
                 <div class="u-flex-between u-small detail-split__row">
                   <a [routerLink]="['/custodies', s.id]">#{{ s.id }}</a>
                   <span class="u-bidi">{{ s.amount | money }}</span>
+                </div>
+              }
+            </section>
+          }
+
+          @if (e.edit_requests?.length) {
+            <section class="chart-card u-mt-4">
+              <div class="chart-card__head"><span class="chart-card__title">{{ 'expense.detail.edit_history' | translate }}</span></div>
+              @for (r of e.edit_requests; track r.id) {
+                <div class="u-column u-gap-2 u-mb-4">
+                  <div class="u-flex u-gap-2 u-flex-wrap u-center-y">
+                    <strong>{{ 'expense.detail.edit_number' | translate: { number: r.id } }}</strong>
+                    <app-status-stamp [status]="r.is_direct ? 'direct' : r.status" namespace="edit_request" />
+                  </div>
+                  <app-key-value-list [items]="editFacts(r)" />
+                  @if (r.requested_changes; as changes) {
+                    <details>
+                      <summary>{{ 'expense.detail.show_changes' | translate }}</summary>
+                      <app-edit-comparison [original]="r.original_data ?? {}" [requested]="changes" />
+                    </details>
+                  }
                 </div>
               }
             </section>
@@ -188,13 +219,14 @@ export class ExpenseDetailPage {
     const items: MenuItem[] = [];
     const e = this.safeValue();
     if (e?.has_attachment) {
-      items.push({ label: this.translate.instant('expense.detail.view_attachment'), command: () => { this.openPreview(); } });
+      items.push({ label: this.translate.instant('expense.detail.view_attachment'), icon: iconClass('paperclip'), command: () => { this.openPreview(); } });
     }
     if (this.canRequestEdit()) {
       items.push({
         label: e?.reviewed
           ? this.translate.instant('expense.detail.request_edit_pending')
           : this.translate.instant('expense.detail.request_edit'),
+        icon: iconClass('pencil'),
         routerLink: ['/expenses', this.id(), 'edit-request'],
       });
     }
@@ -243,7 +275,7 @@ export class ExpenseDetailPage {
     if (requests.some((r) => r.status === 'pending')) {
       return 'pending_edit';
     }
-    if (requests.some((r) => r.status === 'approved')) {
+    if (this.safeValue()?.approval_status === 'approved') {
       return 'approved_edit';
     }
     return null;
@@ -252,10 +284,21 @@ export class ExpenseDetailPage {
   /** Blade 207: delete for محاسب or مدير (the API enforces it again) */
   readonly canDelete = computed(() => this.auth.can('is_accountant') || this.auth.can('is_manager'));
 
-  /** Blade 193: request-edit for the owning agent, not approved, no pending edit request */
-  readonly canRequestEdit = computed(
-    () => this.auth.can('is_agent') && this.pendingEdit() === null && this.approvalState() !== 'approved_edit',
-  );
+  /** the server's answer: the agent who recorded it, not approved, no request waiting */
+  readonly canRequestEdit = computed(() => this.safeValue()?.can_request_edit === true);
+
+  /** the free text of a quick expense's items */
+  readonly rawItems = computed(() => rawLineItems(this.safeValue()?.line_items));
+
+  editFacts(r: EditRequestSummary): KeyValueItem[] {
+    return [
+      { label: 'expense.edit_requests.col_requester', value: r.requested_by ?? '—' },
+      { label: 'common.date', value: this.dateTime.transform(r.requested_at), ltr: true },
+      ...(r.reviewed_by ? [{ label: 'expense.detail.reviewed_by', value: r.reviewed_by }] : []),
+      ...(r.reviewed_at ? [{ label: 'expense.detail.reviewed_at', value: this.dateTime.transform(r.reviewed_at), ltr: true }] : []),
+      ...(r.rejection_reason ? [{ label: 'expense.edit_requests.detail.rejection_reason', value: r.rejection_reason }] : []),
+    ];
+  }
 
   /** the static ledger columns for the line-items card (T4-21) */
   readonly lineItemColumns: TableColumn[] = [
@@ -318,12 +361,12 @@ export class ExpenseDetailPage {
     return this.translate.instant(e.source === 'treasury' ? 'expense.detail.source_treasury' : 'expense.detail.source_custody');
   }
 
-  facts(e: ExpenseDetail): { label: string; value: string }[] {
+  facts(e: ExpenseDetail): KeyValueItem[] {
     return [
       { label: 'expense.detail.direction', value: e.direction ?? '—' },
       { label: 'expense.detail.description', value: e.description ?? '—' },
       { label: 'expense.detail.location', value: e.location ?? '—' },
-      { label: 'expense.detail.case', value: e.case ?? '—' },
+      { label: 'expense.detail.case', value: e.case ?? '—', ...(e.case_id ? { link: ['/social-cases', e.case_id] } : {}) },
       ...(e.notes ? [{ label: 'expense.detail.notes', value: e.notes }] : []),
     ];
   }
@@ -393,6 +436,12 @@ interface EditRequestSummary {
   status: string;
   requested_by: string | null;
   requested_at: string | null;
+  is_direct?: boolean;
+  reviewed_by?: string | null;
+  reviewed_at?: string | null;
+  rejection_reason?: string | null;
+  original_data?: Record<string, unknown> | null;
+  requested_changes?: Record<string, unknown> | null;
 }
 
 interface ExpenseDetail {
@@ -401,7 +450,7 @@ interface ExpenseDetail {
   reviewed: boolean; reviewed_by: string | null; reviewed_at: string | null;
   is_quick_expense: boolean; has_attachment: boolean;
   can_review: boolean; can_unreview: boolean; can_edit: boolean;
-  case: string | null; location: string | null; notes: string | null;
+  case: string | null; case_id?: number | null; approval_status?: string | null; can_request_edit?: boolean; location: string | null; notes: string | null;
   source: string | null; treasury: unknown;
   attachment: string | null;
   edit_requests: EditRequestSummary[] | null;

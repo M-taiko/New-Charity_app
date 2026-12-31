@@ -34,6 +34,8 @@ import { DatetimeCellComponent } from '@shared/ui/datetime-cell/datetime-cell.co
 interface Row {
   id: number;
   custody_id: number;
+  /** the custody's owner: the one who may refuse, and approve without a treasury */
+  is_owner: boolean;
   agent: string | null;
   requested_by: string | null;
   amount: string;
@@ -113,9 +115,7 @@ interface ReturnRequestParams {
         <ng-template appCell="approved_at" let-row><app-datetime-cell [value]="row.approved_at" /></ng-template>
         <ng-template appCell="rejection_reason" let-row>{{ row.rejection_reason ?? '—' }}</ng-template>
         <ng-template appCell="actions" let-row>
-          @if (canDecide()) {
-            <app-row-actions [actions]="actionsFor(row)" />
-          }
+          <app-row-actions [actions]="actionsFor(row)" />
         </ng-template>
         <div empty>
           <app-empty-state [title]="'custody.return_requests.empty' | translate" [text]="'common.no_data' | translate" accent="custodies" iconName="wallet" />
@@ -172,7 +172,6 @@ export class ReturnRequestsPage {
 
   readonly tableKey = 'return-requests.component';
 
-  /** base columns — the actions column is appended for users who may decide */
   private readonly baseColumns = [
     { field: 'custody_id', header: 'custody.return_requests.col_number', sortable: true },
     { field: 'agent', header: 'custody.return_requests.col_agent', sortable: true },
@@ -186,11 +185,7 @@ export class ReturnRequestsPage {
     { field: 'rejection_reason', header: 'custody.return_requests.col_rejection', sortable: false },
   ];
 
-  columns = computed(() =>
-    this.canDecide()
-      ? [...this.baseColumns, { field: 'actions', header: 'common.actions', sortable: false, pinned: 'end' as const }]
-      : this.baseColumns,
-  );
+  readonly columns = computed(() => [...this.baseColumns, { field: 'actions', header: 'common.actions', sortable: false, pinned: 'end' as const }]);
 
   readonly statusTabs = [
     { value: 'all', label: 'custody.return_requests.tab_all' },
@@ -203,7 +198,7 @@ export class ReturnRequestsPage {
   /** the export replays EXACTLY the params this list was fetched with
    *  (minus paging) — the file always matches the table on screen */
   tableExportQuery(): Record<string, string> {
-    const query = cleanParams(this.params());
+    const query = { ...cleanParams(this.params()), ...filterParams(this.filterBag) };
     delete query.page;
     delete query.per_page;
     return query;
@@ -249,8 +244,6 @@ export class ReturnRequestsPage {
     loader: () => firstValueFrom(this.http.get<{ data: Lookups }>('/lookups')).then((r) => r.data),
   });
 
-  /** actions are shown to return approvers: manage_treasury (with-treasury) or approve_custody (owner) */
-  canDecide = computed(() => this.auth.can('may_manage_treasury') || this.auth.can('may_approve_custody'));
   canManageTreasury = computed(() => this.auth.can('may_manage_treasury'));
 
   /** the summary block only exists once the API provides counters — tiles then light up */
@@ -308,18 +301,19 @@ export class ReturnRequestsPage {
   /** pending-only decide actions: approve picks the allowed path, reject requires a reason */
   actionsFor(row: Row): RowActionItem[] {
     return [
+      { icon: 'eye', label: 'common.view', severity: 'info', route: ['/custodies', row.custody_id] },
       {
         icon: 'check',
         label: 'custody.return_requests.approve',
         handler: () => { this.openApprove(row); },
-        visible: row.status === 'pending',
+        visible: row.status === 'pending' && (this.canManageTreasury() || row.is_owner),
       },
       {
         icon: 'x',
         label: 'custody.return_requests.reject',
         severity: 'danger',
         handler: () => { this.openReject(row); },
-        visible: row.status === 'pending',
+        visible: row.status === 'pending' && row.is_owner,
       },
     ];
   }

@@ -1,6 +1,6 @@
 import type { OnInit } from '@angular/core';
 import { ChangeDetectorRef, ChangeDetectionStrategy, Component, computed, inject, input, resource, signal, viewChild } from '@angular/core';
-import { Router, RouterLink } from '@angular/router';
+import { Router } from '@angular/router';
 import { FormsModule } from '@angular/forms';
 import type { NgForm } from '@angular/forms';
 import { TranslatePipe, TranslateService } from '@ngx-translate/core';
@@ -99,6 +99,8 @@ const HOUSE_TYPES = ['owned', 'rented', 'borrowed', 'shelter'] as const;
 const HOUSE_CONDITIONS = ['excellent', 'good', 'fair', 'poor'] as const;
 const INTAKE_STATUSES = ['searched_by_phone', 'completed_externally', 'needs_research'] as const;
 const ASSISTANCE_TYPES = ['financial', 'medical', 'food', 'education', 'housing', 'other'] as const;
+/** older values: offered only on a case that already has one */
+const OLD_ASSISTANCE_TYPES = ['cash', 'monthly_salary', 'medicine', 'treatment'];
 const DOC_TYPES = [
   'national_id', 'passport', 'family_book', 'birth_certificate', 'marriage_certificate',
   'divorce_certificate', 'school_certificate', 'medical_report', 'disability_certificate',
@@ -106,7 +108,8 @@ const DOC_TYPES = [
   'income_certificate', 'utility_bill', 'other',
 ] as const;
 
-const ALLOWED_MIME = ['image/jpeg', 'image/png', 'image/webp', 'application/pdf'];
+/** what the server stores (CaseDocumentUpload) */
+const ALLOWED_EXTENSIONS = ['pdf', 'jpg', 'jpeg', 'png', 'webp', 'gif', 'doc', 'docx', 'xls', 'xlsx'];
 const MAX_DOC_SIZE = 5_000_000;
 
 /**
@@ -121,7 +124,7 @@ const MAX_DOC_SIZE = 5_000_000;
   selector: 'app-case-form',
   standalone: true,
   imports: [UnsavedChangesDirective, ValidSubmitDirective, CanDirective, 
-    TranslatePipe, RouterLink, FormsModule, ButtonModule, InputTextModule, InputNumberModule,
+    TranslatePipe, FormsModule, ButtonModule, InputTextModule, InputNumberModule,
     TextareaModule, SelectModule, FileUploadModule, PageHeaderComponent,
     FieldComponent, FormSectionComponent, ConfirmDeleteComponent, RowActionsComponent, AsyncPageComponent, ActionButtonComponent,
   ],
@@ -129,7 +132,7 @@ const MAX_DOC_SIZE = 5_000_000;
   template: `
     <app-page-header [title]="isEdit() ? ('case.form.edit_title' | translate) : ('case.form.create_title' | translate)" accent="cases" iconName="case">
       <div actions>
-        <p-button [label]="'common.back_to_list' | translate" size="small" [text]="true" routerLink="/social-cases" />
+        <app-action-button kind="back" label="common.back_to_list" size="small" [route]="['/social-cases']" />
       </div>
     </app-page-header>
     <!-- T5-07: a failed edit-load shows the error state with retry instead of a
@@ -381,7 +384,7 @@ export class CaseFormPage implements OnInit {
   readonly houseTypeOptions = HOUSE_TYPES.map((v) => ({ value: v, label: '' }));
   readonly houseConditionOptions = HOUSE_CONDITIONS.map((v) => ({ value: v, label: '' }));
   readonly intakeOptions = INTAKE_STATUSES.map((v) => ({ value: v, label: '' }));
-  readonly assistanceOptions = ASSISTANCE_TYPES.map((v) => ({ value: v, label: '' }));
+  assistanceOptions: { value: string; label: string }[] = ASSISTANCE_TYPES.map((v) => ({ value: v, label: '' }));
   readonly docTypeOptions = DOC_TYPES.map((v) => ({ value: v, label: '' }));
 
   lookups = resource<Lookups, unknown>({
@@ -478,6 +481,9 @@ export class CaseFormPage implements OnInit {
           other_assistance: d.other_assistance ?? '',
           assistance_type: d.assistance_type ?? null,
         };
+        if (d.assistance_type && OLD_ASSISTANCE_TYPES.includes(d.assistance_type)) {
+          this.assistanceOptions = [...this.assistanceOptions, { value: d.assistance_type, label: this.label(`case.enums.assistance.${d.assistance_type}`) }];
+        }
         this.researcherName = d.researcher ?? '';
         this.existingDocs.set(d.documents ?? []);
         const rows = (family.family_members ?? []).map((m) => ({
@@ -576,7 +582,7 @@ export class CaseFormPage implements OnInit {
     if (!file) {
       return;
     }
-    if (!ALLOWED_MIME.includes(file.type)) {
+    if (!ALLOWED_EXTENSIONS.includes(file.name.split('.').pop()?.toLowerCase() ?? '')) {
       this.docError.set('validation.file_type');
       return;
     }
@@ -657,7 +663,7 @@ export class CaseFormPage implements OnInit {
         this.sending.set(false);
         this.unsaved()?.markSaved();
         this.toast.success(res.message);
-        void this.router.navigateByUrl(id ? `/cases/${id}` : '/social-cases');
+        void this.router.navigateByUrl(id ? `/social-cases/${id}` : '/social-cases');
       })
       .catch((err: unknown) => {
         this.sending.set(false);

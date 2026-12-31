@@ -30,6 +30,7 @@ class SalaryCalculation extends Model
         'calculated_at',
         'approved_at',
         'paid_at',
+        'expense_id',
         'notes',
     ];
 

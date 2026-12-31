@@ -19,6 +19,12 @@
   container-type: inline-size;
 }
 
+/* a panel of the toolbar is open: it may reach past a short table (letCardOverflow) */
+.ledger-table--panel-open {
+  overflow: visible;
+  z-index: 1;
+}
+
 /* the table scrolls sideways inside its card (touch-friendly on phones) */
 .ledger-table .p-datatable-table-container {
   overflow-x: auto;
@@ -678,6 +684,30 @@
   width: 200px;
   border-color: var(--color-primary);
   outline: none;
+}
+
+/* on a phone the search gives up width instead of pushing the "⋯" to a line of its own */
+@media (max-width: 640px) {
+  .ledger-table__header :is(.ledger-table__filter, .ledger-table__filter:focus) {
+    flex: 1 1 6.5rem;
+    width: auto;
+    min-width: 0;
+  }
+
+  /* a titled table: the name on its line, its controls together under it */
+  .ledger-table__header .ledger-table__title {
+    flex: 1 1 100%;
+  }
+
+  .ledger-table__header .ledger-table__spacer {
+    flex: 0 0 0;
+    min-width: 0;
+    margin-inline-start: calc(-1 * var(--z-sp-2));
+  }
+
+  .ledger-table__header > .ledger-table__icon-btn {
+    margin-inline-start: auto;
+  }
 }
 
 .ledger-table__filter::placeholder {

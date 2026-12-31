@@ -123,6 +123,7 @@ final class TreasuryController extends Controller
                 'balance' => number_format((float) $treasury->balance, 2, '.', ''),
                 'notes' => $treasury->notes,
                 'created_at' => $treasury->created_at?->toIso8601ZuluString(),
+                'updated_at' => $treasury->updated_at?->toIso8601ZuluString(),
                 'stats' => [
                     'total_in' => number_format((float) $totalIn, 2, '.', ''),
                     'total_out' => number_format((float) $totalOut, 2, '.', ''),

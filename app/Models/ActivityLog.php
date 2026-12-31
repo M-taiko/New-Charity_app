@@ -51,6 +51,9 @@ class ActivityLog extends Model
             'closed'    => 'إقفال',
             'assigned'  => 'تكليف',
             'completed' => 'إتمام',
+            'cancelled', 'cancel_custody' => 'إلغاء',
+            'export' => 'تصدير',
+            'logged' => 'تسجيل',
             default     => $this->event,
         };
     }
@@ -82,15 +85,22 @@ class ActivityLog extends Model
      */
     public function getSubjectLabelAttribute(): string
     {
-        return match($this->subject_type) {
-            'App\Models\Custody'        => 'عهدة',
-            'App\Models\Expense'        => 'مصروف',
-            'App\Models\SocialCase'     => 'حالة اجتماعية',
-            'App\Models\Treasury'       => 'خزينة',
-            'App\Models\User'           => 'مستخدم',
-            'App\Models\Task'           => 'مهمة',
-            'App\Models\CustodyTransfer'=> 'تحويل عهدة',
-            default                     => class_basename($this->subject_type),
+        // some logs hold the class with its namespace, some without
+        return match(class_basename((string) $this->subject_type)) {
+            'Custody' => 'عهدة',
+            'CustodyTransfer' => 'تحويل عهدة',
+            'CustodyReturnRequest' => 'طلب رد عهدة',
+            'Expense' => 'مصروف',
+            'ExpenseEditRequest' => 'طلب تعديل مصروف',
+            'SocialCase' => 'حالة اجتماعية',
+            'Treasury' => 'خزينة',
+            'User' => 'مستخدم',
+            'Task' => 'مهمة',
+            'PurchaseRequest' => 'طلب شراء',
+            'MaintenanceRequest' => 'طلب صيانة',
+            'SalaryCalculation' => 'مرتب',
+            'System' => 'النظام',
+            default => class_basename((string) $this->subject_type),
         };
     }
 }

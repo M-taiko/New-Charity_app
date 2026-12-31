@@ -5,6 +5,7 @@ import { MenuModule } from 'primeng/menu';
 import type { MenuItem } from 'primeng/api';
 import { iconClass } from '@shared/ui/icon/icon-class';
 import { sameMenuItems } from '@shared/lib/menu-items';
+import { phoneWidth } from '@shared/lib/phone-width';
 
 /** Row action severity follows the action-kind map (T6-13): danger red, success green, warn amber, info blue-teal. */
 export type RowActionSeverity = 'default' | 'danger' | 'success' | 'warn' | 'info';
@@ -83,15 +84,7 @@ export interface RowActionItem {
            inside the window — the hand-rolled panel sat inside the table cell, under three
            overflow:hidden ancestors, and the last rows' menus were cut off. Escape and an outside
            click close it (PrimeNG's), and the focus goes back to the button. -->
-      <p-menu #menu appendTo="body" popup="true" [model]="menuItems()" (onShow)="menuOpen = true" (onHide)="close()">
-        <!-- one line per item: the glyph and its label sit in one inline-flex row -->
-        <ng-template pTemplate="item" let-item>
-          <span class="row-actions-menu__item">
-            <i [class]="iconClass(item.id ?? '')" aria-hidden="true"></i>
-            <span class="row-actions-menu__item-label">{{ item.label }}</span>
-          </span>
-        </ng-template>
-      </p-menu>
+      <p-menu #menu appendTo="body" popup="true" [model]="menuItems()" (onShow)="menuOpen = true" (onHide)="close()" />
     </div>
   `,
   changeDetection: ChangeDetectionStrategy.OnPush,
@@ -117,13 +110,13 @@ export class RowActionsComponent {
   visibleActions = computed(() => this.actions().filter((a) => a.visible !== false));
 
   /**
-   * The "⋯" popup's items (W8): the same actions as PrimeNG menu items. The icon's name rides in
-   * `id` — the item template draws it as a glyph, as the inline icons do — and the severity
-   * class lands on the item, where the styles find it.
+   * The "⋯" popup's items (W8): the same actions as PrimeNG menu items, drawn by PrimeNG itself —
+   * an item with a route is then a real link (a custom item template drops the anchor, and the item
+   * went nowhere). The severity class lands on the item, where the styles find it.
    */
   menuItems = computed<MenuItem[]>(() =>
     this.menuActions().map((action) => ({
-      id: action.icon,
+      icon: iconClass(action.icon),
       label: this.translate.instant(action.label),
       disabled: action.disabled === true,
       styleClass: this.rowMenuClass(action),
@@ -152,8 +145,11 @@ export class RowActionsComponent {
     return slots;
   });
 
-  /** actions beyond the inline slots — the ⋯ menu carries them */
-  menuActions = computed(() => this.visibleActions().slice(this.max()));
+  /** what the ⋯ menu carries: the actions beyond the inline slots — on a phone, where the inline
+   *  icons are not shown, every one of them */
+  menuActions = computed(() => (this.phone() ? this.visibleActions() : this.visibleActions().slice(this.max())));
+
+  private readonly phone = phoneWidth;
 
   /** icon-button class per action severity (T6-13) */
   rowActionClass(action: RowActionItem): string {
@@ -165,8 +161,8 @@ export class RowActionsComponent {
   /** dropdown-item class per action severity (T6-13) */
   rowMenuClass(action: RowActionItem): string {
     return action.severity && action.severity !== 'default'
-      ? `row-actions-menu__item row-actions-menu__item--${action.severity}`
-      : 'row-actions-menu__item';
+      ? `row-actions-menu__item--${action.severity}`
+      : '';
   }
 
   /** the popup closed (PrimeNG's Escape, outside click or a chosen item) */

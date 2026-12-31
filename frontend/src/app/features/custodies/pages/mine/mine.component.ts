@@ -1,3 +1,4 @@
+import { iconClass } from '@shared/ui/icon/icon-class';
 import { ChangeDetectionStrategy, Component, computed, inject, resource, signal, viewChild } from '@angular/core';
 import { Router, RouterLink } from '@angular/router';
 import { FormsModule } from '@angular/forms';
@@ -5,7 +6,6 @@ import { TranslatePipe, TranslateService } from '@ngx-translate/core';
 import { HttpErrorResponse } from '@angular/common/http';
 import { HttpClient } from '@angular/common/http';
 import { firstValueFrom } from 'rxjs';
-import { ButtonModule } from 'primeng/button';
 import { InputNumberModule } from 'primeng/inputnumber';
 import { InputTextModule } from 'primeng/inputtext';
 import { TextareaModule } from 'primeng/textarea';
@@ -40,7 +40,7 @@ import { SplitButtonModule } from 'primeng/splitbutton';
 import { DatetimeCellComponent } from '@shared/ui/datetime-cell/datetime-cell.component';
 
 interface MineCustody {
-  id: number; agent: string | null; treasury: string | null; amount: string;
+  id: number; agent: string | null; treasury: string | null; treasury_id: number | null; amount: string;
   transferred_in: string; transferred_out: string; spent: string; returned: string;
   pending_return: string; frozen: string; remaining: string; spent_percent: number;
   status: string; status_detail: string; initiated_by: string; notes: string | null;
@@ -48,7 +48,7 @@ interface MineCustody {
 }
 
 interface MineTransfer {
-  id: number; custody_id: number; sender: string | null; receiver: string | null;
+  id: number; custody_id: number; treasury_id?: number | null; sender: string | null; receiver: string | null;
   amount: string; status: string; notes: string | null; created_at: string | null;
   can_cancel?: boolean;
 }
@@ -81,7 +81,7 @@ const OPEN_STATUSES = ['accepted', 'active', 'partially_returned', 'closed'];
 @Component({
   selector: 'app-my-custodies',
   standalone: true,
-  imports: [DatetimeCellComponent, FieldComponent, TranslatePipe, RouterLink, SplitButtonModule, FormsModule, ButtonModule, InputNumberModule, InputTextModule, TextareaModule, SelectModule, PageHeaderComponent, AsyncPageComponent, DataTableComponent, TableCellDirective, StatTileComponent, EmptyStateComponent, FormDialogComponent, ContentDialogComponent, ReasonDialogComponent, ConfirmDialogComponent, AppTabsComponent, MenuModule, StatusStampComponent, MoneyPipe, DatetimePipe, EnumLabelPipe, ActionButtonComponent],
+  imports: [DatetimeCellComponent, FieldComponent, TranslatePipe, RouterLink, SplitButtonModule, FormsModule, InputNumberModule, InputTextModule, TextareaModule, SelectModule, PageHeaderComponent, AsyncPageComponent, DataTableComponent, TableCellDirective, StatTileComponent, EmptyStateComponent, FormDialogComponent, ContentDialogComponent, ReasonDialogComponent, ConfirmDialogComponent, AppTabsComponent, MenuModule, StatusStampComponent, MoneyPipe, DatetimePipe, EnumLabelPipe, ActionButtonComponent],
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
     <app-page-header [title]="'custody.mine.title' | translate" accent="custodies" iconName="wallet">
@@ -91,7 +91,10 @@ const OPEN_STATUSES = ['accepted', 'active', 'partially_returned', 'closed'];
           <app-action-button kind="more" label="common.more" size="small" (action)="moreMenu.toggle($event)" />
           <p-menu #moreMenu appendTo="body" [model]="menuItems()" popup="true" />
         }
-        <p-button [label]="'custody.mine.request_new' | translate" size="small" routerLink="/custodies/new" />
+        <app-action-button kind="viewMovements" label="custody.my_movements.title" size="small" [route]="['/custodies/mine/movements']" />
+        @if (isAgent()) {
+          <app-action-button kind="create" label="custody.mine.request_new" size="small" [route]="['/custodies/new']" />
+        }
       </div>
     </app-page-header>
 
@@ -102,6 +105,7 @@ const OPEN_STATUSES = ['accepted', 'active', 'partially_returned', 'closed'];
           <app-stat-tile [label]="'custody.mine.amount'" [value]="stat('total_amount')" [money]="true" iconName="money" accent="custodies" />
           <app-stat-tile [label]="'custody.mine.spent'" [value]="stat('total_spent')" [money]="true" iconName="expense" accent="custodies" />
           <app-stat-tile [label]="'custody.mine.total'" [value]="stat('total_custodies')" iconName="sum" accent="custodies" />
+          <app-stat-tile [label]="'custody.tracking.returned_total'" [value]="stat('total_returned')" [money]="true" iconName="return" accent="custodies" />
           @if (parseFloatStat('frozen') > 0) {
             <app-stat-tile [label]="'dashboard.agent.frozen'" [value]="stat('frozen')" [money]="true" [inset]="true" iconName="clock" accent="custodies" />
           }
@@ -448,11 +452,11 @@ export class MyCustodiesPage {
       return cached;
     }
     const items: MenuItem[] = [
-      { label: this.translate.instant('custody.mine.tx_button'), command: () => { this.openTransactions(row.id); } },
+      { label: this.translate.instant('custody.mine.tx_button'), icon: iconClass('list-check'), command: () => { this.openTransactions(row.id); } },
     ];
-    if (row.status === 'accepted' || row.status === 'active') {
-      items.push({ label: this.translate.instant('custody.mine.quick_donation'), command: () => { this.donationDlg().open(); this.openDonation(row.id); } });
-      items.push({ label: this.translate.instant('custody.mine.return_to_treasury'), command: () => { this.refundDlg().open(); this.openRefund(row.id); } });
+    if (['accepted', 'active', 'partially_returned'].includes(row.status)) {
+      items.push({ label: this.translate.instant('custody.mine.quick_donation'), icon: iconClass('money'), command: () => { this.donationDlg().open(); this.openDonation(row.id); } });
+      items.push({ label: this.translate.instant('custody.mine.return_to_treasury'), icon: iconClass('treasury'), command: () => { this.refundDlg().open(); this.openRefund(row.id); } });
     }
     this.rowMenus.set(row, items);
     return items;
@@ -463,23 +467,23 @@ export class MyCustodiesPage {
     const items: MenuItem[] = [];
     if (this.showQuickActions()) {
       items.push({
-        label: this.translate.instant('custody.mine.quick_donation'),
+        label: this.translate.instant('custody.mine.quick_donation'), icon: iconClass('money'),
         command: () => { this.donationDlg().open(); this.openDonation(); },
       });
       if (this.isAgent()) {
         items.push({
-          label: this.translate.instant('custody.mine.recover'),
+          label: this.translate.instant('custody.mine.recover'), icon: iconClass('return'),
           command: () => { this.recoveryDlg().open(); this.openRecovery(); },
         });
       }
       items.push({
-        label: this.translate.instant('custody.mine.return_to_treasury'),
+        label: this.translate.instant('custody.mine.return_to_treasury'), icon: iconClass('treasury'),
         command: () => { this.refundDlg().open(); this.openRefund(); },
       });
     }
     if (this.showExternalReceipt()) {
       items.push({
-        label: this.translate.instant('custody.mine.external_receipt'),
+        label: this.translate.instant('custody.mine.external_receipt'), icon: iconClass('download'),
         command: () => { this.externalDialog().open(); },
       });
     }
@@ -524,13 +528,14 @@ export class MyCustodiesPage {
 
   readonly refundOptions = computed<CustodyOption[]>(() =>
     this.openCustodies()
-      .filter((c) => ['accepted', 'partially_returned', 'closed'].includes(c.status) && this.parseFloat(c.remaining) > 0)
+      .filter((c) => this.parseFloat(c.remaining) > 0)
       .map((c) => ({ id: c.id, label: this.optionLabel(c), remaining: c.remaining })));
 
   readonly receiveCustodyOptions = computed<CustodyOption[]>(() => [
     this.autoOption,
     ...this.custodies()
-      .filter((c) => ['accepted', 'active'].includes(c.status))
+      // the server takes an open custody of the sender's treasury only
+      .filter((c) => ['accepted', 'active', 'partially_returned'].includes(c.status) && c.treasury_id === (this.receiveTransfer()?.treasury_id ?? c.treasury_id))
       .map((c) => ({ id: c.id, label: this.optionLabel(c), remaining: c.remaining })),
   ]);
 

@@ -205,11 +205,11 @@ final class ReportController extends Controller
         return ListExport::stream($request, $rows, [
             ['key' => 'name', 'label' => 'اسم الباحث'],
             ['key' => 'total_cases', 'label' => 'عدد الحالات', 'numeric' => true, 'total' => true],
-            ['key' => 'approved', 'label' => 'موافق عليها', 'numeric' => true, 'total' => true],
+            ['key' => 'approved', 'label' => 'مقبولة', 'numeric' => true, 'total' => true],
             ['key' => 'rejected', 'label' => 'مرفوضة', 'numeric' => true, 'total' => true],
             ['key' => 'pending', 'label' => 'قيد الانتظار', 'numeric' => true, 'total' => true],
             ['key' => 'total_spent', 'label' => 'إجمالي المصروف', 'numeric' => true, 'total' => true],
-            ['key' => 'approval_rate', 'label' => 'نسبة الموافقة', 'numeric' => true],
+            ['key' => 'approval_rate', 'label' => 'نسبة القبول', 'numeric' => true],
         ], 'report-researchers');
     }
 
@@ -263,8 +263,8 @@ final class ReportController extends Controller
         return ListExport::stream($request, $rows, [
             ['key' => 'label', 'label' => 'المحافظة'],
             ['key' => 'total', 'label' => 'إجمالي الحالات', 'numeric' => true, 'total' => true],
-            ['key' => 'approved', 'label' => 'موافق عليها', 'numeric' => true, 'total' => true],
-            ['key' => 'pending', 'label' => 'معلقة', 'numeric' => true, 'total' => true],
+            ['key' => 'approved', 'label' => 'مقبولة', 'numeric' => true, 'total' => true],
+            ['key' => 'pending', 'label' => 'قيد الانتظار', 'numeric' => true, 'total' => true],
             ['key' => 'rejected', 'label' => 'مرفوضة', 'numeric' => true, 'total' => true],
             ['key' => 'expenses_total', 'label' => 'إجمالي المصروفات', 'numeric' => true, 'total' => true],
             ['key' => 'average', 'label' => 'متوسط الصرف', 'numeric' => true],
@@ -362,7 +362,7 @@ final class ReportController extends Controller
             ['key' => 'case', 'label' => 'الحالة'],
             ['key' => 'item', 'label' => 'البند'],
             ['key' => 'category', 'label' => 'الفئة'],
-            ['key' => 'user', 'label' => 'المسجل من'],
+            ['key' => 'user', 'label' => 'سجّله'],
             ['key' => 'amount', 'label' => 'المبلغ', 'numeric' => true, 'total' => true],
             ['key' => 'description', 'label' => 'الوصف'],
         ], 'report-social-case-expenses');
@@ -446,12 +446,12 @@ final class ReportController extends Controller
 
         return ListExport::stream($request, $rows, [
             ['key' => 'name', 'label' => 'اسم المندوب'],
-            ['key' => 'total_custodies', 'label' => 'عدد العهدات', 'numeric' => true, 'total' => true],
+            ['key' => 'total_custodies', 'label' => 'عدد العهد', 'numeric' => true, 'total' => true],
             ['key' => 'active_custodies', 'label' => 'النشطة', 'numeric' => true],
             ['key' => 'closed_custodies', 'label' => 'المغلقة', 'numeric' => true],
             ['key' => 'total_received', 'label' => 'المستلم', 'numeric' => true, 'total' => true],
             ['key' => 'total_spent', 'label' => 'المصروف', 'numeric' => true, 'total' => true],
-            ['key' => 'total_returned', 'label' => 'المرتجع', 'numeric' => true, 'total' => true],
+            ['key' => 'total_returned', 'label' => 'المردود', 'numeric' => true, 'total' => true],
             ['key' => 'transferred_in', 'label' => 'تحويلات واردة', 'numeric' => true, 'total' => true],
             ['key' => 'transferred_out', 'label' => 'تحويلات صادرة', 'numeric' => true, 'total' => true],
             ['key' => 'current_balance', 'label' => 'الرصيد الحالي', 'numeric' => true, 'total' => true],
@@ -485,6 +485,7 @@ final class ReportController extends Controller
 
             return [
                 'item' => $item->name,
+                'code' => $item->code,
                 'category' => $item->category?->name,
                 'count' => $count,
                 'total' => $this->money($total),
@@ -554,10 +555,10 @@ final class ReportController extends Controller
         return ListExport::stream($request, $rows, [
             ['key' => 'item', 'label' => 'البند'],
             ['key' => 'category', 'label' => 'الفئة'],
-            ['key' => 'count', 'label' => 'عدد العمليات', 'numeric' => true, 'total' => true],
+            ['key' => 'count', 'label' => 'عدد المصروفات', 'numeric' => true, 'total' => true],
             ['key' => 'total', 'label' => 'الإجمالي', 'numeric' => true, 'total' => true],
             ['key' => 'average', 'label' => 'المتوسط', 'numeric' => true],
-            ['key' => 'percentage', 'label' => 'النسبة المئوية', 'numeric' => true],
+            ['key' => 'percentage', 'label' => 'النسبة', 'numeric' => true],
         ], 'report-expense-items');
     }
 
@@ -605,10 +606,10 @@ final class ReportController extends Controller
             ['key' => 'code', 'label' => 'الكود'],
             ['key' => 'parent', 'label' => 'تحت'],
             ['key' => 'total', 'label' => 'إجمالي المصروفات', 'numeric' => true, 'total' => true],
-            ['key' => 'count', 'label' => 'عدد العمليات', 'numeric' => true],
+            ['key' => 'count', 'label' => 'عدد المصروفات', 'numeric' => true],
             ['key' => 'average', 'label' => 'المتوسط', 'numeric' => true],
             ['key' => 'percentage', 'label' => 'النسبة', 'numeric' => true],
-            ['key' => 'reviewed_by', 'label' => 'المعتمد من قبل'],
+            ['key' => 'reviewed_by', 'label' => 'راجعه'],
         ], 'report-categories-analytics');
     }
 
@@ -822,11 +823,11 @@ final class ReportController extends Controller
 
         return ListExport::stream($request, $rows, [
             ['key' => 'name', 'label' => 'الخزينة'],
-            ['key' => 'donations', 'label' => 'تبرعات داخلة', 'numeric' => true, 'total' => true],
-            ['key' => 'custodies_issued', 'label' => 'عهد مصروفة', 'numeric' => true, 'total' => true],
-            ['key' => 'custodies_returned', 'label' => 'مرتجعات عهد', 'numeric' => true, 'total' => true],
-            ['key' => 'direct_expenses', 'label' => 'مصاريف مباشرة', 'numeric' => true, 'total' => true],
-            ['key' => 'net_transfers', 'label' => 'تحويلات من/إلى خزائن (صافي)', 'numeric' => true],
+            ['key' => 'donations', 'label' => 'التبرعات', 'numeric' => true, 'total' => true],
+            ['key' => 'custodies_issued', 'label' => 'العهد المصروفة', 'numeric' => true, 'total' => true],
+            ['key' => 'custodies_returned', 'label' => 'المردود من العهد', 'numeric' => true, 'total' => true],
+            ['key' => 'direct_expenses', 'label' => 'مصروفات مباشرة', 'numeric' => true, 'total' => true],
+            ['key' => 'net_transfers', 'label' => 'صافي التحويل بين الخزائن', 'numeric' => true],
             ['key' => 'expected_balance', 'label' => 'الرصيد المتوقع', 'numeric' => true, 'total' => true],
             ['key' => 'actual_balance', 'label' => 'الرصيد الفعلي', 'numeric' => true, 'total' => true],
             ['key' => 'difference', 'label' => 'الفرق', 'numeric' => true, 'total' => true],

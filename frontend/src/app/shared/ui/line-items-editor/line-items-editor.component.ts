@@ -13,6 +13,28 @@ export interface LineItem {
   unit_price: number;
 }
 
+/** an expense's stored items as editor rows; a quick expense's free text ({ raw_text }) becomes the first row */
+export function storedLineItems(value: unknown): LineItem[] {
+  if (Array.isArray(value)) {
+    return (value as Partial<LineItem>[]).map((row) => ({
+      description: row.description ?? '',
+      quantity: Number(row.quantity ?? 1),
+      unit_price: Number(row.unit_price ?? 0),
+    }));
+  }
+  const raw = rawLineItems(value);
+  return raw === null ? [] : [{ description: raw, quantity: 1, unit_price: 0 }];
+}
+
+/** the free text of a quick expense's items, or null */
+export function rawLineItems(value: unknown): string | null {
+  if (value !== null && typeof value === 'object' && 'raw_text' in value) {
+    const raw = value.raw_text;
+    return typeof raw === 'string' && raw.trim() !== '' ? raw.trim() : null;
+  }
+  return null;
+}
+
 /**
  * Line items editor (plan 11.10, T4/T5/D3): rows with a running total and a
  * NON-BLOCKING warning when the total differs from the expense amount.

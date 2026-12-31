@@ -102,7 +102,24 @@
     background: var(--z-nav-header-tint);
   }
 
-  .zad .z-sheet-mask {
+  .zad .z-nav-rail-item.is-open {
+    background: rgb(var(--z-nav-text-rgb) / 10%);
+  }
+
+  .zad .z-nav-flyout {
+    --z-nav-active-bg: rgb(var(--brand-ramp-600-rgb) / 10%);
+  }
+
+  .zad.zad-dark .z-nav-flyout {
+    --z-nav-active-bg: rgb(var(--brand-ramp-rgb) / 16%);
+  }
+
+  .zad .z-dock {
+    border: 1px solid rgb(var(--z-nav-text-rgb) / 16%);
+    background: rgb(var(--z-nav-surface-rgb) / 82%);
+  }
+
+  .zad :is(.z-sheet-mask, .z-overlay-mask) {
     background: var(--z-sheet-mask);
   }
 
@@ -114,13 +131,5 @@
     .zad .z-nav-row.is-active .z-nav-star:hover {
       background: rgb(var(--z-nav-active-text-rgb) / 14%);
     }
-  }
-
-  .zad .z-search {
-    background: var(--z-bar-search);
-  }
-
-  .zad .z-search-kbd {
-    background: rgb(var(--z-bar-text-rgb) / 10%);
   }
 }

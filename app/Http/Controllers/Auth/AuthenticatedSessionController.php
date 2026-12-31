@@ -3,6 +3,7 @@
 namespace App\Http\Controllers\Auth;
 
 use App\Http\Controllers\Controller;
+use App\Models\User;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
 
@@ -20,7 +21,14 @@ class AuthenticatedSessionController extends Controller
             'password' => ['required'],
         ]);
 
-        if (Auth::attempt($credentials, $request->boolean('remember'))) {
+        $deactivated = false;
+        $activeOnly = function (User $user) use (&$deactivated): bool {
+            $deactivated = ! $user->is_active; // reached only with the right password
+
+            return ! $deactivated;
+        };
+
+        if (Auth::attemptWhen($credentials, $activeOnly, $request->boolean('remember'))) {
             $request->session()->regenerate();
 
             // Redirect to last visited page or dashboard
@@ -29,7 +37,7 @@ class AuthenticatedSessionController extends Controller
         }
 
         return back()->withErrors([
-            'email' => 'بيانات الدخول غير صحيحة',
+            'email' => $deactivated ? User::DEACTIVATED_MESSAGE : 'بيانات الدخول غير صحيحة',
         ])->onlyInput('email');
     }
 

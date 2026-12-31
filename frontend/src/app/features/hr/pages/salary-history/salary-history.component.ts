@@ -1,10 +1,10 @@
 // Employee salary history (plan 20) — async-page states + the static ledger table (T4-20/21).
+import { ActionButtonComponent } from '@shared/ui/actions/action-button.component';
 import { Component, computed, inject, input, resource } from '@angular/core';
 import { RouterLink } from '@angular/router';
 import { TranslatePipe } from '@ngx-translate/core';
 import { HttpClient } from '@angular/common/http';
 import { firstValueFrom } from 'rxjs';
-import { ButtonModule } from 'primeng/button';
 import { PageHeaderComponent } from '@shared/ui/page-header/page-header.component';
 import { SectionNavComponent } from '@shared/ui/section-nav/section-nav.component';
 import { AsyncPageComponent } from '@shared/ui/async-page/async-page.component';
@@ -20,14 +20,14 @@ interface SalaryRow { id: number; year: number; month: number; base_salary: stri
 @Component({
   selector: 'app-salary-history',
   standalone: true,
-  imports: [SectionNavComponent, 
-    TranslatePipe, RouterLink, ButtonModule,
+  imports: [ActionButtonComponent, SectionNavComponent,
+    TranslatePipe, RouterLink,
     PageHeaderComponent, AsyncPageComponent, DataTableComponent, TableCellDirective, EmptyStateComponent,
     StatusStampComponent, MoneyPipe,
   ],
   template: `
     <app-page-header [title]="'hr.salaries.history_title' | translate" accent="hr" iconName="briefcase">
-      <div actions><p-button [label]="'common.back_to_list' | translate" size="small" [text]="true" routerLink="/hr/employees" /></div>
+      <div actions><app-action-button kind="back" label="common.back_to_list" size="small" [route]="['/hr/employees']" /></div>
     </app-page-header>
 
     <app-section-nav module="hr" />

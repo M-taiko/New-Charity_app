@@ -249,13 +249,13 @@ test.describe('N-05 on the real form', () => {
 
     // a Word document: the expense forms take it, this endpoint does not
     await picker.setInputFiles({ name: 'offer.docx', mimeType: 'application/vnd.openxmlformats-officedocument.wordprocessingml.document', buffer: Buffer.alloc(2_000) });
-    await expect(field.locator('.field__error')).toHaveText(/نوع الملف غير مدعوم/);
+    await expect(field.locator('.field__error')).toHaveText(/نوع الملف غير مناسب/);
     await expect(field.locator('.attachment-field__preview')).toHaveCount(0);
     expect(posts).toEqual([]);
 
     // an oversized PDF is refused at once — it used to be sent and refused by the server
     await picker.setInputFiles({ name: 'big.pdf', mimeType: 'application/pdf', buffer: Buffer.alloc(LIMIT + 40_000, 0x25) });
-    await expect(field.locator('.field__error')).toHaveText(/أكبر من الحد المسموح/);
+    await expect(field.locator('.field__error')).toHaveText(/حجم الملف أكبر من/);
     await expect(field.locator('.attachment-field__preview')).toHaveCount(0);
     expect(posts).toEqual([]);
 
@@ -294,7 +294,7 @@ test.describe('N-05 on the real form', () => {
     expect(await field.locator('p-button.attachment-field__capture').evaluate((el) => getComputedStyle(el).display)).toBe('none');
     await expect(field.locator('input[capture]')).toHaveAttribute('tabindex', '-1');
     await expect(field.locator('p-fileupload')).toBeVisible();
-    await expect(field.locator('.field__hint')).toHaveText('PDF أو JPG أو PNG أو DOC أو DOCX — بحد أقصى 2 ميجابايت — رفع ملف جديد يستبدل الملف الحالي');
+    await expect(field.locator('.field__hint')).toHaveText('PDF أو JPG أو PNG أو DOC أو DOCX، بحد أقصى 2 ميجابايت. الملف الجديد يحل محل الحالي');
     // the capture input still works where a desktop user reaches it: a shrunk photo, no camera needed
     const photo = await paintPhoto(page, 6 * 1_048_576);
     await field.locator('input[capture]').setInputFiles({ name: 'desk.jpg', mimeType: 'image/jpeg', buffer: photo.buffer });

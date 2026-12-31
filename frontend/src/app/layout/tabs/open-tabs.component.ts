@@ -114,7 +114,7 @@ export class OpenTabsComponent {
     }
     const kept =
       event.ctrlKey || event.metaKey
-        ? target.closest('a.z-nav-link, a.z-nav-root-link')
+        ? target.closest('a.z-nav-link, a.z-nav-root-link, a.z-nav-rail-item:not([data-zad-flyout])')
         : null;
     const link = tab ?? kept;
     const href = link?.getAttribute('href');

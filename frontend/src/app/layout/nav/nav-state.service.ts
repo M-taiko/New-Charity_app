@@ -48,7 +48,7 @@ export class NavStateService {
       return EMPTY_NAV_MODEL;
     }
     const maySee = (item: NavItem): boolean =>
-      !item.hiddenWhen?.(abilities) && (!item.requires || this.auth.can(item.requires));
+      !item.hiddenWhen?.(abilities) && (!item.requires || [item.requires].flat().some((ability) => this.auth.can(ability)));
     return buildNavModel(visibleNavGroups(NAV_GROUPS, maySee));
   });
 

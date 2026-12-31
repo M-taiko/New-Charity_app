@@ -8,6 +8,7 @@ use App\Models\Expense;
 use App\Models\ExpenseEditRequest;
 use App\Models\TreasuryTransaction;
 use App\Models\Notification;
+use App\Models\SalaryCalculation;
 use App\Models\User;
 use Illuminate\Support\Carbon;
 use Illuminate\Support\Facades\DB;
@@ -84,9 +85,26 @@ class TreasuryService
         });
     }
 
+    /**
+     * Lock a custody that still waits for a decision. A second click, a second
+     * reviewer or a stale page stops here instead of moving the money again.
+     */
+    private function lockPendingCustody($custody): Custody
+    {
+        $locked = Custody::where('id', $custody->id)->lockForUpdate()->firstOrFail();
+
+        if ($locked->status !== 'pending') {
+            throw new \Exception('العهدة يجب أن تكون في حالة انتظار');
+        }
+
+        return $locked;
+    }
+
     public function acceptCustody($custody)
     {
         return DB::transaction(function () use ($custody) {
+            $custody = $this->lockPendingCustody($custody);
+
             // Ensure this is only for agent-initiated requests
             if ($custody->initiated_by !== 'agent') {
                 throw new \Exception('هذه العملية متاحة فقط لطلبات العهد من المندوب');
@@ -131,6 +149,9 @@ class TreasuryService
     public function acceptPersonalCustodyFromTreasury($custody, $treasury)
     {
         return DB::transaction(function () use ($custody, $treasury) {
+            $custody = $this->lockPendingCustody($custody);
+            $treasury = Treasury::where('id', $treasury->id)->lockForUpdate()->first();
+
             // Ensure this is a personal custody (treasury_id is null)
             if ($custody->treasury_id !== null) {
                 throw new \Exception('هذه العملية متاحة فقط للعهد الشخصية');
@@ -187,6 +208,8 @@ class TreasuryService
     public function acceptCustodyWithDistribution($custody, $distribution)
     {
         return DB::transaction(function () use ($custody, $distribution) {
+            $custody = $this->lockPendingCustody($custody);
+
             // Ensure this is only for agent-initiated requests
             if ($custody->initiated_by !== 'agent') {
                 throw new \Exception('هذه العملية متاحة فقط لطلبات العهد من المندوب');
@@ -252,10 +275,14 @@ class TreasuryService
     public function acceptCustodyFromTreasury($custody, $treasury)
     {
         return DB::transaction(function () use ($custody, $treasury) {
+            $custody = $this->lockPendingCustody($custody);
+
             // Ensure this is only for agent-initiated requests
             if ($custody->initiated_by !== 'agent') {
                 throw new \Exception('هذه العملية متاحة فقط لطلبات العهد من المندوب');
             }
+
+            $treasury = Treasury::where('id', $treasury->id)->lockForUpdate()->first();
 
             // Check if selected treasury has sufficient balance
             if ($treasury->balance < $custody->amount) {
@@ -304,16 +331,23 @@ class TreasuryService
     public function receiveCustody($custody)
     {
         return DB::transaction(function () use ($custody) {
+            // Lock the custody and treasury for update to prevent race conditions
+            $custody = Custody::where('id', $custody->id)->lockForUpdate()->first();
+
             if ($custody->status !== 'accepted') {
                 throw new \Exception('العهدة يجب أن تكون في حالة مقبولة قبل الاستقبال');
             }
 
-            // Lock the custody and treasury for update to prevent race conditions
-            $custody = Custody::where('id', $custody->id)->lockForUpdate()->first();
             $treasury = Treasury::where('id', $custody->treasury_id)->lockForUpdate()->first();
 
+            // An approval that chose the treasuries has already taken the money out
+            // of them (acceptCustodyWithDistribution / acceptCustodyFromTreasury)
+            $alreadyPaidOut = TreasuryTransaction::where('custody_id', $custody->id)
+                ->where('type', 'custody_out')
+                ->exists();
+
             // Check if treasury has sufficient balance
-            if ($treasury->balance < $custody->amount) {
+            if (!$alreadyPaidOut && $treasury->balance < $custody->amount) {
                 throw new \Exception(
                     "❌ لا يمكن صرف العهدة للمندوب\n\n" .
                     $this->insufficientBalanceError($treasury->balance, $custody->amount, 'صرف العهدة')
@@ -321,7 +355,9 @@ class TreasuryService
             }
 
             // Deduct from treasury
-            $treasury->decrement('balance', $custody->amount);
+            if (!$alreadyPaidOut) {
+                $treasury->decrement('balance', $custody->amount);
+            }
 
             // Update status and received timestamp
             $custody->update([
@@ -330,15 +366,17 @@ class TreasuryService
             ]);
 
             // Create transaction record
-            TreasuryTransaction::create([
-                'treasury_id' => $custody->treasury_id,
-                'type' => 'custody_out',
-                'amount' => $custody->amount,
-                'description' => "صرف عهدة للمندوب {$custody->agent->name}",
-                'user_id' => $custody->agent_id,
-                'custody_id' => $custody->id,
-                'transaction_date' => now(),
-            ]);
+            if (!$alreadyPaidOut) {
+                TreasuryTransaction::create([
+                    'treasury_id' => $custody->treasury_id,
+                    'type' => 'custody_out',
+                    'amount' => $custody->amount,
+                    'description' => "صرف عهدة للمندوب {$custody->agent->name}",
+                    'user_id' => $custody->agent_id,
+                    'custody_id' => $custody->id,
+                    'transaction_date' => now(),
+                ]);
+            }
 
             // Notify agent that funds were transferred
             $this->notifyUser(
@@ -357,6 +395,8 @@ class TreasuryService
     public function rejectCustody($custody, $reason = null)
     {
         return DB::transaction(function () use ($custody, $reason) {
+            $custody = $this->lockPendingCustody($custody);
+
             // Ensure this is only for agent-initiated requests
             if ($custody->initiated_by !== 'agent') {
                 throw new \Exception('هذه العملية متاحة فقط لطلبات العهد من المندوب');
@@ -529,6 +569,8 @@ class TreasuryService
     public function agentRejectCustody($custody, $reason = null)
     {
         return DB::transaction(function () use ($custody, $reason) {
+            $custody = Custody::where('id', $custody->id)->lockForUpdate()->first();
+
             // Validation
             if ($custody->initiated_by !== 'accountant') {
                 throw new \Exception('هذه العملية متاحة فقط للعهد المرسلة من المحاسب');
@@ -574,7 +616,7 @@ class TreasuryService
     public function recordExpense($custodyId, $userId, $amount, $type, $description, $location, $socialCaseId = null)
     {
         return DB::transaction(function () use ($custodyId, $userId, $amount, $type, $description, $location, $socialCaseId) {
-            $custody = Custody::findOrFail($custodyId);
+            $custody = Custody::where('id', $custodyId)->lockForUpdate()->firstOrFail();
 
             if ($custody->getRemainingBalance() < $amount) {
                 throw new \Exception('الرصيد غير كافي');
@@ -620,9 +662,25 @@ class TreasuryService
         });
     }
 
+    /**
+     * A return never exceeds what the custody still holds — checked on the
+     * locked row, at the moment the money moves.
+     */
+    public function assertReturnable(Custody $custody, $amount): void
+    {
+        $remaining = round((float) $custody->getRemainingBalance(), 2);
+
+        if (round((float) $amount, 2) > $remaining) {
+            throw new \Exception('المبلغ يتجاوز الرصيد المتاح (' . number_format($remaining, 2) . ' ج.م)');
+        }
+    }
+
     public function requestReturnCustody($custody, $returnedAmount)
     {
         return DB::transaction(function () use ($custody, $returnedAmount) {
+            $custody = Custody::where('id', $custody->id)->lockForUpdate()->firstOrFail();
+            $this->assertReturnable($custody, $returnedAmount);
+
             // Store as pending return
             $custody->increment('pending_return', $returnedAmount);
             // Status remains as 'accepted' - it's just marked as pending return internally
@@ -664,6 +722,9 @@ class TreasuryService
             $treasury = Treasury::where('id', $treasuryId)->lockForUpdate()->first();
 
             $returnedAmount = $custody->pending_return;
+            if ($returnedAmount <= 0) {
+                throw new \Exception('لا يوجد مبلغ معلق للموافقة عليه');
+            }
 
             // Move from pending to confirmed returned
             $custody->update([
@@ -740,6 +801,8 @@ class TreasuryService
             // Lock the custody and treasury for update
             $custody = Custody::where('id', $custody->id)->lockForUpdate()->first();
             $treasury = Treasury::where('id', $custody->treasury_id)->lockForUpdate()->first();
+
+            $this->assertReturnable($custody, $returnedAmount);
 
             $custody->increment('returned', $returnedAmount);
 
@@ -1257,6 +1320,12 @@ class TreasuryService
     public function deleteExpense(Expense $expense, int $userId): void
     {
         DB::transaction(function () use ($expense, $userId) {
+            // the live row: a second delete of the same expense must not give its money back again
+            $expense = Expense::where('id', $expense->id)->lockForUpdate()->first();
+            if (!$expense) {
+                throw new \Exception('تم حذف هذا المصروف بالفعل');
+            }
+
             if ((string) $expense->source === 'treasury' && $expense->treasury_id) {
                 $treasury = Treasury::where('id', $expense->treasury_id)->lockForUpdate()->first();
                 if ($treasury) {
@@ -1310,6 +1379,10 @@ class TreasuryService
                 ->where('type', 'expense')
                 ->delete();
 
+            // مرتب صُرف بهذا المصروف: يعود "معتمداً" ليُصرف من جديد بعد أن رجع المبلغ للخزينة
+            SalaryCalculation::where('expense_id', $expense->id)
+                ->update(['status' => 'approved', 'paid_at' => null, 'expense_id' => null]);
+
             // إشعارات تشير إلى مصروف محذوف = صفحة 404 عند الضغط عليها
             Notification::where('related_id', $expense->id)
                 ->whereIn('related_type', ['expense', 'Expense'])
@@ -1322,6 +1395,132 @@ class TreasuryService
 
             $expense->delete();
         });
+    }
+
+    /**
+     * Change the amount of a custody (management edit). When a treasury has paid
+     * it out, the difference is taken from — or given back to — that treasury,
+     * and the pay-out row follows, so the reconciliation stays balanced. A custody
+     * nobody paid yet (pending) or funded from outside moves no treasury money.
+     *
+     * @throws \Exception when the treasury cannot cover a raise, or a cut goes below what was used
+     */
+    public function changeCustodyAmount(Custody $custody, $amount, ?string $notes, int $userId): Custody
+    {
+        return DB::transaction(function () use ($custody, $amount, $notes, $userId) {
+            $custody = Custody::where('id', $custody->id)->lockForUpdate()->firstOrFail();
+            $diff = round((float) $amount - (float) $custody->amount, 2);
+
+            if ($diff !== 0.0) {
+                $payouts = TreasuryTransaction::where('custody_id', $custody->id)
+                    ->where('type', 'custody_out')
+                    ->orderByDesc('id')
+                    ->lockForUpdate()
+                    ->get();
+
+                if ($payouts->isNotEmpty()) {
+                    $remaining = round((float) $custody->getRemainingBalance(), 2);
+                    if (-$diff > $remaining) {
+                        throw new \Exception('لا يمكن تخفيض مبلغ العهدة بأكثر من رصيدها المتبقي (' . number_format($remaining, 2) . ' ج.م)');
+                    }
+
+                    $this->adjustPayouts($payouts, $diff);
+                }
+            }
+
+            $custody->update(['amount' => $amount, 'notes' => $notes]);
+
+            if ($diff !== 0.0 && $payouts->isNotEmpty()) {
+                $this->settleCustodyStatus($custody->fresh(), $userId, 'بعد تعديل مبلغ العهدة');
+            }
+
+            return $custody;
+        });
+    }
+
+    /**
+     * A raise is paid by the treasury of the latest pay-out; a cut goes back to the
+     * treasuries that paid, latest first — never more to one than it had paid.
+     *
+     * @param \Illuminate\Support\Collection<int, TreasuryTransaction> $payouts
+     */
+    private function adjustPayouts($payouts, float $diff): void
+    {
+        $left = $diff;
+
+        foreach ($payouts as $payout) {
+            $part = $left > 0 ? $left : max($left, -round((float) $payout->amount, 2));
+            $this->moveTreasuryBalance((int) $payout->treasury_id, $part, 'تعديل مبلغ العهدة');
+            $payout->update(['amount' => round((float) $payout->amount + $part, 2)]);
+
+            $left = round($left - $part, 2);
+            if ($left === 0.0) {
+                return;
+            }
+        }
+
+        throw new \Exception('التخفيض المطلوب أكبر من المبلغ الذي صرفته الخزينة لهذه العهدة');
+    }
+
+    /** Take $diff out of a treasury (a negative $diff goes back into it), on the locked row. */
+    private function moveTreasuryBalance(int $treasuryId, float $diff, string $operation): void
+    {
+        $treasury = Treasury::where('id', $treasuryId)->lockForUpdate()->first();
+        if (!$treasury) {
+            throw new \Exception('الخزينة المرتبطة بهذا المبلغ غير موجودة');
+        }
+
+        if ($diff > 0 && $treasury->balance < $diff) {
+            throw new \Exception($this->insufficientBalanceError($treasury->balance, $diff, $operation));
+        }
+
+        $treasury->decrement('balance', $diff);
+    }
+
+    /** The usual rule after a balance changes: close at zero, reopen when there is money again. */
+    private function settleCustodyStatus(Custody $custody, int $userId, string $reason): void
+    {
+        $remaining = round((float) $custody->getRemainingBalance(), 2);
+
+        if ($remaining <= 0 && (float) $custody->pending_transfer_out <= 0 && (float) $custody->pending_return <= 0
+            && in_array($custody->status, ['active', 'partially_returned'], true)) {
+            $custody->update(['status' => 'closed']);
+            TreasuryTransaction::create([
+                'treasury_id' => $custody->treasury_id,
+                'type' => 'custody_close',
+                'amount' => 0,
+                'description' => "إقفال عهدة #$custody->id للمندوب {$custody->agent->name} (رصيد صفر)",
+                'user_id' => $userId,
+                'custody_id' => $custody->id,
+                'transaction_date' => now(),
+            ]);
+
+            return;
+        }
+
+        $this->reopenCustodyWithBalance($custody, $userId, $reason);
+    }
+
+    /**
+     * A new amount for an expense paid straight from a treasury: the difference
+     * moves the treasury's balance and the expense's own row follows. Called
+     * inside the caller's transaction, before the expense itself is saved.
+     */
+    public function changeTreasuryExpenseAmount(Expense $expense, float $newAmount): void
+    {
+        if ((string) $expense->source !== 'treasury' || !$expense->treasury_id) {
+            return;
+        }
+
+        // what the treasury really paid is its own row — an edit made before this rule moved only the expense
+        $transaction = TreasuryTransaction::where('expense_id', $expense->id)
+            ->where('type', 'expense')->lockForUpdate()->first();
+        $diff = round($newAmount - (float) ($transaction?->amount ?? $expense->amount), 2);
+
+        if ($diff !== 0.0) {
+            $this->moveTreasuryBalance((int) $expense->treasury_id, $diff, 'تعديل مبلغ المصروف');
+            $transaction?->update(['amount' => $newAmount]);
+        }
     }
 
     /**
@@ -1517,11 +1716,13 @@ class TreasuryService
     public function transferBetweenTreasuries($fromTreasuryId, $toTreasuryId, $amount, $description, $userId)
     {
         return DB::transaction(function () use ($fromTreasuryId, $toTreasuryId, $amount, $description, $userId) {
-            // Validate both treasuries exist
-            $fromTreasury = Treasury::findOrFail($fromTreasuryId);
-            $toTreasury = Treasury::findOrFail($toTreasuryId);
+            // Validate both treasuries exist — locked in id order, so two opposite transfers cannot deadlock
+            $treasuries = Treasury::whereIn('id', [$fromTreasuryId, $toTreasuryId])
+                ->orderBy('id')->lockForUpdate()->get()->keyBy('id');
+            $fromTreasury = $treasuries->get((int) $fromTreasuryId) ?? Treasury::findOrFail($fromTreasuryId);
+            $toTreasury = $treasuries->get((int) $toTreasuryId) ?? Treasury::findOrFail($toTreasuryId);
 
-            if ($fromTreasuryId === $toTreasuryId) {
+            if ((int) $fromTreasuryId === (int) $toTreasuryId) {
                 throw new \Exception('لا يمكن تحويل الأموال إلى نفس الخزينة');
             }
 

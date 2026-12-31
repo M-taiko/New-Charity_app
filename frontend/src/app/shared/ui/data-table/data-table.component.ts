@@ -1,3 +1,4 @@
+import { iconClass } from '@shared/ui/icon/icon-class';
 import {
   ChangeDetectionStrategy,
   Component,
@@ -1154,13 +1155,13 @@ export class DataTableComponent implements OnInit {
     const items: MenuItem[] = [];
     if (this.effectiveExportPath() !== '') {
       items.push(
-        { label: this.translate.instant('common.export_excel'), command: () => { void this.downloadExport('xlsx'); } },
-        { label: this.translate.instant('common.export_pdf'), command: () => { void this.downloadExport('pdf'); } },
+        { label: this.translate.instant('common.export_excel'), icon: iconClass('file-excel'), command: () => { void this.downloadExport('xlsx'); } },
+        { label: this.translate.instant('common.export_pdf'), icon: iconClass('file-pdf'), command: () => { void this.downloadExport('pdf'); } },
       );
     }
     if (this.printable()) {
       // ONE print action, always portrait
-      items.push({ label: this.translate.instant('common.print'), command: () => { this.printTable(); } });
+      items.push({ label: this.translate.instant('common.print'), icon: iconClass('print'), command: () => { this.printTable(); } });
     }
     if (items.length > 0) {
       items.push({ separator: true });
@@ -1168,9 +1169,10 @@ export class DataTableComponent implements OnInit {
     items.push(
       {
         label: this.translate.instant(this.density() === 'compact' ? 'common.density_comfortable' : 'common.density_compact'),
+        icon: iconClass('bars'),
         command: () => { this.toggleDensity(); },
       },
-      { label: this.translate.instant('common.reset_layout'), command: () => { this.resetState(); } },
+      { label: this.translate.instant('common.reset_layout'), icon: iconClass('undo'), command: () => { this.resetState(); } },
     );
     return items;
   });

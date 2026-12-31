@@ -22,25 +22,33 @@ import { apiFailure } from '@shared/lib/server-field-errors';
 import type { ActionResponse, ItemResponse } from '@shared/models/api.models';
 import { ActionButtonComponent } from '@shared/ui/actions/action-button.component';
 
+import { FormsModule } from '@angular/forms';
+import { SelectModule } from 'primeng/select';
+import { FormDialogComponent } from '@shared/ui/form-dialog/form-dialog.component';
+import { FieldComponent } from '@shared/ui/field/field.component';
+
 interface TransferDetail {
   id: number; sender: string | null; receiver: string | null; custody_id: number | null;
   amount: string; status: string; notes: string | null; rejection_reason: string | null;
   requested_at: string | null; decided_at: string | null; decided_by: string | null;
   cancelled_at: string | null; cancelled_by: string | null;
   can_decide: boolean; can_cancel: boolean;
-  custody?: { id: number; agent: string | null; treasury: string | null; amount: string; remaining: string; frozen: string };
+  received_custody_id?: number | null;
+  custody?: { id: number; agent: string | null; treasury: string | null; treasury_id?: number | null; amount: string; remaining: string; frozen: string };
 }
+
+interface OwnCustody { id: number; status: string; treasury_id: number | null; remaining: string }
 
 @Component({
   selector: 'app-transfer-detail',
   standalone: true,
-  imports: [TranslatePipe, RouterLink, ButtonModule, PageHeaderComponent, AsyncPageComponent, KeyValueListComponent, StatusStampComponent, ReasonDialogComponent, ConfirmDialogComponent, MoneyPipe, ActionButtonComponent, IconComponent, TimelineComponent],
+  imports: [FormsModule, SelectModule, FormDialogComponent, FieldComponent, TranslatePipe, RouterLink, ButtonModule, PageHeaderComponent, AsyncPageComponent, KeyValueListComponent, StatusStampComponent, ReasonDialogComponent, ConfirmDialogComponent, MoneyPipe, ActionButtonComponent, IconComponent, TimelineComponent],
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
     <app-page-header [title]="'transfer.detail.title' | translate" [subtitle]="'#' + id()" accent="custodies" iconName="transfer">
       <div actions class="u-flex u-gap-2">
         @if (canDecide()) {
-          <app-action-button kind="accept" label="transfer.detail.accept" size="small" (action)="acceptDialog.open()" [loading]="sending()" />
+          <app-action-button kind="accept" label="transfer.detail.accept" size="small" (action)="openAccept()" [loading]="sending()" />
           <app-action-button kind="reject" label="transfer.detail.reject" size="small" (action)="rejectDialog.open()" />
         }
         @if (canCancel()) {
@@ -78,6 +86,11 @@ interface TransferDetail {
                 <div class="transfer-detail__party transfer-detail__party--to">
                   <span class="transfer-detail__role">{{ 'glossary.receiver' | translate }}</span>
                   <span class="transfer-detail__name">{{ t.receiver ?? '—' }}</span>
+                  @if (t.received_custody_id) {
+                    <a class="transfer-detail__custody" [routerLink]="['/custodies', t.received_custody_id]">
+                      {{ 'transfer.detail.received_custody' | translate }} <span class="u-bidi">#{{ t.received_custody_id }}</span>
+                    </a>
+                  }
                 </div>
               </div>
               <div class="transfer-detail__state">
@@ -133,16 +146,22 @@ interface TransferDetail {
       (submit)="submitReject($event)"
     />
 
-    <!-- accept takes no input — a plain confirm (T4-01) -->
-    <app-confirm-dialog
-      #acceptDialog
+    <!-- accept: into the oldest open custody, a new one, or the one picked here -->
+    <app-form-dialog
       [header]="'transfer.detail.accept' | translate"
-      [message]="'transfer.detail.accept_confirm'"
-      [confirmLabel]="'transfer.detail.accept' | translate"
-      confirmKind="accept"
+      [submitLabel]="'transfer.detail.accept' | translate"
       [details]="decisionDetails()"
-      (confirmed)="accept()"
-    />
+      [sending]="sending()"
+      [error]="actionError()"
+      [(visible)]="acceptOpen"
+      (submit)="accept()"
+    >
+      <app-field label="custody.mine.receive_transfer_dialog.custody" controlId="accept-custody">
+        <p-select [ariaLabelledBy]="'accept-custody-label'" appendTo="body" inputId="accept-custody" [options]="custodyOptions()" optionLabel="label" optionValue="id"
+          [(ngModel)]="targetCustodyId" name="custody_id" styleClass="u-full" />
+        <span class="field__hint">{{ 'custody.mine.receive_transfer_dialog.hint' | translate }}</span>
+      </app-field>
+    </app-form-dialog>
 
     <!-- T6-80: the sender (or a manager) cancels a pending transfer -->
     <app-confirm-dialog
@@ -184,6 +203,35 @@ export class TransferDetailPage {
       return null;
     }
   });
+
+  readonly acceptOpen = signal(false);
+  /** 0 = let the server choose: the oldest open custody of the same treasury, or a new one */
+  readonly targetCustodyId = signal(0);
+
+  /** my open custodies, loaded when the accept opens */
+  private readonly myCustodies = resource<OwnCustody[], true | undefined>({
+    params: () => (this.acceptOpen() ? true : undefined),
+    loader: () =>
+      firstValueFrom(this.http.get<ItemResponse<{ custodies: OwnCustody[] }>>('/custodies/mine'))
+        .then((res) => res.data.custodies)
+        .catch(() => []),
+  });
+
+  readonly custodyOptions = computed(() => {
+    const treasury = this.safeValue()?.custody?.treasury_id;
+    return [
+      { id: 0, label: this.t('custody.mine.receive_transfer_dialog.auto') },
+      ...(this.myCustodies.value() ?? [])
+        .filter((c) => ['accepted', 'active', 'partially_returned'].includes(c.status) && c.treasury_id === treasury)
+        .map((c) => ({ id: c.id, label: `#${c.id} - ${this.moneyPipe.transform(c.remaining)}` })),
+    ];
+  });
+
+  openAccept(): void {
+    this.actionError.set(null);
+    this.targetCustodyId.set(0);
+    this.acceptOpen.set(true);
+  }
 
   /** the accept/reject header actions belong to the receiver only */
   readonly canDecide = computed(() => this.safeValue()?.can_decide === true);
@@ -283,7 +331,7 @@ export class TransferDetailPage {
     return this.translate.instant(key);
   }
 
-  /** POST approve — keeps the custody_id payload the API expects (T26/T32) */
+  /** POST approve — custody_id is one of MY custodies, and only when I picked it */
   accept(): void {
     if (this.sending()) {
       return;
@@ -291,15 +339,17 @@ export class TransferDetailPage {
     this.sending.set(true);
     void firstValueFrom(
       this.http.post<ActionResponse>(`/custody-transfers/${this.id()}/approve`, {
-        custody_id: this.safeValue()?.custody_id,
+        ...(this.targetCustodyId() === 0 ? {} : { custody_id: this.targetCustodyId() }),
       }),
     ).then((res) => {
       this.sending.set(false);
+      this.acceptOpen.set(false);
       this.toast.success(res.message);
       this.data.reload();
     }).catch((err: unknown) => {
       this.sending.set(false);
-      this.toast.apiError((err as HttpErrorResponse).error?.message ?? '', (err as HttpErrorResponse).error?.code);
+      this.actionError.set(err instanceof HttpErrorResponse ? err : null);
+      this.toast.apiError((err as HttpErrorResponse).error?.message ?? 'errors.generic', (err as HttpErrorResponse).error?.code);
     });
   }
 

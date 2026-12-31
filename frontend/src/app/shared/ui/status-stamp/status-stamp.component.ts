@@ -20,6 +20,7 @@ const STAMP_SHAPES: Record<string, { variant: string; icon: string }> = {
   pending_return: { variant: 'pending', icon: 'hourglass' },
   // transfers / requests
   approved: { variant: 'success', icon: 'success' },
+  direct: { variant: 'info', icon: 'edit' },
   // review
   reviewed: { variant: 'success', icon: 'success' },
   not_reviewed: { variant: 'pending', icon: 'clock' },

@@ -10,7 +10,6 @@ import type { HttpErrorResponse } from '@angular/common/http';
 import { firstValueFrom } from 'rxjs';
 import { ButtonModule } from 'primeng/button';
 import { SelectModule } from 'primeng/select';
-import { AuthService } from '@core/auth/auth.service';
 import { ApiClient } from '@core/http/api-client';
 import { ToastService } from '@core/errors/toast.service';
 import { PageHeaderComponent } from '@shared/ui/page-header/page-header.component';
@@ -51,16 +50,16 @@ interface MaintenanceDetail { id: number; [key: string]: string | number | boole
           </app-page-header>
           <!-- T6-10: one sticky action bar — primary decision first, destructive last -->
           <div class="sticky-actions u-flex u-gap-2 u-flex-wrap">
-            @if (canReview() && statusOf(item) === 'pending') {
+            @if (item.can_review) {
               <app-action-button kind="assign" label="procurement.maintenance.detail.assign" size="small" (action)="openAssign()" />
             }
-            @if (canResolve(item)) {
+            @if (item.can_resolve) {
               <app-action-button kind="resolve" label="procurement.maintenance.detail.resolve" size="small" (action)="resolveDlg.open()" />
             }
-            @if (canReview() && statusOf(item) === 'pending') {
+            @if (item.can_review) {
               <app-action-button kind="reject" label="procurement.maintenance.detail.reject" size="small" (action)="rejectDlg.open()" />
             }
-            @if (canDelete()) {
+            @if (item.can_delete) {
               <app-action-button kind="delete" label="common.delete" size="small" (action)="deleteDlg.open()" />
             }
           </div>
@@ -164,6 +163,9 @@ interface MaintenanceDetail { id: number; [key: string]: string | number | boole
               }
             </div>
           </div>
+          @if (attachmentUrl(item); as url) {
+            <p class="u-mt-4"><i class="pi pi-paperclip" aria-hidden="true"></i> <a [href]="url" target="_blank" rel="noopener">{{ 'procurement.open_attachment' | translate }}</a></p>
+          }
           <ng-content />
         </app-print-sheet>
 
@@ -198,6 +200,7 @@ interface MaintenanceDetail { id: number; [key: string]: string | number | boole
           [submitLabel]="'common.confirm' | translate"
           [sending]="sending()"
           [error]="rejectError()"
+          [optional]="true"
           (submit)="submitReject($event)"
         />
 
@@ -210,6 +213,7 @@ interface MaintenanceDetail { id: number; [key: string]: string | number | boole
           [sending]="sending()"
           [error]="resolveError()"
           [maxLength]="1000"
+          [optional]="true"
           (submit)="submitResolve($event)"
         />
 
@@ -226,7 +230,6 @@ interface MaintenanceDetail { id: number; [key: string]: string | number | boole
 export class MaintenanceDetailPage {
   private api = inject(ApiClient);
   private toast = inject(ToastService);
-  private auth = inject(AuthService);
   private router = inject(Router);
 
   id = input.required<number>();
@@ -258,21 +261,8 @@ export class MaintenanceDetailPage {
     }
   });
 
-  /** Blade: @can('approve_custody') — managers/accountants review */
-  readonly canReview = computed(() => this.auth.can('may_approve_custody'));
-
-  /**
-   * Blade allows the assignee, managers and accountants while the request is
-   * pending/in-progress. The payload exposes the assignee as a name only, so
-   * the status gate is what the UI can enforce — the server still authorizes.
-   */
-  canResolve(item: MaintenanceDetail): boolean {
-    return ['pending', 'in_progress'].includes(this.statusOf(item));
-  }
-
-  /** mirrors the sibling purchase-request rule: managers may remove requests */
-  canDelete(): boolean {
-    return this.auth.can('is_manager');
+  attachmentUrl(item: MaintenanceDetail): string | null {
+    return typeof item.attachment === 'string' && item.attachment !== '' ? `/storage/${item.attachment}` : null;
   }
 
   statusOf(item: MaintenanceDetail): string {

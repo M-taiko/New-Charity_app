@@ -1,3 +1,4 @@
+import { iconClass } from '@shared/ui/icon/icon-class';
 import { ChangeDetectionStrategy, Component, computed, inject, resource, signal, viewChild } from '@angular/core';
 import { RouterLink } from '@angular/router';
 import { FormsModule } from '@angular/forms';
@@ -212,8 +213,8 @@ export class TreasuryListPage {
   /** P-06/D-03: receive-donation + add-treasury live in the quiet "⋯" menu */
   readonly moreMenuItems: MenuItem[] = this.auth.can('may_manage_treasury')
     ? [
-        { label: this.translate.instant('treasury.list.receive_donation'), command: () => { this.openDonation(null); } },
-        { label: this.translate.instant('treasury.list.add'), routerLink: '/treasury/new' },
+        { label: this.translate.instant('treasury.list.receive_donation'), icon: iconClass('money'), command: () => { this.openDonation(null); } },
+        { label: this.translate.instant('treasury.list.add'), icon: iconClass('plus'), routerLink: '/treasury/new' },
       ]
     : [];
 
@@ -240,7 +241,7 @@ export class TreasuryListPage {
   /** the export replays EXACTLY the params this list was fetched with
    *  (minus paging) — the file always matches the table on screen */
   tableExportQuery(): Record<string, string> {
-    const query = cleanParams(this.params());
+    const query = { ...cleanParams(this.params()), ...filterParams(this.filterBag) };
     delete query.page;
     delete query.per_page;
     return query;

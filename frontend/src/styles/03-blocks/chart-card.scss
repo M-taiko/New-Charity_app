@@ -339,6 +339,13 @@
   font-weight: 700;
 }
 
+/* the dark theme's primary is cream: a full band of it glared — a raised strip there */
+[data-theme='dark'] .card-hero__band {
+  border-block-end: 1px solid var(--color-hairline);
+  background: var(--color-surface-inset);
+  color: var(--color-text);
+}
+
 .card-hero__body {
   padding: var(--space-4);
   display: flex;

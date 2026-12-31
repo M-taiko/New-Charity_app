@@ -135,7 +135,7 @@ export class MyMovementsPage {
   /** the export replays EXACTLY the params this list was fetched with
    *  (minus paging) — the file always matches the table on screen */
   tableExportQuery(): Record<string, string> {
-    const query = cleanParams(this.params());
+    const query = { ...cleanParams(this.params()), ...filterParams(this.filterBag) };
     delete query.page;
     delete query.per_page;
     return query;
@@ -165,7 +165,6 @@ export class MyMovementsPage {
   /** T6-11: type tabs drive the same `type` query param */
   typeTab = signal<string>('all');
   readonly typeTabs = computed<AppTab[]>(() => [
-    { id: 'all', label: 'expense.list.option_all' },
     ...this.transferTabs.map((t) => ({ id: String(t.value), label: t.label })),
   ]);
 

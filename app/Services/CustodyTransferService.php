@@ -95,6 +95,19 @@ class CustodyTransferService
     }
 
     /**
+     * Lock the transfer and check its live status: a decision taken in another
+     * tab, or by a second click, must not move the money again.
+     */
+    private function assertStillPending(CustodyTransfer $transfer, string $message): void
+    {
+        $status = CustodyTransfer::where('id', $transfer->id)->lockForUpdate()->value('status');
+
+        if ($status !== 'pending') {
+            throw new \Exception($message);
+        }
+    }
+
+    /**
      * Approve the transfer from the receiving agent
      *
      * @param  int|null  $targetCustodyId  العهدة التي يختارها المستقبل لاستلام المبلغ عليها
@@ -104,6 +117,8 @@ class CustodyTransferService
     {
         try {
             return DB::transaction(function () use ($transfer, $approverId, $targetCustodyId) {
+                $this->assertStillPending($transfer, 'يمكن فقط الموافقة على الطلبات المعلقة');
+
                 // Verify receiving agent is approving
                 if ($transfer->to_agent_id !== $approverId) {
                     throw new \Exception('فقط المندوب المستلم يمكنه الموافقة على التحويل');
@@ -297,6 +312,8 @@ class CustodyTransferService
     public function rejectTransfer($transfer, $rejecterId, $rejectionReason = null)
     {
         return DB::transaction(function () use ($transfer, $rejecterId, $rejectionReason) {
+            $this->assertStillPending($transfer, 'يمكن فقط رفض الطلبات المعلقة');
+
             // Verify receiving agent is rejecting
             if ($transfer->to_agent_id !== $rejecterId) {
                 throw new \Exception('فقط المندوب المستلم يمكنه رفض التحويل');

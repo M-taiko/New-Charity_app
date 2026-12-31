@@ -24,7 +24,7 @@ final class ProcurementController extends Controller
     public function purchaseRequests(Request $request): JsonResponse
     {
         $paginator = ApiList::paginate(
-            PurchaseRequest::with(['requester', 'supplier']),
+            $this->visiblePurchases($request)->with(['requester', 'supplier']),
             $request,
             sortable: $this->purchaseSortable(),
             filterable: $this->purchaseFilterable(),
@@ -34,11 +34,31 @@ final class ProcurementController extends Controller
         $paginator->getCollection()->transform(fn ($p) => $this->purchaseRow($p));
 
         return response()->json(ApiList::envelope($paginator, fn () => [
-            'pending' => PurchaseRequest::where('status', 'pending')->count(),
-            'approved' => PurchaseRequest::where('status', 'approved')->count(),
-            'purchased' => PurchaseRequest::where('status', 'purchased')->count(),
-            'total_spent' => $this->money(PurchaseRequest::where('status', 'purchased')->sum('actual_cost')),
+            'pending' => $this->visiblePurchases($request)->where('status', 'pending')->count(),
+            'approved' => $this->visiblePurchases($request)->where('status', 'approved')->count(),
+            'purchased' => $this->visiblePurchases($request)->where('status', 'purchased')->count(),
+            'total_spent' => $this->money($this->visiblePurchases($request)->where('status', 'purchased')->sum('actual_cost')),
         ]));
+    }
+
+    /**
+     * The rule of the Blade lists: manager, accountant and supervisor see every
+     * request; everyone else their own.
+     */
+    private function visiblePurchases(Request $request): \Illuminate\Database\Eloquent\Builder
+    {
+        $user = $request->user();
+
+        return PurchaseRequest::query()->when(! $user->can('view_all_records'), fn ($q) => $q->where('requested_by', $user->id));
+    }
+
+    /** the same for maintenance — and the ones a person was asked to fix */
+    private function visibleMaintenance(Request $request): \Illuminate\Database\Eloquent\Builder
+    {
+        $user = $request->user();
+
+        return MaintenanceRequest::query()->when(! $user->can('view_all_records'), fn ($q) => $q
+            ->where(fn ($own) => $own->where('reported_by', $user->id)->orWhere('assigned_to', $user->id)));
     }
 
     // ── purchase requests declarations — shared by the list and its export (T7-06) ──
@@ -54,12 +74,19 @@ final class ProcurementController extends Controller
     {
         return [
             'status' => ['type' => 'select', 'column' => 'status', 'options' => fn () => [
-                ['value' => 'pending', 'label' => 'معلق'],
-                ['value' => 'approved', 'label' => 'معتمد'],
+                ['value' => 'pending', 'label' => 'قيد الانتظار'],
+                ['value' => 'approved', 'label' => 'مقبول'],
                 ['value' => 'purchased', 'label' => 'تم الشراء'],
                 ['value' => 'rejected', 'label' => 'مرفوض'],
             ]],
-            'requested_by' => ['type' => 'lookup', 'column' => 'requested_by'],
+            'priority' => ['type' => 'select', 'column' => 'priority', 'options' => fn () => [
+                ['value' => 'urgent', 'label' => 'عاجلة'],
+                ['value' => 'high', 'label' => 'عالية'],
+                ['value' => 'medium', 'label' => 'متوسطة'],
+                ['value' => 'low', 'label' => 'منخفضة'],
+            ]],
+            'requested_by' => ['type' => 'select', 'column' => 'requested_by', 'options' => fn () => \App\Models\User::whereIn('id', PurchaseRequest::distinct()->select('requested_by'))
+                ->orderBy('name')->get(['id', 'name'])->map(fn ($u) => ['value' => $u->id, 'label' => $u->name])->all()],
         ];
     }
 
@@ -84,7 +111,7 @@ final class ProcurementController extends Controller
     {
         $rows = ListExport::rows(
             $request,
-            PurchaseRequest::with(['requester', 'supplier']),
+            $this->visiblePurchases($request)->with(['requester', 'supplier']),
             $this->purchaseSortable(),
             $this->purchaseFilterable(),
             $this->purchaseFilters(),
@@ -95,7 +122,7 @@ final class ProcurementController extends Controller
             'title' => $p['title'],
             'category' => $this->categoryLabel((string) $p['category']),
             'priority' => $this->priorityLabel((string) $p['priority']),
-            'estimated_cost' => $this->moneyFloat($p['estimated_cost']),
+            'estimated_cost' => $p['estimated_cost'] !== null ? $this->moneyFloat($p['estimated_cost']) : null,
             'actual_cost' => $p['actual_cost'] !== null ? $this->moneyFloat($p['actual_cost']) : null,
             'status' => $this->purchaseStatusLabel((string) $p['status']),
             'requested_by' => $p['requested_by'],
@@ -110,19 +137,23 @@ final class ProcurementController extends Controller
             ['key' => 'estimated_cost', 'label' => 'التكلفة التقديرية', 'numeric' => true, 'total' => true],
             ['key' => 'actual_cost', 'label' => 'التكلفة الفعلية', 'numeric' => true, 'total' => true],
             ['key' => 'status', 'label' => 'الحالة'],
-            ['key' => 'requested_by', 'label' => 'الطالب'],
+            ['key' => 'requested_by', 'label' => 'مقدم الطلب'],
             ['key' => 'created_at', 'label' => 'التاريخ'],
         ], 'purchase-requests');
     }
 
     public function purchaseShow(Request $request, PurchaseRequest $purchaseRequest): JsonResponse
     {
-        $purchaseRequest->load(['requester', 'supplier', 'treasury']);
+        $purchaseRequest->load(['requester', 'reviewer', 'supplier', 'treasury', 'expenseCategory.parent.parent']);
 
         return response()->json([
             'data' => $this->purchaseRow($purchaseRequest) + [
                 'description' => $purchaseRequest->description,
-                'actual_cost' => $this->money($purchaseRequest->actual_cost ?? 0),
+                'actual_cost' => $purchaseRequest->actual_cost !== null ? $this->money($purchaseRequest->actual_cost) : null,
+                'reviewed_by' => $purchaseRequest->reviewer?->name,
+                'reviewed_at' => $purchaseRequest->reviewed_at?->toIso8601ZuluString(),
+                'treasury' => $purchaseRequest->treasury?->name,
+                'expense_category' => $purchaseRequest->expenseCategory?->full_path,
                 'needed_by' => $purchaseRequest->needed_by?->toIso8601ZuluString(),
                 'attachment' => $purchaseRequest->attachment,
                 'rejection_reason' => $purchaseRequest->rejection_reason,
@@ -137,7 +168,7 @@ final class ProcurementController extends Controller
     public function maintenanceRequests(Request $request): JsonResponse
     {
         $paginator = ApiList::paginate(
-            MaintenanceRequest::with(['reporter', 'assignee']),
+            $this->visibleMaintenance($request)->with(['reporter', 'assignee']),
             $request,
             sortable: $this->maintenanceSortable(),
             filterable: $this->maintenanceFilterable(),
@@ -148,9 +179,9 @@ final class ProcurementController extends Controller
         $paginator->getCollection()->transform(fn ($m) => $this->maintenanceRow($m));
 
         return response()->json(ApiList::envelope($paginator, fn () => [
-            'pending' => MaintenanceRequest::where('status', 'pending')->count(),
-            'in_progress' => MaintenanceRequest::where('status', 'in_progress')->count(),
-            'resolved' => MaintenanceRequest::where('status', 'resolved')->count(),
+            'pending' => $this->visibleMaintenance($request)->where('status', 'pending')->count(),
+            'in_progress' => $this->visibleMaintenance($request)->where('status', 'in_progress')->count(),
+            'resolved' => $this->visibleMaintenance($request)->where('status', 'resolved')->count(),
         ]));
     }
 
@@ -164,9 +195,28 @@ final class ProcurementController extends Controller
     private function maintenanceFilterable(): array
     {
         return [
-            'status' => ['type' => 'select', 'column' => 'status'],
-            'priority' => ['type' => 'select', 'column' => 'priority'],
+            'status' => ['type' => 'select', 'column' => 'status', 'options' => fn () => [
+                ['value' => 'pending', 'label' => 'قيد الانتظار'],
+                ['value' => 'in_progress', 'label' => 'جارٍ العمل عليه'],
+                ['value' => 'resolved', 'label' => 'تم الإصلاح'],
+                ['value' => 'rejected', 'label' => 'مرفوض'],
+            ]],
+            'priority' => ['type' => 'select', 'column' => 'priority', 'options' => fn () => [
+                ['value' => 'urgent', 'label' => 'عاجلة'],
+                ['value' => 'high', 'label' => 'عالية'],
+                ['value' => 'medium', 'label' => 'متوسطة'],
+                ['value' => 'low', 'label' => 'منخفضة'],
+            ]],
         ];
+    }
+
+    /** the route's permission and MaintenanceRequestController::destroy together */
+    private function mayDeleteMaintenance(MaintenanceRequest $m): bool
+    {
+        $user = auth()->user();
+
+        return $user->can('manage_procurement')
+            && ($user->hasAnyRole(['مدير', 'محاسب']) || ((int) $m->reported_by === (int) $user->id && $m->status === 'pending'));
     }
 
     private function maintenanceRow(MaintenanceRequest $m): array
@@ -180,6 +230,7 @@ final class ProcurementController extends Controller
             'reported_by' => $m->reporter?->name,
             'assigned_to' => $m->assignee?->name,
             'created_at' => $m->created_at?->toIso8601ZuluString(),
+            'can_delete' => $this->mayDeleteMaintenance($m),
         ];
     }
 
@@ -191,7 +242,7 @@ final class ProcurementController extends Controller
     {
         $rows = ListExport::rows(
             $request,
-            MaintenanceRequest::with(['reporter', 'assignee']),
+            $this->visibleMaintenance($request)->with(['reporter', 'assignee']),
             $this->maintenanceSortable(),
             $this->maintenanceFilterable(),
             filters: ['status' => fn ($q, $v) => $q->where('status', $v)],
@@ -212,11 +263,11 @@ final class ProcurementController extends Controller
         return ListExport::stream($request, $rows, [
             ['key' => 'id', 'label' => '#'],
             ['key' => 'title', 'label' => 'المشكلة'],
-            ['key' => 'location', 'label' => 'الموقع'],
+            ['key' => 'location', 'label' => 'المكان'],
             ['key' => 'priority', 'label' => 'الأولوية'],
             ['key' => 'status', 'label' => 'الحالة'],
-            ['key' => 'reported_by', 'label' => 'المُبلِّغ'],
-            ['key' => 'assigned_to', 'label' => 'المكلف'],
+            ['key' => 'reported_by', 'label' => 'صاحب البلاغ'],
+            ['key' => 'assigned_to', 'label' => 'المسؤول'],
             ['key' => 'created_at', 'label' => 'التاريخ'],
         ], 'maintenance-requests');
     }
@@ -240,6 +291,12 @@ final class ProcurementController extends Controller
                 'rejected_by' => $maintenanceRequest->status === 'rejected' ? $maintenanceRequest->reviewer?->name : null,
                 'resolved_at' => $maintenanceRequest->resolved_at?->toIso8601ZuluString(),
                 'attachment' => $maintenanceRequest->attachment,
+                'can_delete' => $this->mayDeleteMaintenance($maintenanceRequest),
+                // MaintenanceRequestController::resolve
+                'can_resolve' => in_array($maintenanceRequest->status, ['pending', 'in_progress'], true)
+                    && ((int) $maintenanceRequest->assigned_to === (int) $request->user()->id || $request->user()->hasAnyRole(['مدير', 'محاسب'])),
+                'can_review' => $maintenanceRequest->status === 'pending'
+                    && $request->user()->can('manage_procurement') && $request->user()->hasAnyRole(['مدير', 'محاسب']),
                 'created_at' => $maintenanceRequest->created_at?->toIso8601ZuluString(),
             ],
         ]);
@@ -259,7 +316,9 @@ final class ProcurementController extends Controller
                 'active' => ['type' => 'boolean', 'column' => 'is_active'],
             ],
         );
-        $paginator->getCollection()->transform(fn ($s) => [
+        // the supplier picker of a purchase request needs the names; how to reach them is for who manages them
+        $full = $request->user()->hasAnyRole(['مدير', 'محاسب']) || $request->user()->can('manage_procurement');
+        $paginator->getCollection()->transform(fn ($s) => ! $full ? ['id' => $s->id, 'name' => $s->name, 'is_active' => (bool) $s->is_active] : [
             'id' => $s->id,
             'name' => $s->name,
             'phone' => $s->phone,
@@ -285,6 +344,8 @@ final class ProcurementController extends Controller
      */
     public function suppliersExport(Request $request): StreamedResponse
     {
+        $this->authorize('manage_procurement');
+
         $rows = ListExport::rows(
             $request,
             Supplier::withCount('purchaseRequests'),
@@ -317,8 +378,8 @@ final class ProcurementController extends Controller
     private function purchaseStatusLabel(string $status): string
     {
         return match ($status) {
-            'pending' => 'في الانتظار',
-            'approved' => 'موافق عليها',
+            'pending' => 'قيد الانتظار',
+            'approved' => 'مقبولة',
             'purchased' => 'تم الشراء',
             'rejected' => 'مرفوضة',
             default => $status,
@@ -329,9 +390,9 @@ final class ProcurementController extends Controller
     private function maintenanceStatusLabel(string $status): string
     {
         return match ($status) {
-            'pending' => 'في الانتظار',
-            'in_progress' => 'جاري المعالجة',
-            'resolved' => 'تم الحل',
+            'pending' => 'قيد الانتظار',
+            'in_progress' => 'جارٍ العمل عليه',
+            'resolved' => 'تم الإصلاح',
             'rejected' => 'مرفوض',
             default => $status,
         };
@@ -354,7 +415,7 @@ final class ProcurementController extends Controller
     {
         return match ($category) {
             'office_supplies' => 'مستلزمات مكتبية',
-            'equipment' => 'معدات وأجهزة',
+            'equipment' => 'أجهزة ومعدات',
             'services' => 'خدمات',
             'maintenance' => 'صيانة',
             'other' => 'أخرى',
@@ -375,11 +436,14 @@ final class ProcurementController extends Controller
             'title' => $p->title,
             'category' => $p->category,
             'priority' => $p->priority,
-            'estimated_cost' => $this->money($p->estimated_cost ?? 0),
+            'estimated_cost' => $p->estimated_cost !== null ? $this->money($p->estimated_cost) : null,
             'status' => $p->status,
             'requested_by' => $p->requester?->name,
             'supplier' => $p->supplier?->name,
             'created_at' => $p->created_at?->toIso8601ZuluString(),
+            // PurchaseRequestController::destroy
+            'can_delete' => auth()->user()->hasRole('مدير')
+                || ((int) $p->requested_by === (int) auth()->id() && $p->status === 'pending'),
         ];
     }
 }

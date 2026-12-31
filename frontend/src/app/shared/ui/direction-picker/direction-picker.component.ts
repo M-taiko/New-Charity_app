@@ -7,13 +7,14 @@ import type { DirectionItem, DirectionNode } from '@shared/models/api.models';
 export interface DirectionSelection {
   category_id: number | null;
   item_id: number | null;
-  /** true only when a final item is chosen (mandatory to the last level, T30) */
+  /** the server's own rule (ExpenseDirectionRule): nothing deeper left to choose, and an item when the last level has any */
   complete: boolean;
 }
 
 /**
  * Cascading four-level direction picker (plan 11.6, T30/T31). Selection is
- * mandatory down to the last level (the item). Emits on every level change.
+ * mandatory down to the last level. Emits on every level change. Stopped
+ * categories and items are not offered, except the one already saved.
  */
 @Component({
   selector: 'app-direction-picker',
@@ -22,11 +23,11 @@ export interface DirectionSelection {
   template: `
     <div class="u-column u-gap-3 u-full u-mt-2" role="group" [attr.aria-label]="'direction.picker.group' | translate">
       <div class="field">
-        <label class="field__label" [for]="idBase + '-l1'">
-          {{ 'direction.picker.level_1' | translate }} <span class="field__required" aria-hidden="true">*</span>
+        <label class="field__label" [for]="idBase() + '-l1'">
+          {{ 'direction.picker.level_1' | translate }} @if (required()) { <span class="field__required" aria-hidden="true">*</span> }
         </label>
         <p-select appendTo="body"
-          [inputId]="idBase + '-l1'"
+          [inputId]="idBase() + '-l1'"
           [options]="level1()"
           optionLabel="name"
           optionValue="id"
@@ -40,11 +41,11 @@ export interface DirectionSelection {
 
       @if (level2().length) {
         <div class="field">
-          <label class="field__label" [for]="idBase + '-l2'">
+          <label class="field__label" [for]="idBase() + '-l2'">
             {{ 'direction.picker.level_2' | translate }}
           </label>
           <p-select appendTo="body"
-            [inputId]="idBase + '-l2'"
+            [inputId]="idBase() + '-l2'"
             [options]="level2()"
             optionLabel="name"
             optionValue="id"
@@ -58,11 +59,11 @@ export interface DirectionSelection {
 
       @if (level3().length) {
         <div class="field">
-          <label class="field__label" [for]="idBase + '-l3'">
+          <label class="field__label" [for]="idBase() + '-l3'">
             {{ 'direction.picker.level_3' | translate }}
           </label>
           <p-select appendTo="body"
-            [inputId]="idBase + '-l3'"
+            [inputId]="idBase() + '-l3'"
             [options]="level3()"
             optionLabel="name"
             optionValue="id"
@@ -76,11 +77,11 @@ export interface DirectionSelection {
 
       @if (items().length) {
         <div class="field">
-          <label class="field__label" [for]="idBase + '-item'">
-            {{ 'direction.picker.item' | translate }} <span class="field__required" aria-hidden="true">*</span>
+          <label class="field__label" [for]="idBase() + '-item'">
+            {{ 'direction.picker.item' | translate }} @if (required()) { <span class="field__required" aria-hidden="true">*</span> }
           </label>
           <p-select appendTo="body"
-            [inputId]="idBase + '-item'"
+            [inputId]="idBase() + '-item'"
             [options]="items()"
             optionLabel="name"
             optionValue="id"
@@ -95,7 +96,7 @@ export interface DirectionSelection {
         </div>
       }
 
-      @if (touched() && !complete()) {
+      @if (required() && touched() && !complete()) {
         <p class="field__error">
           {{ 'direction.picker.incomplete' | translate }}
         </p>
@@ -120,12 +121,13 @@ export class DirectionPickerComponent {
   private counter = 0;
   readonly uid = `dir-${++DirectionPickerComponent.prototype.counter}-${Math.floor(Math.random() * 10000)}`;
 
-  level1 = computed<DirectionNode[]>(() => this.tree());
-  level2 = computed<DirectionNode[]>(() => this.find(this.selected1())?.children ?? []);
-  level3 = computed<DirectionNode[]>(() => this.find(this.selected2())?.children ?? []);
+  level1 = computed<DirectionNode[]>(() => offered(this.tree(), this.selected1()));
+  level2 = computed<DirectionNode[]>(() => offered(this.find(this.selected1())?.children ?? [], this.selected2()));
+  level3 = computed<DirectionNode[]>(() => offered(this.find(this.selected2())?.children ?? [], this.selected3()));
+  /** the deepest category chosen so far */
+  private node = computed<DirectionNode | undefined>(() => this.find(this.selected3() ?? this.selected2() ?? this.selected1()));
   items = computed<DirectionItem[]>(() => {
-    const node = this.find(this.selected3()) ?? this.find(this.selected2());
-    return node?.items ?? [];
+    return offered(this.node()?.items ?? [], this.selectedItem());
   });
 
   defaultAmount = computed<string | null>(() => {
@@ -133,7 +135,13 @@ export class DirectionPickerComponent {
     return item?.default_amount ?? null;
   });
 
-  complete = computed(() => this.selectedItem() !== null);
+  complete = computed(() => {
+    const node = this.node();
+    if (!node || node.children.some((child) => child.is_active)) {
+      return false;
+    }
+    return this.selectedItem() !== null || !node.items.some((item) => item.is_active);
+  });
 
   private find(id: number | null): DirectionNode | undefined {
     if (id === null) {
@@ -156,8 +164,8 @@ export class DirectionPickerComponent {
 
   /**
    * Restore a saved selection (edit mode): resolves the ancestor chain of the
-   * category from the tree and selects the item — no selectionChange emission,
-   * the form already knows the saved direction.
+   * category from the tree and selects the item, then tells the form whether
+   * the saved direction is complete.
    */
   seed(categoryId: number | null, itemId: number | null): void {
     if (categoryId === null) {
@@ -171,6 +179,7 @@ export class DirectionPickerComponent {
     this.selected2.set(path[1] ?? null);
     this.selected3.set(path[2] ?? null);
     this.selectedItem.set(itemId);
+    this.emit();
   }
 
   private findPath(id: number, nodes: DirectionNode[] = this.tree(), acc: number[] = []): number[] | null {
@@ -208,46 +217,16 @@ export class DirectionPickerComponent {
     this.emit();
   }
 
-  /** Preset the picker from saved ids (edit forms). */
-  preset(categoryId: number | null, itemId: number | null): void {
-    const node = categoryId !== null ? this.find(categoryId) : undefined;
-    if (!node) {
-      return;
-    }
-    // level 1..3 chain to the node holding the item
-    this.selected1.set(node.level === 1 ? node.id : this.ancestorAt(node, 1)?.id ?? node.id);
-    this.selected2.set(node.level === 2 ? node.id : this.ancestorAt(node, 2)?.id ?? null);
-    this.selected3.set(node.level === 3 ? node.id : null);
-    this.selectedItem.set(itemId);
-  }
-
-  private ancestorAt(node: DirectionNode, level: number): DirectionNode | null {
-    const walk = (nodes: DirectionNode[], depth: number): DirectionNode | null => {
-      for (const candidate of nodes) {
-        if (candidate.level === level && this.isAncestor(candidate, node)) {
-          return candidate;
-        }
-        const found = walk(candidate.children, depth);
-        if (found) {
-          return found;
-        }
-      }
-      return null;
-    };
-    return walk(this.tree(), level);
-  }
-
-  private isAncestor(candidate: DirectionNode, node: DirectionNode): boolean {
-    const walk = (nodes: DirectionNode[]): boolean =>
-      nodes.some((n) => n.id === node.id || walk(n.children));
-    return walk(candidate.children);
-  }
-
   emit(): void {
     this.selectionChange.emit({
-      category_id: this.selected2() ?? this.selected3() ?? this.selected1(),
+      category_id: this.selected3() ?? this.selected2() ?? this.selected1(),
       item_id: this.selectedItem(),
       complete: this.complete(),
     });
   }
+}
+
+/** what may be chosen: the active ones, and the one already chosen */
+function offered<T extends { id: number; is_active: boolean }>(nodes: readonly T[], selected: number | null): T[] {
+  return nodes.filter((node) => node.is_active || node.id === selected);
 }

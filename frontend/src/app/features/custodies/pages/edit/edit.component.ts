@@ -1,7 +1,6 @@
 // /custodies/:id/edit — edit custody (amount + notes) for management.
 import type { OnInit } from '@angular/core';
 import { ChangeDetectionStrategy, Component, inject, input, signal, viewChild } from '@angular/core';
-import { RouterLink } from '@angular/router';
 import { FormsModule } from '@angular/forms';
 import type { NgForm } from '@angular/forms';
 import { TranslatePipe, TranslateService } from '@ngx-translate/core';
@@ -31,12 +30,12 @@ interface CustodyEditDto {
 @Component({
   selector: 'app-custody-edit',
   standalone: true,
-  imports: [UnsavedChangesDirective, ValidSubmitDirective, CanDirective, TranslatePipe, RouterLink, FormsModule, ButtonModule, InputNumberModule, TextareaModule, PageHeaderComponent, AsyncPageComponent, FieldComponent, FormSectionComponent, ActionButtonComponent],
+  imports: [UnsavedChangesDirective, ValidSubmitDirective, CanDirective, TranslatePipe, FormsModule, ButtonModule, InputNumberModule, TextareaModule, PageHeaderComponent, AsyncPageComponent, FieldComponent, FormSectionComponent, ActionButtonComponent],
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
     <app-page-header [title]="'custody.edit.title' | translate" accent="custodies" iconName="wallet">
       <div actions>
-        <p-button [label]="'common.back_to_list' | translate" size="small" [text]="true" routerLink="/custodies" />
+        <app-action-button kind="back" label="common.back_to_list" size="small" [route]="['/custodies']" />
       </div>
     </app-page-header>
 

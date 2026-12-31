@@ -217,7 +217,7 @@ for (const route of ROUTES) {
     }
   });
 
-  test(`"${route}": "فتح الصفحة الكاملة" is the detail page of the record in the drawer`, async ({ page }) => {
+  test(`"${route}": "فتح الصفحة كاملة" is the detail page of the record in the drawer`, async ({ page }) => {
     test.setTimeout(150_000);
     await openList(page, route);
     const row = rows(page).first();

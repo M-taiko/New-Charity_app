@@ -25,6 +25,8 @@ final class LookupController extends Controller
         $user = $request->user();
 
         $directionTree = ExpenseCategory::with([
+            // a first-level category may hold items of its own (as in the Blade cascade)
+            'items' => fn ($q) => $q->orderBy('order')->orderBy('name'),
             'children' => fn ($q) => $q->orderBy('order')->orderBy('name'),
             'children.children' => fn ($q) => $q->orderBy('order')->orderBy('name'),
             'children.children.children' => fn ($q) => $q->orderBy('order')->orderBy('name'),
@@ -102,6 +104,7 @@ final class LookupController extends Controller
                 'name' => $category->name,
                 'level' => $category->level ?? $category->depth ?? 1,
                 'order' => (int) ($category->order ?? 0),
+                'is_active' => (bool) $category->is_active,
                 'children' => $this->mapCategory($category->relationLoaded('children') ? $category->children : []),
                 'items' => $category->relationLoaded('items')
                     ? $category->items->map(fn (ExpenseItem $item) => [

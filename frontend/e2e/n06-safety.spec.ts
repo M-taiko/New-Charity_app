@@ -65,7 +65,7 @@ test('a double-clicked submit sends one POST — and a refused one is not sent a
   status = 500;
   await fillPurchaseForm(page, 'طلب ثان');
   await submit.click();
-  await expect(page.locator('.toast-host__item--error')).toBeVisible();
+  await expect(page.locator('.toast-host__item.z-toast-danger')).toBeVisible();
   await expect(page.locator('form .dialog__alert')).toContainText('خطأ من الخادم للاختبار');
   // the interceptor used to send every failed request again after 250 ms
   await page.waitForTimeout(1200);

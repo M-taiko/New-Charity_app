@@ -1,6 +1,6 @@
 // Settings (plan 20): organization name, email, logo.
 // T4-20: async-page form states; T4-23: app-form-section + app-field.
-import { Component, effect, inject, resource, signal, viewChild } from '@angular/core';
+import { Component, effect, inject, resource, signal, viewChild, computed } from '@angular/core';
 import { FormsModule } from '@angular/forms';
 import { TranslatePipe } from '@ngx-translate/core';
 import { HttpClient, HttpErrorResponse } from '@angular/common/http';
@@ -21,6 +21,7 @@ import type { ActionResponse, ItemResponse } from '@shared/models/api.models';
 interface OrganizationSettings {
   organization_name?: string | null;
   organization_email?: string | null;
+  organization_logo?: string | null;
 }
 
 /** Settings (plan 20): organization name, email, logo. */
@@ -45,6 +46,9 @@ interface OrganizationSettings {
       </form>
       <form (ngSubmit)="saveLogo()">
         <app-form-section>
+          @if (logoUrl(); as url) {
+            <app-field label="settings.current_logo"><img [src]="url" [alt]="'settings.current_logo' | translate" [style.max-height.px]="96" [style.max-width]="'100%'" /></app-field>
+          }
           <app-field label="settings.logo" hint="settings.logo_hint" [error]="serverFieldError(error(), 'logo')">
             <p-fileupload mode="basic" [customUpload]="true" (onSelect)="onLogoSelect($event)" [auto]="true" [chooseLabel]="'common.choose_file' | translate" />
           </app-field>
@@ -84,6 +88,11 @@ export class SettingsPage {
     });
   }
 
+  readonly logoUrl = computed(() => {
+    const path = this.settings.hasValue() ? this.settings.value().organization_logo : null;
+    return path ? `/storage/${path}` : null;
+  });
+
   onLogoSelect(event: { files?: File[] }): void {
     this.logoFile = event.files?.[0] ?? null;
   }
@@ -115,7 +124,7 @@ export class SettingsPage {
     const body = new FormData();
     body.append('logo', this.logoFile);
     void firstValueFrom(this.http.post<ActionResponse>('/settings', body))
-      .then((res) => { this.sending.set(false); this.toast.success(res.message); })
+      .then((res) => { this.sending.set(false); this.logoFile = null; this.toast.success(res.message); this.settings.reload(); })
       .catch((err: unknown) => {
         this.sending.set(false);
         this.error.set(err instanceof HttpErrorResponse ? err : null);

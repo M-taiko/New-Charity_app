@@ -82,7 +82,7 @@ interface TaskDetail {
               <app-action-button kind="delegate" label="task.detail.delegate" size="small" (action)="openDelegate()" />
             }
             @if (isManager() && isOpen(item)) {
-              <app-action-button kind="close" label="common.cancel" size="small" (action)="setStatus('cancelled')" [loading]="sending()" />
+              <app-action-button kind="close" label="common.cancel" size="small" (action)="cancelDlg()?.open()" [loading]="sending()" />
             }
             @if (isManager() && isClosed(item)) {
               <app-action-button kind="reopen" label="task.detail.reopen" size="small" (action)="setStatus('pending')" [loading]="sending()" />
@@ -359,6 +359,11 @@ export class TaskDetailPage {
         this.delegateSending.set(false);
         this.delegateOpen.set(false);
         this.toast.success(res.message);
+        // passed on by its assignee, the task is no longer theirs to open
+        if (!this.auth.can('may_view_all_records') && task.created_by !== this.auth.me()?.name) {
+          void this.router.navigateByUrl('/tasks');
+          return;
+        }
         this.data.reload();
       })
       .catch((err: unknown) => {

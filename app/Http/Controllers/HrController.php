@@ -99,6 +99,8 @@ class HrController extends Controller
 
             return redirect()->route('hr.employees.index')->with('success', 'تم إضافة الموظف بنجاح');
         } catch (\Exception $e) {
+            $this->rethrowFieldErrors($request, $e);
+
             return back()->withInput()->with('error', 'حدث خطأ: ' . $e->getMessage());
         }
     }
@@ -131,6 +133,8 @@ class HrController extends Controller
 
             return redirect()->route('hr.employees.index')->with('success', 'تم تحديث بيانات الموظف');
         } catch (\Exception $e) {
+            $this->rethrowFieldErrors($request, $e);
+
             return back()->withInput()->with('error', 'حدث خطأ: ' . $e->getMessage());
         }
     }
@@ -177,6 +181,8 @@ class HrController extends Controller
 
             return back()->with('success', 'تم تسجيل الحضور بنجاح');
         } catch (\Exception $e) {
+            $this->rethrowFieldErrors($request, $e);
+
             return back()->withInput()->with('error', 'حدث خطأ: ' . $e->getMessage());
         }
     }
@@ -226,6 +232,8 @@ class HrController extends Controller
 
             return back()->with('success', 'تم إضافة مؤشر KPI بنجاح');
         } catch (\Exception $e) {
+            $this->rethrowFieldErrors($request, $e);
+
             return back()->withInput()->with('error', 'حدث خطأ: ' . $e->getMessage());
         }
     }

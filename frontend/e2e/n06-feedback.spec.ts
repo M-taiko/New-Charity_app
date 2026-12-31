@@ -136,7 +136,7 @@ test('a review shows at once, is undone from the toast, and goes back when the s
   control.gate.open();
   await expect(stamp).toHaveText(NOT_REVIEWED);
   await expect(review).toBeVisible();
-  await expect(page.locator('.toast-host__item--error .toast-host__text')).toHaveText('رفض الخادم للاختبار');
+  await expect(page.locator('.toast-host__item.z-toast-danger .toast-host__text')).toHaveText('رفض الخادم للاختبار');
   expect(api.count('POST', UNDO), 'a refused review has nothing to undo').toBe(1);
 });
 

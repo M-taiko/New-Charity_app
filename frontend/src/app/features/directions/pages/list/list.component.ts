@@ -1,3 +1,4 @@
+import { ActionButtonComponent } from '@shared/ui/actions/action-button.component';
 import { ChangeDetectionStrategy, Component, computed, inject, resource, signal, viewChild } from '@angular/core';
 import { FormsModule } from '@angular/forms';
 import { TranslatePipe } from '@ngx-translate/core';
@@ -19,6 +20,7 @@ import { EmptyStateComponent } from '@shared/ui/empty-state/empty-state.componen
 import { RowActionsComponent, type RowActionItem } from '@shared/ui/row-actions/row-actions.component';
 import { FormDialogComponent } from '@shared/ui/form-dialog/form-dialog.component';
 import { FieldComponent } from '@shared/ui/field/field.component';
+import { MoneyPipe } from '@shared/pipes/money.pipe';
 import { ConfirmDeleteComponent } from '@shared/ui/confirm-delete/confirm-delete.component';
 import type { ActionResponse, ItemResponse } from '@shared/models/api.models';
 import type { TableColumn } from '@shared/ui/data-table/data-table.component';
@@ -27,18 +29,18 @@ import { DataTableComponent, TableCellDirective } from '@shared/ui/data-table/da
 interface FlatNode {
   id: number; kind: 'category' | 'item'; name: string; code: string | null; level?: number;
   is_active: boolean; order: number; path: string; default_amount?: string | null;
-  itemsCount: number; isActive: boolean; parent_id: number | null;
+  itemsCount: number; isActive: boolean; parent_id: number | null; spent?: string; description?: string | null;
 }
 
 interface CategoryRow {
   id: number; kind: 'category'; name: string; code: string | null; level: number;
   parent_id: number | null; is_active: boolean; order: number; path: string;
-  children_count: number; items_count: number;
+  children_count: number; items_count: number; spent?: string; description?: string | null;
 }
 
 interface ItemRow {
   id: number; kind: 'item'; name: string; code: string | null; parent_id: number;
-  is_active: boolean; order: number; default_amount: string | null; path: string;
+  is_active: boolean; order: number; default_amount: string | null; path: string; spent?: string; description?: string | null;
 }
 
 interface DirectionsData {
@@ -56,17 +58,17 @@ interface DirectionsData {
 @Component({
   selector: 'app-direction-list',
   standalone: true,
-  imports: [
+  imports: [ActionButtonComponent,
     TranslatePipe, FormsModule, ButtonModule, InputTextModule, InputNumberModule, CheckboxModule,
     SelectModule, PageHeaderComponent, AsyncPageComponent, DataTableComponent, TableCellDirective, 
     StatTileComponent, EmptyStateComponent, RowActionsComponent,
-    FormDialogComponent, FieldComponent, ConfirmDeleteComponent,
+    FormDialogComponent, FieldComponent, ConfirmDeleteComponent, MoneyPipe,
   ],
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
     <app-page-header [title]="'direction.list.title' | translate" accent="reports" iconName="direction">
       <div actions>
-        <p-button [label]="'direction.list.add_root' | translate" size="small" (click)="newNode(null, 'category')" />
+        <app-action-button kind="create" label="direction.list.add_root" size="small" (action)="newNode(null, 'category')" />
       </div>
     </app-page-header>
 
@@ -119,6 +121,8 @@ interface DirectionsData {
           <ng-template appCell="code" let-row><span class="u-bidi">{{ row.code ?? '—' }}</span></ng-template>
           <ng-template appCell="level" let-row>{{ row.level }}</ng-template>
           <ng-template appCell="items_count" let-row>{{ row.itemsCount }}</ng-template>
+          <ng-template appCell="default_amount" let-row>{{ row.default_amount ? (row.default_amount | money: false) : '—' }}</ng-template>
+          <ng-template appCell="spent" let-row>{{ row.spent | money: false }}</ng-template>
           <ng-template appCell="is_active" let-row><span class="stamp" [class.stamp--success]="row.isActive" [class.stamp--neutral]="!row.isActive">
   {{ (row.isActive ? 'common.true' : 'common.false') | translate }}
 </span></ng-template>
@@ -178,7 +182,7 @@ export class DirectionListPage {
 
   dialogOpen = false;
   sending = signal(false);
-  form = { id: null as number | null, kind: 'category' as 'category' | 'item', name: '', code: '', parent_id: null as number | null, order: 1, default_amount: null as number | null, is_active: true };
+  form = { id: null as number | null, kind: 'category' as 'category' | 'item', name: '', code: '', parent_id: null as number | null, order: 1, default_amount: null as number | null, is_active: true, description: null as string | null };
 
   deletePath = signal('');
   deleteEntity = signal('');
@@ -189,6 +193,8 @@ export class DirectionListPage {
     { field: 'code', header: 'direction.form.code', sortable: false },
     { field: 'level', header: 'direction.list.col_level', sortable: false },
     { field: 'items_count', header: 'direction.list.col_items', sortable: false },
+    { field: 'default_amount', header: 'direction.form.default_amount', sortable: false, numeric: true },
+    { field: 'spent', header: 'direction.list.col_spent', sortable: false, numeric: true },
     { field: 'is_active', header: 'direction.list.col_active', sortable: false },
     { field: 'actions', header: 'common.actions' },
   ];
@@ -329,9 +335,15 @@ export class DirectionListPage {
     return [
       {
         icon: 'plus',
-        label: 'common.add',
-        handler: () => { this.newNode(node.id, node.level === 3 ? 'item' : 'category'); },
-        visible: (node.level ?? 1) < 4,
+        label: 'direction.list.add_child',
+        handler: () => { this.newNode(node.id, 'category'); },
+        visible: node.kind === 'category' && (node.level ?? 1) < 3,
+      },
+      {
+        icon: 'tag',
+        label: 'direction.form.new_item',
+        handler: () => { this.newNode(node.id, 'item'); },
+        visible: node.kind === 'category',
       },
       { icon: 'pencil', label: 'common.edit', handler: () => { this.editNode(node); } },
       { icon: 'check', label: 'direction.list.toggle_active', handler: () => { this.toggleStatus(node); }, visible: node.kind === 'item' },
@@ -340,11 +352,11 @@ export class DirectionListPage {
   }
 
   newNode(parentId: number | null, kind: 'category' | 'item'): void {
-    this.form = { id: null, kind, name: '', code: '', parent_id: parentId, order: 1, default_amount: null, is_active: true };
+    this.form = { id: null, kind, name: '', code: '', parent_id: parentId, order: 1, default_amount: null, is_active: true, description: null };
     this.dialogOpen = true;
   }
 
-  editNode(node: { id: number; kind: string; name: string; code: string | null; is_active: boolean; order: number; default_amount?: string | null; parent_id?: number | null }): void {
+  editNode(node: { id: number; kind: string; name: string; code: string | null; is_active: boolean; order: number; default_amount?: string | null; parent_id?: number | null; description?: string | null }): void {
     this.form = {
       id: node.id,
       kind: node.kind === 'item' ? 'item' : 'category',
@@ -354,6 +366,7 @@ export class DirectionListPage {
       order: node.order,
       default_amount: node.default_amount ? parseFloat(node.default_amount) : null,
       is_active: node.is_active,
+      description: node.description ?? null,
     };
     this.dialogOpen = true;
   }
@@ -402,8 +415,10 @@ export class DirectionListPage {
       body.expense_category_id = this.form.parent_id;
       body.default_amount = this.form.default_amount;
       body.is_active = this.form.is_active;
-    } else if (this.form.parent_id !== null && this.form.id === null) {
+    } else {
+      // always sent: an update without them would move the category to the top level and clear its description
       body.parent_id = this.form.parent_id;
+      body.description = this.form.description;
     }
     const id = this.form.id;
     const request$ = id

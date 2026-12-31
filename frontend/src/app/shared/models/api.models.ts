@@ -91,6 +91,7 @@ export interface DirectionNode {
   name: string;
   level: number;
   order: number;
+  is_active: boolean;
   children: DirectionNode[];
   items: DirectionItem[];
 }

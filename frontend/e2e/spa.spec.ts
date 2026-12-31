@@ -23,7 +23,8 @@ test('SPA boots and the manager can work end to end', async ({ page }) => {
   await expect(page.locator('app-root')).toBeVisible();
 
   // sidebar built from permissions
-  await expect(page.getByText('الخزينة').first()).toBeVisible();
+  // (the treasury sits under its module, which is folded until it is opened)
+  await expect(page.locator('a[href="/app/treasury"]').first()).toBeAttached();
 
   // a money list loads through /api/v1
   // note: notifications polling (every 15s) keeps the network busy — wait for

@@ -11,11 +11,10 @@ import { UserMenuComponent } from '../user-menu/user-menu.component';
 
 /**
  * The top bar of the Zad UI pattern, in its fixed order: logo → open-page tabs (a working
- * set kept with Ctrl+click) →
- * search → language → dark toggle → notifications →
- * account, then the phone's menu button (the pattern's script turns it into the
- * sheet's close). The search popover (the command palette) and the appearance
- * and language popovers hang off it. The theme toggle and the layout choices are
+ * set kept with Ctrl+click) → dark toggle → notifications → account, then the
+ * phone's menu button (the pattern's script turns it into the sheet's close).
+ * The pattern's search box and language menu are not offered here: the command
+ * palette answers to Ctrl+K, and the app ships one language. The theme toggle is
  * driven by the pattern's script; ThemeService stays the theme's source of truth.
  */
 @Component({
@@ -57,14 +56,6 @@ import { UserMenuComponent } from '../user-menu/user-menu.component';
       <!-- the open-page tabs: a working set the pattern's script keeps (Ctrl+click in the sidebar) -->
       <ul app-open-tabs></ul>
 
-      <div class="z-search-host">
-        <button type="button" class="z-search" data-zad-popover="search">
-          <i class="pi pi-search" aria-hidden="true"></i>
-          <span class="z-search-text">{{ 'command.search_hint' | translate }}</span>
-          <kbd class="z-search-kbd">Ctrl K</kbd>
-        </button>
-      </div>
-
       <ul class="z-bar-items">
         @if (offlineFlag()) {
           <li>
@@ -73,20 +64,6 @@ import { UserMenuComponent } from '../user-menu/user-menu.component';
             >
           </li>
         }
-        <li>
-          <button
-            type="button"
-            class="z-btn-bar app-bar-lang"
-            data-zad-popover="lang"
-            data-zad-autofocus="false"
-            [attr.aria-haspopup]="'menu'"
-            [attr.aria-expanded]="false"
-          >
-            <i class="pi pi-language" aria-hidden="true"></i>
-            <span class="z-bar-label">{{ 'nav.language_arabic' | translate }}</span>
-            <i class="pi pi-angle-down z-chevron" aria-hidden="true"></i>
-          </button>
-        </li>
         <li>
           <button
             type="button"
@@ -113,17 +90,6 @@ import { UserMenuComponent } from '../user-menu/user-menu.component';
     </header>
 
     <app-command-palette />
-
-    <div class="z-popover z-popover--bar" id="lang" role="menu" [attr.aria-label]="'nav.language' | translate">
-      <ul class="z-menu">
-        <li>
-          <button type="button" class="z-menu-item" role="menuitemradio" aria-checked="true">
-            <i class="pi pi-check" aria-hidden="true"></i>
-            {{ 'nav.language_arabic' | translate }}
-          </button>
-        </li>
-      </ul>
-    </div>
   `,
   changeDetection: ChangeDetectionStrategy.OnPush,
 })

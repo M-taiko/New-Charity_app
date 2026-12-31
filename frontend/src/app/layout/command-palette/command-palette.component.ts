@@ -50,10 +50,10 @@ const HEADING_KEYS: Record<Heading, string> = {
  * then each group's records and its "see all results", which opens the
  * group's list page with `?q=`.
  *
- * It is the Zad UI pattern's search popover (the top bar's `#search`): the
- * pattern's script opens it from the search box and from Ctrl/Cmd+K, focuses
- * the field and closes it on Escape or an outside click; `appZadPopover` gives
- * the focus back to the search box. The list keeps the DOM the keyboard and the
+ * It is the Zad UI pattern's search popover (`#search`), without the pattern's
+ * search box: Ctrl/Cmd+K opens and closes it from here, the pattern's script
+ * closes it on Escape or an outside click, and `appZadPopover` gives the focus
+ * back to whatever had it. The list keeps the DOM the keyboard and the
  * spec lean on: a combobox over a listbox of options with ids.
  *
  * The decisions that need neither Angular nor the network live in
@@ -63,6 +63,7 @@ const HEADING_KEYS: Record<Heading, string> = {
   selector: 'app-command-palette',
   standalone: true,
   imports: [TranslatePipe, ZadPopoverDirective, FormsModule],
+  host: { '(document:keydown)': 'onShortcut($event)' },
   template: `
     <div
       class="z-popover z-popover--bar command-palette"
@@ -259,6 +260,15 @@ export class CommandPaletteComponent {
         this.active.set(Math.max(0, length - 1));
       }
     });
+  }
+
+  /** Ctrl/Cmd+K — by the key's place as well: on an Arabic layout that key types a different letter */
+  onShortcut(event: KeyboardEvent): void {
+    if (!(event.ctrlKey || event.metaKey) || event.altKey || event.shiftKey || (event.code !== 'KeyK' && event.key.toLowerCase() !== 'k')) {
+      return;
+    }
+    event.preventDefault();
+    zadUi()?.popover('search', !(document.getElementById('search')?.classList.contains('is-open') ?? false));
   }
 
   /** the popover opened: a clean palette, and the field ready */

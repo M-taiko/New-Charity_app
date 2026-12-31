@@ -17,6 +17,8 @@ export interface Crumb {
 /** first URL segment → its name, where the segment is not a page of the navigation */
 const MODULE_LABELS: Readonly<Partial<Record<string, string>>> = {
   dashboard: 'nav.dashboard',
+  custodies: 'nav.custodies',
+  expenses: 'nav.expenses',
   treasury: 'nav.treasury',
   procurement: 'nav.procurement',
   work: 'nav.work',
@@ -25,13 +27,10 @@ const MODULE_LABELS: Readonly<Partial<Record<string, string>>> = {
 
 /** a segment after the first → the page label (compound keys first, then generic) */
 const PAGE_LABELS: Readonly<Partial<Record<string, string>>> = {
-  'custodies/mine': 'nav.my_custodies',
-  'expenses/mine': 'nav.my_expenses',
-  'social-cases/mine': 'nav.my_cases',
   'hr/employees': 'hr.employees.title',
-  'hr/attendance': 'hr.dashboard.view_attendance',
-  'hr/salaries': 'hr.dashboard.total_salaries',
-  'hr/kpi': 'hr.dashboard.kpi_achievement',
+  'hr/attendance': 'hr.attendance.title',
+  'hr/salaries': 'hr.salaries.title',
+  'hr/kpi': 'hr.kpi.title',
   /* W19 (round 6, F-188): the report pages, salary history and my activity
      used to fall through to the generic «فتح» */
   'reports/researchers': 'report.researchers.title',
@@ -49,10 +48,8 @@ const PAGE_LABELS: Readonly<Partial<Record<string, string>>> = {
   'treasury/new': 'treasury.form.new_title',
   'expenses/new': 'expense.list.create',
   /* detail follow-ups: the third segment of /:id/… routes */
-  'edit-request': 'expense.edit_requests.detail.detail_title',
+  'edit-request': 'expense.detail.request_edit',
   salaries: 'hr.salaries.history_title',
-  tracking: 'nav.custody_tracking',
-  movements: 'nav.custody_movements',
   'return-requests': 'nav.return_requests',
   'edit-requests': 'nav.edit_requests',
   new: 'common.add',
@@ -104,7 +101,8 @@ export function crumbTrail(path: string, nav: NavModel): Crumb[] {
       PAGE_LABELS[segment] ??
       (index === 0 ? MODULE_LABELS[segment] : undefined) ??
       'common.open';
-    steps.push({ labelKey, route: last ? null : route, icon: page?.icon ?? FALLBACK_ICON });
+    // a first step links only when its page is in this user's navigation: "every custody" is a heading for an agent
+    steps.push({ labelKey, route: last || (index === 0 && page?.route !== route) ? null : route, icon: page?.icon ?? FALLBACK_ICON });
     return steps;
   }, trail);
 }

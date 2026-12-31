@@ -34,6 +34,7 @@ class ExpenseEditRequestService
                 'original_data' => $this->snapshotOriginalData($expense),
                 'requested_changes' => $changes,
                 'status' => 'pending',
+                'requested_at' => now(), // the column's own default is the database's clock, not the app's
             ]);
 
             // تغيير حالة المصروف
@@ -59,6 +60,7 @@ class ExpenseEditRequestService
             'original_data' => $this->snapshotOriginalData($expense),
             'requested_changes' => $changes,
             'status' => 'pending',
+            'requested_at' => now(),
         ]);
 
         try {
@@ -107,9 +109,29 @@ class ExpenseEditRequestService
             'original_data' => $originalData,
             'requested_changes' => $requestedChanges,
             'status' => 'approved',
+            'requested_at' => now(),
             'reviewed_by' => $editor->id,
             'reviewed_at' => now(),
         ]);
+    }
+
+    /**
+     * قفل الطلب والمصروف داخل المعاملة والتأكد أن الطلب لم يُبت فيه بعد: ضغطة ثانية أو
+     * مراجع آخر في نفس اللحظة لا يطبقان فرق المبلغ مرتين. يُعاد المصروف بأرقامه الحالية.
+     */
+    private function lockUndecided(ExpenseEditRequest $editRequest): Expense
+    {
+        $status = ExpenseEditRequest::where('id', $editRequest->id)->lockForUpdate()->value('status');
+        if ($status !== 'pending') {
+            throw new \Exception('تم البت في طلب التعديل بالفعل');
+        }
+
+        $expense = Expense::where('id', $editRequest->expense_id)->lockForUpdate()->first();
+        if (!$expense) {
+            throw new \Exception('المصروف المرتبط بالطلب غير موجود');
+        }
+
+        return $expense;
     }
 
     /**
@@ -122,7 +144,7 @@ class ExpenseEditRequestService
         $attachmentKeyPresent = array_key_exists('attachment', $editRequest->requested_changes ?? []);
 
         $result = DB::transaction(function () use ($editRequest, $reviewer, $attachmentKeyPresent, $autoApplied, &$newAttachment) {
-            $expense = $editRequest->expense;
+            $expense = $this->lockUndecided($editRequest);
 
             // تطبيق التغييرات
             $changesToApply = [];
@@ -165,6 +187,11 @@ class ExpenseEditRequestService
                         isset($changesToApply['expense_category_id']) ? (int) $changesToApply['expense_category_id'] : null,
                         isset($changesToApply['expense_item_id']) ? (int) $changesToApply['expense_item_id'] : null
                     );
+                }
+
+                if ($amountChanged) {
+                    // صرف مباشر من الخزينة: الفرق يُخصم من رصيدها أو يعود إليه
+                    $this->treasury->changeTreasuryExpenseAmount($expense, $newAmount);
                 }
 
                 // العهدة المتأثرة فعلياً: صف pivot واحد إن وُجد، وإلا custody_id
@@ -263,7 +290,7 @@ class ExpenseEditRequestService
     public function rejectEdit(ExpenseEditRequest $editRequest, User $reviewer, string $reason)
     {
         return DB::transaction(function () use ($editRequest, $reviewer, $reason) {
-            $expense = $editRequest->expense;
+            $expense = $this->lockUndecided($editRequest);
 
             // تحديث طلب التعديل
             $editRequest->update([

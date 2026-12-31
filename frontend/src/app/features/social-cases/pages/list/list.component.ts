@@ -4,7 +4,6 @@ import { TranslatePipe, TranslateService } from '@ngx-translate/core';
 import type { HttpErrorResponse } from '@angular/common/http';
 import { HttpClient } from '@angular/common/http';
 import { firstValueFrom } from 'rxjs';
-import { ButtonModule } from 'primeng/button';
 import { ToastService } from '@core/errors/toast.service';
 import { AuthService } from '@core/auth/auth.service';
 import { ApiClient } from '@core/http/api-client';
@@ -26,11 +25,12 @@ import { KeyValueListComponent } from '@shared/ui/key-value-list/key-value-list.
 import { StatusStampComponent } from '@shared/ui/status-stamp/status-stamp.component';
 import { QuickViewComponent } from '@shared/ui/quick-view/quick-view.component';
 import { ActionButtonComponent } from '@shared/ui/actions/action-button.component';
+import { DatetimePipe } from '@shared/pipes/datetime.pipe';
 import { MoneyPipe } from '@shared/pipes/money.pipe';
 import { warnMissingTranslation } from '@core/i18n/missing-key';
 import type { ItemResponse, ListResponse } from '@shared/models/api.models';
 import { DatetimeCellComponent } from '@shared/ui/datetime-cell/datetime-cell.component';
-import type { TableQuery } from '@shared/lib/table-filters';
+import { apiFilterDefs, filterParams, type TableQuery } from '@shared/lib/table-filters';
 import { reloadList } from '@shared/lib/list-state';
 
 /** list rows are the raw SocialCase model + researcher relation */
@@ -45,6 +45,8 @@ interface Row {
   requested_amount: string | null;
   status: string;
   is_active: boolean | null;
+  total_spent: string | null;
+  last_expense_at: string | null;
   created_at: string | null;
 }
 
@@ -80,11 +82,11 @@ interface QuickDetail {
 @Component({
   selector: 'app-case-list',
   standalone: true,
-  imports: [DatetimeCellComponent, TranslatePipe, RouterLink, ButtonModule,
+  imports: [DatetimeCellComponent, TranslatePipe, RouterLink,
     PageHeaderComponent, AsyncPageComponent,
     DataTableComponent, TableCellDirective,
     EmptyStateComponent, FormDialogComponent, ConfirmDeleteComponent,
-    RowActionsComponent, KeyValueListComponent, StatusStampComponent, MoneyPipe,
+    RowActionsComponent, KeyValueListComponent, StatusStampComponent, MoneyPipe, DatetimePipe,
     QuickViewComponent, ActionButtonComponent, ConfirmDialogComponent,
   ],
   changeDetection: ChangeDetectionStrategy.OnPush,
@@ -93,7 +95,7 @@ interface QuickDetail {
       <div actions class="u-flex u-gap-2">
         <!-- N-08: the same rule as the empty state's call to action -->
         @if (canCreate()) {
-          <p-button [label]="'case.list.create' | translate" size="small" routerLink="/social-cases/new" />
+          <app-action-button kind="create" label="case.list.create" size="small" [route]="['/social-cases/new']" />
         }
       </div>
     </app-page-header>
@@ -133,6 +135,7 @@ interface QuickDetail {
           [total]="page.meta.total"
           [perPage]="params().per_page"
           [loading]="data.isLoading()"
+          [filters]="metaFilters()"
           [filtered]="pageFiltered"
           (clearFilters)="clearPageFilters()"
           (queryChange)="onQuery($event)"
@@ -145,11 +148,18 @@ interface QuickDetail {
           <ng-template appCell="name" let-row>
             <a class="u-flex u-center-y u-gap-2 beneficiary" [routerLink]="['/social-cases', row.id]">
               <span class="beneficiary__avatar" aria-hidden="true">{{ initials(row.name) }}</span>
-              <span>{{ row.name ?? '—' }}</span>
+              <span class="u-column">
+                <span>{{ row.name ?? '—' }}</span>
+                @if (row.phone) { <span class="u-small u-muted u-bidi">{{ row.phone }}</span> }
+              </span>
             </a>
           </ng-template>
           <ng-template appCell="assistance_type" let-row>{{ assistanceLabel(row.assistance_type) }}</ng-template>
-          <ng-template appCell="requested_amount" let-row><span class="u-bidi">{{ row.requested_amount | money: false }}</span></ng-template>
+          <ng-template appCell="researcher" let-row>{{ row.researcher?.name ?? '—' }}</ng-template>
+          <ng-template appCell="total_spent" let-row><span class="u-bidi">{{ row.total_spent ?? 0 | money: false }}</span>
+            @if (row.last_expense_at) { <div class="u-small u-muted">{{ 'case.list.last_expense' | translate }} <span class="u-bidi">{{ row.last_expense_at | datetime: false }}</span></div> }
+          </ng-template>
+          <ng-template appCell="requested_amount" let-row><span class="u-bidi">{{ row.requested_amount === null ? '—' : (row.requested_amount | money: false) }}</span></ng-template>
           <ng-template appCell="status" let-row><app-status-stamp [status]="row.status" namespace="social_case" /></ng-template>
           <ng-template appCell="created_at" let-row><app-datetime-cell [value]="row.created_at" /></ng-template>
           <ng-template appCell="actions" let-row><app-row-actions [actions]="actionsFor(row)" /></ng-template>
@@ -234,10 +244,12 @@ export class CaseListPage {
   readonly columns: TableColumn[] = [
     { field: 'code', header: 'case.list.col_code', sortable: false },
     { field: 'name', header: 'case.list.col_name', sortable: true },
+    { field: 'researcher', header: 'case.list.col_researcher', sortable: true },
     { field: 'assistance_type', header: 'case.list.col_category', sortable: true },
     // N-02: the field the API really sends (`requested_amount`; the column used to read one that
     // does not exist and was always blank) — the server still sorts it under the key "amount"
     { field: 'requested_amount', header: 'case.list.col_amount', numeric: true, sortable: true, sortKey: 'amount', minWidth: 110 },
+    { field: 'total_spent', header: 'case.list.col_spent', numeric: true, sortable: false, minWidth: 110 },
     { field: 'status', header: 'case.list.col_status', sortable: true },
     { field: 'created_at', header: 'common.date', sortable: true },
     { field: 'actions', header: 'common.actions', sortable: false, pinned: 'end' },
@@ -265,7 +277,7 @@ export class CaseListPage {
   /** the export replays EXACTLY the params this list was fetched with
    *  (minus paging) — the file always matches the table on screen */
   tableExportQuery(): Record<string, string> {
-    const query = cleanParams(this.params());
+    const query = { ...cleanParams(this.params()), ...filterParams(this.filterBag()) };
     delete query.page;
     delete query.per_page;
     return query;
@@ -273,9 +285,13 @@ export class CaseListPage {
 
   params = signal({ page: 1, per_page: 25, q: '', status: 'all' });
 
+  /** the table's own filters: governorate and researcher (the status is the chips') */
+  private readonly filterBag = signal<Record<string, unknown>>({});
+  readonly metaFilters = computed(() => apiFilterDefs(this.safeValue()?.meta).filter((def) => def.key !== 'status'));
+
   data = resource<ListResponse<Row>, { page: number; per_page: number; q: string; status: string }>({
     loader: () =>
-      firstValueFrom(this.http.get<ListResponse<Row>>('/social-cases', { params: cleanParams(this.params()) })),
+      firstValueFrom(this.http.get<ListResponse<Row>>('/social-cases', { params: { ...cleanParams(this.params()), ...filterParams(this.filterBag()) } })),
   });
 
   /** T4-20: a non-throwing resource view — raw ResourceRef.value() throws on a failed load */
@@ -334,9 +350,11 @@ export class CaseListPage {
    */
   onQuery(query: TableQuery): void {
     const current = this.params();
-    if (current.q === query.q && current.page === query.page && current.per_page === query.perPage && (current as { sort?: string }).sort === query.sort) {
+    const bag = JSON.stringify(query.filters);
+    if (bag === JSON.stringify(this.filterBag()) && current.q === query.q && current.page === query.page && current.per_page === query.perPage && (current as { sort?: string }).sort === query.sort) {
       return;
     }
+    this.filterBag.set(query.filters);
     this.params.update((p) => ({ ...p, q: query.q, page: query.page, per_page: query.perPage, sort: query.sort }));
     reloadList(this.data);
   }
@@ -346,7 +364,7 @@ export class CaseListPage {
    * empty, unfiltered AND not reloading (while a reload runs after "clear the
    * filters" the old empty result is still held; that instant is not "no data")
    */
-  isFirstRun = (): boolean => this.isEmpty() && this.params().status === 'all' && this.params().q === '' && !this.data.isLoading();
+  isFirstRun = (): boolean => this.isEmpty() && this.params().status === 'all' && this.params().q === '' && Object.keys(filterParams(this.filterBag())).length === 0 && !this.data.isLoading();
 
   familyOpen = signal(false);
   familyLoading = signal(false);

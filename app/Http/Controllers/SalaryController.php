@@ -5,7 +5,10 @@ namespace App\Http\Controllers;
 use App\Models\Employee;
 use App\Models\SalaryCalculation;
 use App\Services\SalaryCalculationService;
+use App\Models\Treasury;
+use App\Services\ActivityLogService;
 use Illuminate\Http\Request;
+use Illuminate\Validation\ValidationException;
 use Carbon\Carbon;
 
 class SalaryController extends Controller
@@ -149,7 +152,7 @@ class SalaryController extends Controller
             $salary->calculateSalary();
             $salary->save();
 
-            return redirect()->route('salaries.show', $salary)->with('success', 'تم تحديث حساب المرتب بنجاح');
+            return redirect()->route('hr.salaries.show', $salary)->with('success', 'تم تحديث حساب المرتب بنجاح');
         } catch (\Exception $e) {
             return back()->withInput()->with('error', 'حدث خطأ: ' . $e->getMessage());
         }
@@ -214,9 +217,23 @@ class SalaryController extends Controller
                 return back()->with('error', 'يجب الموافقة على المرتب أولاً');
             }
 
-            $this->salaryService->recordSalaryAsExpense($salary);
+            // whoever records the salary picks the treasury; with a single one there is nothing to pick
+            $treasuries = Treasury::orderBy('id')->pluck('name', 'id');
+            $treasuryId = $treasuries->count() === 1 ? $treasuries->keys()->first() : (int) $request->input('treasury_id');
+            if (!$treasuries->has($treasuryId)) {
+                throw ValidationException::withMessages(['treasury_id' => 'يرجى اختيار الخزينة التي يُصرف منها المرتب']);
+            }
 
-            return back()->with('success', 'تم تسجيل المرتب كمصروف بنجاح');
+            $expense = $this->salaryService->recordSalaryAsExpense($salary, (int) $treasuryId, (int) auth()->id());
+            ActivityLogService::created($expense, 'صرف مرتب بمبلغ ' . number_format((float) $expense->amount, 2) . ' ج.م من خزينة ' . $treasuries[$treasuryId]);
+
+            return back()->with('success', 'تم صرف المرتب من خزينة "' . $treasuries[$treasuryId] . '" وتسجيله كمصروف');
+        } catch (ValidationException $e) {
+            if ($request->expectsJson()) {
+                throw $e;
+            }
+
+            return back()->with('error', $e->getMessage());
         } catch (\Exception $e) {
             return back()->with('error', 'حدث خطأ: ' . $e->getMessage());
         }
@@ -281,7 +298,7 @@ class SalaryController extends Controller
 
         $salary = \App\Models\SalaryCalculation::with(['employee.user'])->findOrFail($salaryId);
         $employee = $salary->employee;
-        $org = (string) \App\Models\Setting::get('org_name', 'Naguib Selim Charity');
+        $org = (string) \App\Models\Setting::get('organization_name', 'Naguib Selim Charity');
 
         $mpdf = new \Mpdf\Mpdf(['mode' => 'utf-8', 'format' => 'A4', 'directionality' => 'rtl', 'default_font' => 'dejavusans']);
         $row = fn (string $label, string $value) => "<tr><td style=\"border:0.5px solid #999;padding:6px;width:45%;background:#F7F3EF;\">{$label}</td><td style=\"border:0.5px solid #999;padding:6px;direction:ltr;text-align:right;\">{$value}</td></tr>";

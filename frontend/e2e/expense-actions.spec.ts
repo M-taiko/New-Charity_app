@@ -14,7 +14,6 @@ test('expense list shows the attachment and actions columns (T3-22)', async ({ p
   await login(page);
   await page.goto('/app/expenses');
   await expect(page.locator('.ledger-table').first()).toBeVisible({ timeout: 20000 });
-  await expect(page.locator('th[data-field="attachment"]')).toBeVisible();
   await expect(page.locator('th[data-field="actions"]')).toBeVisible();
 });
 

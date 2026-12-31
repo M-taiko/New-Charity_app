@@ -1,7 +1,8 @@
 // New purchase request (plan 20, T3-70): supplier + attachment added.
 // T4-23: app-form-section + app-field; T4-26: back-to-list in the header.
+import { ActionButtonComponent } from '@shared/ui/actions/action-button.component';
 import { ChangeDetectionStrategy, Component, inject, input, signal, viewChild } from '@angular/core';
-import { Router, RouterLink } from '@angular/router';
+import { Router } from '@angular/router';
 import { FormsModule } from '@angular/forms';
 import { TranslatePipe, TranslateService } from '@ngx-translate/core';
 import { HttpErrorResponse } from '@angular/common/http';
@@ -40,12 +41,12 @@ const PRIORITIES = ['low', 'medium', 'high', 'urgent'] as const;
 @Component({
   selector: 'app-purchase-form',
   standalone: true,
-  imports: [UnsavedChangesDirective, ValidSubmitDirective, ButtonModule, DatePickerModule, FormsModule, InputNumberModule, InputTextModule, TextareaModule, AttachmentFieldComponent, PageHeaderComponent, RouterLink, SelectModule, TranslatePipe, FieldComponent, FormSectionComponent],
+  imports: [ActionButtonComponent, UnsavedChangesDirective, ValidSubmitDirective, ButtonModule, DatePickerModule, FormsModule, InputNumberModule, InputTextModule, TextareaModule, AttachmentFieldComponent, PageHeaderComponent, SelectModule, TranslatePipe, FieldComponent, FormSectionComponent],
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
     <app-page-header [title]="'procurement.purchase.form.title' | translate" accent="procurement" iconName="shopping-cart">
       <div actions>
-        <p-button [label]="'common.back_to_list' | translate" size="small" [text]="true" routerLink="/procurement/purchase" />
+        <app-action-button kind="back" label="common.back_to_list" size="small" [route]="['/procurement/purchase']" />
       </div>
     </app-page-header>
     <form (ngSubmit)="vs.validate() && save()" #f="ngForm" appValidSubmit appUnsavedChanges #vs="appValidSubmit">
@@ -62,7 +63,7 @@ const PRIORITIES = ['low', 'medium', 'high', 'urgent'] as const;
         <app-field label="procurement.purchase.form.supplier" [controlId]="fid('supplier')" [error]="serverFieldError(error(), 'supplier_id')">
           <p-select appendTo="body" [inputId]="fid('supplier')" [options]="suppliers()" optionLabel="name" optionValue="id" [ngModel]="model.supplier_id" (ngModelChange)="set('supplier_id', $event)" name="supplier_id" styleClass="u-full" [placeholder]="'common.choose' | translate" />
         </app-field>
-        <app-field label="procurement.purchase.form.estimated_cost" [controlId]="fid('estimated_cost')" hint="common.hint_max_amount" [error]="serverFieldError(error(), 'estimated_cost')">
+        <app-field label="procurement.purchase.form.estimated_cost" [controlId]="fid('estimated_cost')" [error]="serverFieldError(error(), 'estimated_cost')">
           <p-inputnumber [locale]="'en-US'" [inputId]="fid('estimated_cost')" [ngModel]="model.estimated_cost" name="estimated_cost" (ngModelChange)="set('estimated_cost', $event)" mode="decimal" [minFractionDigits]="2" [min]="0" styleClass="u-full" />
         </app-field>
         <app-field label="procurement.purchase.form.needed_by" [controlId]="fid('needed_by')" [error]="serverFieldError(error(), 'needed_by')">
@@ -104,7 +105,7 @@ export class PurchaseFormPage {
 
   model: PurchaseForm = {
     title: '',
-    category: 'office_supplies',
+    category: 'other',
     priority: 'medium',
     estimated_cost: null,
     needed_by: null,
@@ -172,9 +173,7 @@ export class PurchaseFormPage {
   }
 
   private submit$() {
-    const neededBy = this.model.needed_by instanceof Date
-      ? this.model.needed_by.toISOString().slice(0, 10)
-      : this.model.needed_by ?? null;
+    const neededBy = toIsoDate(this.model.needed_by);
     const payload: Record<string, unknown> = {
       title: this.model.title,
       category: this.model.category,

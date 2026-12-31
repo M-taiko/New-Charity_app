@@ -182,11 +182,11 @@ for (const theme of ['light', 'dark'] as const) {
 
       /** route → what its first-run state must say and where its call to action goes (this account may do all of them) */
       const expected: [string, string, string][] = [
-        ['/custodies', 'لا توجد عهدات بعد', '/custodies/new'],
-        ['/expenses', 'لم تُسجَّل مصروفات بعد', '/expenses/new'],
-        ['/expenses/mine', 'لم تسجّل أي مصروفات بعد', '/expenses/new'],
+        ['/custodies', 'لا توجد عهد بعد', '/custodies/new'],
+        ['/expenses', 'لا توجد مصروفات بعد', '/expenses/new'],
+        ['/expenses/mine', 'لم تسجّل مصروفات بعد', '/expenses/new'],
         ['/social-cases', 'لا توجد حالات بعد', '/social-cases/new'],
-        ['/social-cases/mine', 'لا توجد حالات مسجلة باسمك بعد', '/social-cases/new'],
+        ['/social-cases/mine', 'لا توجد حالات باسمك بعد', '/social-cases/new'],
         ['/procurement/purchase', 'لا توجد طلبات شراء بعد', '/procurement/purchase/new'],
         ['/tasks', 'لا توجد مهام بعد', '/tasks/new'],
       ];
@@ -269,7 +269,7 @@ test.describe('N-08 no results for this filter: the table stays, and offers the 
     await expect(page.locator('.ledger-table__filter')).toBeVisible();
     await expect(page.locator('.ledger-table .z-btn-icon-only')).toBeVisible();
     // and it is not the onboarding state
-    expect(await page.locator('.ledger-table .empty-state__action').innerText()).toContain('مسح الفلاتر');
+    expect(await page.locator('.ledger-table .empty-state__action').innerText()).toContain('إلغاء التصفية');
     await wholePage(page, 'n08-no-results__expenses__light__1280');
 
     // the way back: the search is gone from the request and the rows return

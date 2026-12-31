@@ -56,6 +56,11 @@ class AppServiceProvider extends ServiceProvider
             return $user->hasRole('محاسب') || $user->hasRole('مدير') || $user->hasRole('مشرف');
         });
 
+        // the roles the Blade tasks page gives "new task" to, and whoever holds the tasks permission (the supervisor)
+        Gate::define('create_task', function ($user) {
+            return $user->hasRole('محاسب') || $user->hasRole('مدير') || $user->checkPermissionTo('manage_tasks');
+        });
+
         Gate::define('manage_social_cases', function ($user) {
             return $user->hasRole('محاسب') || $user->hasRole('مدير') || $user->hasRole('باحث اجتماعي');
         });

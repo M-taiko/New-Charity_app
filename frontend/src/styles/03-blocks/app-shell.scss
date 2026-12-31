@@ -11,6 +11,9 @@
   .z-topbar,
   .z-nav-column,
   .z-nav-drawer,
+  .z-nav-flyout,
+  .z-nav-edge,
+  .z-dock,
   .z-menu-button,
   .z-crumbs,
   .agent-fab,
@@ -38,29 +41,18 @@
   }
 }
 
-/* ── The top bar on a phone: one row holds the mark, the search and the bar.
-   The pattern's note: an app with many bar buttons hides the desktop-only ones
-   there — the sidebar's layout and colour (the sheet is the only navigation)
-   and the language (one is shipped). The bar's height below the breakpoint is
-   the pattern's own: its script measures the bar and publishes it. ── */
-/* the same for the navigation's hosts: the pattern's rows, sections and modules
+/* The pattern's search box used to push the bar's controls to the end; without
+   it they go there by themselves. */
+.zad .z-topbar .z-bar-items {
+  margin-inline-start: auto;
+}
+
+/* No box of their own for the navigation's hosts: the pattern's rows, sections and modules
    are the direct children of its containers, as its own renderer emits them */
 app-nav-section,
 app-nav-row,
 app-nav-quick-list {
   display: contents;
-}
-
-@media screen and (max-width: 959.98px) {
-  .zad .z-topbar .app-bar-lang {
-    display: none;
-  }
-
-  /* the search takes what the row has left */
-  .zad .z-topbar .z-search {
-    flex: 1 1 auto;
-    min-width: 0;
-  }
 }
 
 /* ── UX-6.1: the 2px progress line docked under the top bar while API calls
@@ -152,20 +144,13 @@ app-nav-quick-list {
   }
 }
 
-/* ── The bar between the phone and a full desktop: the brand, the search and
-   seven controls need ~1100px, and past the nav breakpoint the bar no longer
-   wraps — at 960–1099px its last buttons left the screen. The account keeps
-   its avatar, the language its glyph, and the search gives up some width. ── */
+/* ── The bar between the phone and a full desktop: past the nav breakpoint the bar no
+   longer wraps, and the open-page tabs need the room. The account keeps its avatar. ── */
 @media screen and (min-width: 960px) and (max-width: 1199.98px) {
-  .zad .z-topbar .z-search {
-    min-width: 9rem;
-  }
-
   .zad .z-topbar .z-tabs {
     margin-inline: 1rem;
   }
 
-  .zad .z-topbar .app-bar-lang .z-bar-label,
   .zad .z-topbar .z-account .z-account-text {
     position: absolute;
     inline-size: 1px;
@@ -175,36 +160,14 @@ app-nav-quick-list {
   }
 }
 
-/* ── A phone: the mark, the search and the bar share ONE row. The search is its
-   glyph (the label stays for screen readers, the shortcut needs a keyboard). ── */
+/* ── A phone: the mark and the bar share ONE row. ── */
 @media (max-width: 640px) {
-  .zad .z-topbar .z-search-host {
-    margin-inline-end: 0;
-  }
-
-  .zad .z-topbar .z-search {
-    justify-content: center;
-    min-width: 2.75rem;
-    min-height: 2.75rem;
-    padding: 0;
-    background: transparent;
-  }
-
-  .zad .z-topbar .z-search-text {
-    position: absolute;
-    inline-size: 1px;
-    block-size: 1px;
-    overflow: hidden;
-    clip-path: inset(50%);
-  }
-
-  .zad .z-topbar :is(.z-search-kbd, .z-account .z-chevron) {
+  .zad .z-topbar .z-account .z-chevron {
     display: none;
   }
 
   .zad .z-topbar .z-bar-items {
     gap: 0;
-    margin-inline-start: 0;
   }
 
   .zad .z-topbar .z-btn-bar {

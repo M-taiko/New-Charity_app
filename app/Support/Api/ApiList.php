@@ -137,6 +137,14 @@ final class ApiList
     {
         $sort = (string) $request->query('sort', '');
         if ($sort === '') {
+            // newest first, as every Blade list opens — unless the endpoint ordered the query itself
+            if ($query instanceof EloquentBuilder
+                && ($query->getQuery()->orders ?? []) === []
+                && ($query->getQuery()->groups ?? []) === []
+                && $query->getModel()->usesTimestamps()) {
+                $query->latest($query->getModel()->getQualifiedCreatedAtColumn())
+                    ->orderByDesc($query->getModel()->getQualifiedKeyName());
+            }
             return;
         }
         $dir = str_starts_with($sort, '-') ? 'desc' : 'asc';
@@ -152,6 +160,8 @@ final class ApiList
             ], 422));
         }
         $column = $sortable[$field];
+        // the order the user asked for replaces the endpoint's own, it does not come after it
+        $query->reorder();
         if (is_string($column) && str_starts_with($column, 'raw:')) {
             $query->orderByRaw(substr($column, 4) . " {$dir}");
         } else {
@@ -183,10 +193,19 @@ final class ApiList
             if ($type === 'number-range') {
                 $min = isset($value['min']) && is_numeric($value['min']) ? (float) $value['min'] : null;
                 $max = isset($value['max']) && is_numeric($value['max']) ? (float) $value['max'] : null;
-                $query->whereBetween($column, [$min ?? PHP_FLOAT_MIN, $max ?? PHP_FLOAT_MAX]);
+                if ($min !== null) {
+                    $query->where($column, '>=', $min);
+                }
+                if ($max !== null) {
+                    $query->where($column, '<=', $max);
+                }
             } else {
                 $from = isset($value['from']) && strtotime((string) $value['from']) ? (string) $value['from'] : null;
                 $to = isset($value['to']) && strtotime((string) $value['to']) ? (string) $value['to'] : null;
+                // a bare day means the whole of it: "to 10 December" includes what happened that afternoon
+                if ($to !== null && preg_match('/^\d{4}-\d{2}-\d{2}$/', $to) === 1) {
+                    $to .= ' 23:59:59';
+                }
                 if ($from !== null && $to !== null) {
                     $query->whereBetween($column, [$from, $to]);
                 } elseif ($from !== null) {
@@ -225,7 +244,7 @@ final class ApiList
                 'key' => $key,
                 'label' => 'filter.' . $key,
                 'type' => $decl['type'] ?? 'select',
-                'field' => $decl['column'] ?? $key,
+                'field' => is_string($decl['column'] ?? null) ? $decl['column'] : $key,
             ];
             if (isset($decl['options']) && is_callable($decl['options'])) {
                 $def['options'] = ($decl['options'])();

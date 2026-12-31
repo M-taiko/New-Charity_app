@@ -1,8 +1,8 @@
+import { ActionButtonComponent } from '@shared/ui/actions/action-button.component';
 import { ChangeDetectionStrategy, Component, inject, resource } from '@angular/core';
 import { TranslatePipe } from '@ngx-translate/core';
 import { HttpClient } from '@angular/common/http';
 import { firstValueFrom } from 'rxjs';
-import { ButtonModule } from 'primeng/button';
 import { PageHeaderComponent } from '@shared/ui/page-header/page-header.component';
 import { AsyncPageComponent } from '@shared/ui/async-page/async-page.component';
 import { EmptyStateComponent } from '@shared/ui/empty-state/empty-state.component';
@@ -32,8 +32,8 @@ interface ReconciliationData {
 @Component({
   selector: 'app-reconciliation-report',
   standalone: true,
-  imports: [
-    TranslatePipe, ButtonModule,
+  imports: [ActionButtonComponent,
+    TranslatePipe,
     PageHeaderComponent, AsyncPageComponent, EmptyStateComponent,
     DataTableComponent, TableCellDirective, TableFooterCellDirective, 
     PrintSheetComponent, StatTileComponent, MoneyPipe,
@@ -41,7 +41,7 @@ interface ReconciliationData {
   template: `
     <app-print-sheet [title]="'report.reconciliation.title' | translate">
       <app-page-header [title]="'report.reconciliation.title' | translate" accent="reports" iconName="reports">
-        <div actions><p-button [label]="'common.print' | translate" size="small" [outlined]="true" (click)="printPage()" /></div>
+        <div actions><app-action-button kind="print" label="common.print" size="small" (action)="printPage()" /></div>
       </app-page-header>
 
       <app-async-page [resource]="data" variant="report" [empty]="isEmpty" [backLink]="['/reports']">

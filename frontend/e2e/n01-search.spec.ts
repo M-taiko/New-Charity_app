@@ -59,7 +59,7 @@ async function mockSearch(page: Page, answer: (q: string) => Promise<{ data: unk
 
 async function openWithKeyboard(page: Page): Promise<void> {
   // the shortcut belongs to the top bar: it must be on screen before the key is pressed
-  await page.locator('.z-search').waitFor({ state: 'visible', timeout: 30_000 });
+  await page.locator('.z-topbar .z-account').waitFor({ state: 'visible', timeout: 30_000 });
   await page.keyboard.press('Control+k');
   await expect(palette(page)).toBeVisible({ timeout: 8_000 });
   await expect(input(page)).toBeFocused();
@@ -245,12 +245,13 @@ test('an agent is led to their own lists, and is offered no group they may not s
   expect(search.asked.every((q) => q === TERM)).toBe(true);
 });
 
-test('Escape closes the palette and the focus goes back to the search box that opened it', async ({ page }) => {
+test('Escape closes the palette and the focus goes back to where it was; the bar offers no search box', async ({ page }) => {
   test.setTimeout(120_000);
   await mockSearch(page, (q) => answerFor(q));
-  const trigger = page.locator('.z-search');
-  await trigger.click();
-  await expect(palette(page)).toBeVisible();
+  await expect(page.locator('.z-topbar .z-search')).toHaveCount(0);
+  const trigger = page.locator('.z-topbar [data-zad-toggle="theme"]');
+  await trigger.focus();
+  await openWithKeyboard(page);
   await expect(input(page)).toBeFocused();
   await page.keyboard.press('Escape');
   await expect(palette(page)).toBeHidden({ timeout: 8_000 });

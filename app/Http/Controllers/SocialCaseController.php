@@ -9,9 +9,10 @@ use App\Models\Notification;
 use App\Services\ActivityLogService;
 use App\Support\EgyptianGovernorates;
 use Yajra\DataTables\DataTables;
+use App\Support\CaseDocumentUpload;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
-use Illuminate\Support\Facades\Storage;
+use Illuminate\Validation\Rule;
 
 class SocialCaseController extends Controller
 {
@@ -45,6 +46,9 @@ class SocialCaseController extends Controller
 
     public function store(Request $request)
     {
+        // the Blade form names no researcher: the case then belongs to whoever adds it
+        $request->mergeIfMissing(['researcher_id' => auth()->id()]);
+
         // OWNER-3 (round 6): one required set, agreed with the owner — the client and the
         // imports used to disagree (client ~16, server 3). nationality/national_id stay
         // conditional (Egyptians carry a 14-digit ID); affiliated_to, requested_amount and
@@ -52,14 +56,20 @@ class SocialCaseController extends Controller
         $request->validate([
             'name' => 'required|string|max:200',
             'phone' => 'required|string|max:20',
-            'national_id' => 'required_if:nationality,egyptian|string|max:20',
+            'national_id' => 'nullable|required_if:nationality,egyptian|string|max:20',
             'nationality' => 'required|in:egyptian,other',
+            'district' => 'nullable|string|max:100',
+            'income_source' => 'nullable|string|max:255',
+            'monthly_expenses' => 'nullable|numeric|min:0',
+            'family_composition' => 'nullable|string|max:255',
+            'children_count' => 'nullable|integer|min:0',
+            'disabled_count' => 'nullable|integer|min:0',
             'case_intake_status' => 'required|in:searched_by_phone,completed_externally,needs_research',
             'house_type' => 'required|in:owned,rented,borrowed,shelter',
             'house_condition' => 'required|in:excellent,good,fair,poor',
             'address' => 'required|string|max:500',
             'monthly_income' => 'required|numeric|min:0',
-            'assistance_type' => 'required|string|max:100',
+            'assistance_type' => ['required', Rule::in(SocialCase::ASSISTANCE_TYPES)],
             'researcher_id' => 'required|exists:users,id',
             'description' => 'nullable|string|max:1000',
             'city' => $this->cityRules(null, true),
@@ -72,7 +82,9 @@ class SocialCaseController extends Controller
             'family_members.*.phone' => 'nullable|string|max:20',
         ]);
 
-        DB::transaction(function() use ($request) {
+        $documents = CaseDocumentUpload::fromRequest($request);
+
+        DB::transaction(function() use ($request, $documents) {
             // with the OWNER-3 required set every stored case is complete — phase 2
             $phase = 2;
 
@@ -84,7 +96,7 @@ class SocialCaseController extends Controller
                 ],
                 $request->only([
                     'name', 'phone', 'affiliated_to', 'case_intake_status',
-                    'nationality', 'national_id', 'address', 'city', 'house_type',
+                    'nationality', 'national_id', 'address', 'city', 'district', 'family_members_count', 'house_type',
                     'house_condition', 'monthly_income', 'income_source',
                     'monthly_expenses', 'family_composition', 'children_count',
                     'disabled_count', 'disability_type', 'health_conditions',
@@ -102,47 +114,7 @@ class SocialCaseController extends Controller
                 }
             }
 
-            // Handle document uploads (new format)
-            if ($request->filled('documents')) {
-                try {
-                    $documents = json_decode($request->documents, true);
-
-                    if (is_array($documents)) {
-                        foreach ($documents as $doc) {
-                            if (!empty($doc['file']) && !empty($doc['name'])) {
-                                // Decode base64 file data
-                                $fileData = $doc['file'];
-                                if (strpos($fileData, 'data:') === 0) {
-                                    list($type, $fileData) = explode(';', $fileData);
-                                    list(, $fileData) = explode(',', $fileData);
-                                    $fileData = base64_decode($fileData);
-                                }
-
-                                // Generate unique filename
-                                $fileName = time() . '_' . str_replace([' ', '/'], '_', $doc['name']);
-                                $filePath = 'social-cases/' . $case->id . '/' . $fileName;
-
-                                // Create directory if needed
-                                if (!Storage::disk('public')->exists('social-cases/' . $case->id)) {
-                                    Storage::disk('public')->makeDirectory('social-cases/' . $case->id);
-                                }
-
-                                // Save file
-                                Storage::disk('public')->put($filePath, $fileData);
-
-                                SocialCaseDocument::create([
-                                    'social_case_id' => $case->id,
-                                    'name' => $doc['name'],
-                                    'file_path' => $filePath,
-                                    'file_type' => $doc['type'] ?? '',
-                                ]);
-                            }
-                        }
-                    }
-                } catch (\Exception $e) {
-                    \Log::error('Error saving documents: ' . $e->getMessage());
-                }
-            }
+            CaseDocumentUpload::store($case, $documents);
 
             // Handle legacy file uploads if any
             if ($request->hasFile('attachments')) {
@@ -244,18 +216,21 @@ class SocialCaseController extends Controller
         }
 
         // Full data update for both phases
+        $request->mergeIfMissing(['researcher_id' => $socialCase->researcher_id]);
         $request->validate([
+            'district' => 'nullable|string|max:100',
+            'family_members_count' => 'nullable|integer|min:0|max:20',
             'name' => 'required|string|max:200',
             'phone' => 'required|string|max:20',
-            'affiliated_to' => 'required|string|max:255',
+            'affiliated_to' => 'nullable|string|max:255',
             'case_intake_status' => 'required|in:searched_by_phone,completed_externally,needs_research',
             'researcher_id' => 'required|exists:users,id',
             'nationality' => 'nullable|in:egyptian,other',
             'national_id' => 'nullable|string|max:20',
             'address' => 'nullable|string|max:500',
             'city' => $this->cityRules($socialCase),
-            'house_type' => 'nullable|string|max:100',
-            'house_condition' => 'nullable|string|max:100',
+            'house_type' => 'nullable|in:owned,rented,borrowed,shelter',
+            'house_condition' => 'nullable|in:excellent,good,fair,poor',
             'monthly_income' => 'nullable|numeric|min:0',
             'income_source' => 'nullable|string|max:255',
             'monthly_expenses' => 'nullable|numeric|min:0',
@@ -264,7 +239,7 @@ class SocialCaseController extends Controller
             'disabled_count' => 'nullable|integer|min:0',
             'disability_type' => 'nullable|string|max:255',
             'health_conditions' => 'nullable|string|max:500',
-            'assistance_type' => 'nullable|string|max:100',
+            'assistance_type' => ['nullable', Rule::in(SocialCase::ASSISTANCE_TYPES)],
             'assistance_reason' => 'nullable|string|max:500',
             'other_assistance' => 'nullable|string|max:255',
             'description' => 'nullable|string|max:1000',
@@ -275,7 +250,9 @@ class SocialCaseController extends Controller
             'family_members.*.phone' => 'nullable|string|max:20',
         ]);
 
-        DB::transaction(function() use ($request, $socialCase) {
+        $documents = CaseDocumentUpload::fromRequest($request);
+
+        DB::transaction(function() use ($request, $socialCase, $documents) {
             // Determine phase based on whether all fields are filled
             $allFieldsFilled = $request->filled('nationality') && $request->filled('address') &&
                              $request->filled('monthly_income') && $request->filled('assistance_type');
@@ -285,7 +262,7 @@ class SocialCaseController extends Controller
                 ['phase' => $newPhase],
                 $request->only([
                     'name', 'phone', 'affiliated_to', 'case_intake_status', 'researcher_id',
-                    'nationality', 'national_id', 'address', 'city', 'house_type',
+                    'nationality', 'national_id', 'address', 'city', 'district', 'family_members_count', 'house_type',
                     'house_condition', 'monthly_income', 'income_source',
                     'monthly_expenses', 'family_composition', 'children_count',
                     'disabled_count', 'disability_type', 'health_conditions',
@@ -306,47 +283,7 @@ class SocialCaseController extends Controller
                 }
             }
 
-            // Handle document uploads (new format)
-            if ($request->filled('documents')) {
-                try {
-                    $documents = json_decode($request->documents, true);
-
-                    if (is_array($documents)) {
-                        foreach ($documents as $doc) {
-                            if (!empty($doc['file']) && !empty($doc['name'])) {
-                                // Decode base64 file data
-                                $fileData = $doc['file'];
-                                if (strpos($fileData, 'data:') === 0) {
-                                    list($type, $fileData) = explode(';', $fileData);
-                                    list(, $fileData) = explode(',', $fileData);
-                                    $fileData = base64_decode($fileData);
-                                }
-
-                                // Generate unique filename
-                                $fileName = time() . '_' . str_replace([' ', '/'], '_', $doc['name']);
-                                $filePath = 'social-cases/' . $socialCase->id . '/' . $fileName;
-
-                                // Create directory if needed
-                                if (!Storage::disk('public')->exists('social-cases/' . $socialCase->id)) {
-                                    Storage::disk('public')->makeDirectory('social-cases/' . $socialCase->id);
-                                }
-
-                                // Save file
-                                Storage::disk('public')->put($filePath, $fileData);
-
-                                SocialCaseDocument::create([
-                                    'social_case_id' => $socialCase->id,
-                                    'name' => $doc['name'],
-                                    'file_path' => $filePath,
-                                    'file_type' => $doc['type'] ?? '',
-                                ]);
-                            }
-                        }
-                    }
-                } catch (\Exception $e) {
-                    \Log::error('Error saving documents: ' . $e->getMessage());
-                }
-            }
+            CaseDocumentUpload::store($socialCase, $documents);
         });
 
         return redirect()->route('social_cases.show', $socialCase)->with('success', 'تم تحديث بيانات الحالة الاجتماعية بنجاح');

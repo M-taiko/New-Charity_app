@@ -3,7 +3,10 @@
    is the spec's contract (n01-search.spec.ts): a combobox over a listbox of
    options with ids. */
 
-.z-popover.command-palette {
+.zad .z-popover.command-palette {
+  /* opened by the shortcut, from no button: centred under the bar */
+  inset-inline: 0;
+  margin-inline: auto;
   width: min(40rem, calc(100vw - 2rem));
   padding: var(--z-sp-3);
 }
@@ -80,6 +83,12 @@
   background: var(--z-highlight-bg-focus);
   color: inherit;
   font-weight: 700;
+}
+
+/* solid in the dark: the highlight there is a see-through white */
+[data-theme='dark'] .command-palette__item mark {
+  background: var(--dark-5);
+  color: var(--palette-white);
 }
 
 .command-palette__record {

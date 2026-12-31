@@ -45,7 +45,7 @@ import { KeyValueListComponent, type KeyValueItem } from '@shared/ui/key-value-l
         </div>
       }
       <div class="field">
-        <label class="field__label" for="reason-dialog-input">{{ label() | translate }} *</label>
+        <label class="field__label" for="reason-dialog-input">{{ label() | translate }} @if (optional()) { <span class="u-muted">({{ 'common.optional' | translate }})</span> } @else { * }</label>
         <textarea
           id="reason-dialog-input"
           pTextarea
@@ -84,6 +84,8 @@ export class ReasonDialogComponent {
   sending = input(false);
   /** a failed request — its message is shown inside the dialog */
   error = input<HttpErrorResponse | null>(null);
+  /** the server takes the decision without a reason */
+  optional = input(false);
   minLength = input(3);
   maxLength = input(1000);
   /** what the decision is about (N-06) — the amount of a money movement first */
@@ -97,7 +99,7 @@ export class ReasonDialogComponent {
   reason = signal('');
   private tried = signal(false);
 
-  invalid = computed(() => this.tried() && this.reason().trim().length < this.minLength());
+  invalid = computed(() => !this.optional() && this.tried() && this.reason().trim().length < this.minLength());
 
   alert = computed(() => {
     const err = this.error();
@@ -132,7 +134,7 @@ export class ReasonDialogComponent {
     }
     this.tried.set(true);
     const value = this.reason().trim();
-    if (value.length < this.minLength()) {
+    if (this.invalid()) {
       return;
     }
     this.submit.emit(value);

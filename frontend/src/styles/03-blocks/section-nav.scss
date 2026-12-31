@@ -16,12 +16,12 @@
 }
 
 .section-nav__link {
-  padding: 0.75rem 1.25rem;
+  padding: 0.75rem 1rem;
   margin-block-end: -1px;
   border-block-end: 2px solid transparent;
   color: var(--z-muted);
   font-weight: 500;
-  font-size: var(--z-text-base);
+  font-size: var(--z-text-sm);
   white-space: nowrap;
   position: relative;
   transition: color var(--z-dur-fast) ease;

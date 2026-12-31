@@ -51,23 +51,23 @@ test('chat: create poll → vote → close; empty question is refused locally', 
   await login(page);
   await page.goto('/app/chat');
 
-  await page.getByRole('button', { name: 'إنشاء استفتاء' }).first().click();
+  await page.getByRole('button', { name: 'تصويت جديد' }).first().click();
   const dialog = page.locator('.p-dialog');
   await expect(dialog).toBeVisible();
 
   // refusal: no question / no options → local validation, nothing is posted
-  await dialog.getByRole('button', { name: 'إنشاء استفتاء' }).click();
+  await dialog.getByRole('button', { name: 'تصويت جديد' }).click();
   await expect(dialog.locator('.field__error, .dialog__alert').filter({ hasText: 'مطلوب' }).first()).toBeVisible();
   await expect(dialog).toBeVisible();
 
   // happy path: question + two options
   const question = `استفتاء ${Date.now()}`;
   await dialog.locator('#poll-question').fill(question);
-  await dialog.getByPlaceholder('الخيار 1').fill('نعم');
-  await dialog.getByPlaceholder('الخيار 2').fill('لا');
-  await dialog.getByRole('button', { name: 'إنشاء استفتاء' }).click();
+  await dialog.getByPlaceholder('الاختيار 1').fill('نعم');
+  await dialog.getByPlaceholder('الاختيار 2').fill('لا');
+  await dialog.getByRole('button', { name: 'تصويت جديد' }).click();
   await expect(dialog).toBeHidden({ timeout: 15000 });
-  await expect(page.getByText('تم إنشاء الاستفتاء')).toBeVisible({ timeout: 15000 });
+  await expect(page.getByText('تم نشر التصويت')).toBeVisible({ timeout: 15000 });
 
   const poll = page.locator('.chat__msg', { hasText: question }).last();
   await expect(poll).toBeVisible({ timeout: 15000 });
@@ -77,8 +77,8 @@ test('chat: create poll → vote → close; empty question is refused locally', 
   await expect(poll.getByRole('button', { name: /✓ نعم/ })).toBeVisible({ timeout: 15000 });
 
   // close it (creator) — closed stamp replaces the close button
-  await poll.getByRole('button', { name: 'إغلاق التصويت' }).click();
-  await expect(poll.getByText('استفتاء مغلق')).toBeVisible({ timeout: 15000 });
+  await poll.getByRole('button', { name: 'إنهاء التصويت' }).click();
+  await expect(poll.getByText('انتهى التصويت')).toBeVisible({ timeout: 15000 });
 
   // cleanup: remove the carrier message
   await poll.locator('button[aria-label="حذف"]').click();
@@ -89,7 +89,7 @@ test('chat: create poll → vote → close; empty question is refused locally', 
 test('broadcasts: create form has expiry + targeting; user target without a user is refused', async ({ page }) => {
   await login(page);
   await page.goto('/app/broadcasts');
-  await page.getByRole('button', { name: 'إرسال رسالة عاجلة' }).click();
+  await page.getByRole('button', { name: 'رسالة عاجلة جديدة' }).click();
   const dialog = page.locator('.p-dialog');
   await expect(dialog).toBeVisible();
 
@@ -99,10 +99,10 @@ test('broadcasts: create form has expiry + targeting; user target without a user
 
   // refusal: specific-user target with no user chosen
   await dialog.locator('#br-target').click();
-  await page.getByRole('option', { name: 'لشخص محدد' }).click();
+  await page.getByRole('option', { name: 'شخص محدد' }).click();
   await dialog.locator('#br-title').fill(`عنوان ${Date.now()}`);
   await dialog.locator('#br-msg').fill('نص اختبار');
-  await dialog.getByRole('button', { name: 'إرسال رسالة عاجلة' }).click();
+  await dialog.getByRole('button', { name: 'رسالة عاجلة جديدة' }).click();
   await expect(dialog.locator('.field__error, .dialog__alert').filter({ hasText: 'مطلوب' }).first()).toBeVisible();
   await expect(dialog).toBeVisible(); // stays open, nothing sent
 });
@@ -122,13 +122,13 @@ test('broadcasts: row deactivate → reactivate cycle through the confirm dialog
   const dialog = page.locator('.p-dialog');
   await expect(dialog.getByText(/إيقاف الرسالة/)).toBeVisible();
   await dialog.getByRole('button', { name: 'إيقاف' }).click();
-  const reactivate = page.locator('.row-actions button[aria-label="تنشيط"]');
+  const reactivate = page.locator('.row-actions button[aria-label="إعادة عرض"]');
   await expect(reactivate.first()).toBeVisible({ timeout: 15000 });
 
   // reactivate restores an active broadcast
   await reactivate.first().click();
   await expect(dialog.getByText(/إعادة تفعيل الرسالة/)).toBeVisible();
-  await dialog.getByRole('button', { name: 'تنشيط' }).click();
+  await dialog.getByRole('button', { name: 'إعادة عرض' }).click();
   await expect(deactivate.first()).toBeVisible({ timeout: 15000 });
 });
 
@@ -149,7 +149,7 @@ test('topbar: active broadcast banner shows and dismisses', async ({ page }) => 
 test('notifications: mark all as read from the page', async ({ page }) => {
   await login(page);
   await page.goto('/app/notifications');
-  const button = page.getByRole('button', { name: 'تعليم الكل كمقروء' });
+  const button = page.getByRole('button', { name: 'تحديد الكل كمقروء' });
   await expect(button).toBeVisible({ timeout: 15000 });
   await button.click();
   await expect(page.getByText('تم تعليم جميع الإشعارات كمقروءة')).toBeVisible({ timeout: 15000 });
@@ -163,7 +163,7 @@ test('profile: picture upload — invalid type refused, PNG accepted, avatar app
 
   // refusal: wrong file type → inline error, no upload button
   await input.setInputFiles({ name: 'not-an-image.txt', mimeType: 'text/plain', buffer: Buffer.from('x') });
-  await expect(page.getByText('نوع الصورة غير مدعوم. المسموح: JPEG أو PNG أو GIF')).toBeVisible();
+  await expect(page.getByText('اختر صورة بصيغة JPEG أو PNG أو GIF')).toBeVisible();
   await expect(page.getByRole('button', { name: 'حفظ الصورة' })).toHaveCount(0);
 
   // happy path: valid PNG → save → toast + avatar in the user menu
@@ -171,6 +171,7 @@ test('profile: picture upload — invalid type refused, PNG accepted, avatar app
   const save = page.getByRole('button', { name: 'حفظ الصورة' });
   await expect(save).toBeVisible();
   await save.click();
-  await expect(page.getByText('تم تحديث الصورة الشخصية بنجاح')).toBeVisible({ timeout: 15000 });
-  await expect(page.locator('app-user-menu .user-chip__avatar img')).toBeVisible({ timeout: 15000 });
+  await expect(page.getByText('تم تحديث صورة الملف الشخصي بنجاح')).toBeVisible({ timeout: 15000 });
+  // attached, not visible: the avatar keeps a 1×1 picture hidden behind the initials
+  await expect(page.locator('app-user-menu img').first()).toBeAttached({ timeout: 15000 });
 });

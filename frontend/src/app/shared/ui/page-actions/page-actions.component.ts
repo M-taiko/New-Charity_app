@@ -3,7 +3,8 @@ import { Router } from '@angular/router';
 import { MenuModule } from 'primeng/menu';
 import type { MenuItem } from 'primeng/api';
 import { ActionButtonComponent } from '@shared/ui/actions/action-button.component';
-import type { ActionKind } from '@shared/ui/actions/action-kind';
+import { actionStyle, type ActionKind } from '@shared/ui/actions/action-kind';
+import { iconClass } from '@shared/ui/icon/icon-class';
 import { TranslateService } from '@ngx-translate/core';
 
 /** One page-level action for the header action bar (T7-10). */
@@ -99,6 +100,8 @@ export class PageActionsComponent {
   overflowItems = computed<MenuItem[]>(() =>
     this.overflowActions().map((action) => ({
       label: this.translate.instant(action.label),
+      icon: iconClass(actionStyle(action.kind).icon ?? ''),
+      ...(actionStyle(action.kind).severity === 'danger' ? { styleClass: 'app-menu__item--danger' } : {}),
       disabled: action.disabled || action.loading,
       command: () => { this.runAction(action); },
     })),

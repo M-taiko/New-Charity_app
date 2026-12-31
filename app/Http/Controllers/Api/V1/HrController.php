@@ -23,6 +23,19 @@ final class HrController extends Controller
         return number_format((float) $v, 2, '.', '');
     }
 
+    /** @return list<array{value: int, label: string}> */
+    private function employeeOptions(): array
+    {
+        return Employee::with('user:id,name')->get(['id', 'user_id'])
+            ->map(fn ($e) => ['value' => $e->id, 'label' => $e->user?->name ?? '#' . $e->id])->sortBy('label')->values()->all();
+    }
+
+    /** the lists of an employee's records are searched by the employee's name */
+    private function byEmployeeName(): callable
+    {
+        return fn ($q, $term) => $q->whereHas('employee.user', fn ($u) => $u->where('name', 'like', "%{$term}%"));
+    }
+
     public function dashboard(Request $request): JsonResponse
     {
         $this->authorize('manage_treasury');
@@ -31,10 +44,10 @@ final class HrController extends Controller
             'data' => [
                 'employees_count' => Employee::count(),
                 'active_employees' => Employee::where('status', 'active')->count(),
-                'total_salaries' => $this->money(SalaryCalculation::where('status', '!=', 'rejected')->sum('final_salary')),
-                'pending_salaries' => SalaryCalculation::where('status', 'draft')->count(),
+                'total_salaries' => $this->money(Employee::where('status', 'active')->sum('salary')),
+                'pending_salaries' => SalaryCalculation::whereIn('status', ['draft', 'calculated'])->count(),
                 'approved_salaries' => SalaryCalculation::where('status', 'approved')->count(),
-                'recorded_salaries' => SalaryCalculation::where('status', 'recorded')->count(),
+                'recorded_salaries' => SalaryCalculation::where('status', 'paid')->count(),
                 'today_attendance' => AttendanceRecord::whereDate('date', today())->count(),
                 'open_kpis' => KpiMetric::count(),
             ],
@@ -79,7 +92,7 @@ final class HrController extends Controller
             'name' => $e->user?->name,
             'department' => $e->department,
             'job_title' => $e->job_title,
-            'hire_date' => $e->hire_date,
+            'hire_date' => $e->hire_date?->toDateString(),
             'salary' => $this->money($e->salary),
             'status' => $e->status,
         ]);
@@ -100,8 +113,9 @@ final class HrController extends Controller
     {
         return [
             'status' => ['type' => 'select', 'column' => 'status', 'options' => fn () => [
-                ['value' => 'active', 'label' => 'نشط'],
-                ['value' => 'inactive', 'label' => 'غير نشط'],
+                ['value' => 'active', 'label' => 'يعمل'],
+                ['value' => 'on_leave', 'label' => 'إجازة'],
+                ['value' => 'inactive', 'label' => 'موقوف'],
             ]],
             'department' => ['type' => 'select', 'column' => 'department', 'options' => fn () => \App\Models\Employee::distinct()->whereNotNull('department')->pluck('department')->map(fn ($d) => ['value' => $d, 'label' => $d])->values()->all()],
         ];
@@ -136,7 +150,7 @@ final class HrController extends Controller
                 'job_title' => $e->job_title,
                 'hire_date' => $e->hire_date?->format('Y-m-d'),
                 'salary' => (float) $e->salary,
-                'status' => $e->status === 'active' ? 'نشط' : 'غير نشط',
+                'status' => match ($e->status) { 'active' => 'يعمل', 'on_leave' => 'إجازة', default => 'موقوف' },
                 'phone' => $e->user?->phone,
             ],
         );
@@ -145,9 +159,9 @@ final class HrController extends Controller
             ['key' => 'id', 'label' => '#'],
             ['key' => 'name', 'label' => 'الاسم'],
             ['key' => 'department', 'label' => 'القسم'],
-            ['key' => 'job_title', 'label' => 'المسمى الوظيفي'],
+            ['key' => 'job_title', 'label' => 'الوظيفة'],
             ['key' => 'hire_date', 'label' => 'تاريخ التعيين'],
-            ['key' => 'salary', 'label' => 'الراتب', 'numeric' => true, 'total' => true],
+            ['key' => 'salary', 'label' => 'المرتب', 'numeric' => true, 'total' => true],
             ['key' => 'status', 'label' => 'الحالة'],
             ['key' => 'phone', 'label' => 'الهاتف'],
         ], 'hr-employees');
@@ -158,10 +172,12 @@ final class HrController extends Controller
         $paginator = ApiList::paginate(
             AttendanceRecord::with('employee.user'),
             $request,
+            search: $this->byEmployeeName(),
             sortable: ['date' => 'date', 'employee' => 'employee_id', 'check_in' => 'check_in', 'check_out' => 'check_out', 'status' => 'status'],
             filterable: [
-                'employee' => ['type' => 'lookup', 'column' => 'employee_id'],
-                'status' => ['type' => 'select', 'column' => 'status'],
+                'employee' => ['type' => 'select', 'column' => 'employee_id', 'options' => $this->employeeOptions(...)],
+                'status' => ['type' => 'select', 'column' => 'status', 'options' => fn () => collect(['present', 'absent', 'late', 'leave'])
+                    ->map(fn ($v) => ['value' => $v, 'label' => $this->attendanceStatusLabel($v)])->all()],
             ],
             filters: [
                 'employee_id' => fn ($q, $v) => $q->where('employee_id', (int) $v),
@@ -172,7 +188,7 @@ final class HrController extends Controller
         $paginator->getCollection()->transform(fn ($r) => [
             'id' => $r->id,
             'employee' => $r->employee?->user?->name,
-            'date' => $r->date?->toIso8601ZuluString(),
+            'date' => $r->date?->toDateString(),
             'check_in' => $r->check_in,
             'check_out' => $r->check_out,
             'status' => $r->status,
@@ -192,14 +208,16 @@ final class HrController extends Controller
             AttendanceRecord::with('employee.user'),
             ['date' => 'date', 'employee' => 'employee_id', 'check_in' => 'check_in', 'check_out' => 'check_out', 'status' => 'status'],
             [
-                'employee' => ['type' => 'lookup', 'column' => 'employee_id'],
-                'status' => ['type' => 'select', 'column' => 'status'],
+                'employee' => ['type' => 'select', 'column' => 'employee_id', 'options' => $this->employeeOptions(...)],
+                'status' => ['type' => 'select', 'column' => 'status', 'options' => fn () => collect(['present', 'absent', 'late', 'leave'])
+                    ->map(fn ($v) => ['value' => $v, 'label' => $this->attendanceStatusLabel($v)])->all()],
             ],
             filters: [
                 'employee_id' => fn ($q, $v) => $q->where('employee_id', (int) $v),
                 'month' => fn ($q, $v) => $q->whereMonth('date', (int) $v),
                 'year' => fn ($q, $v) => $q->whereYear('date', (int) $v),
             ],
+            search: $this->byEmployeeName(),
             row: fn ($r) => [
                 'id' => $r->id,
                 'employee' => $r->employee?->user?->name,
@@ -237,9 +255,10 @@ final class HrController extends Controller
         $paginator = ApiList::paginate(
             KpiMetric::with('employee.user'),
             $request,
+            search: $this->byEmployeeName(),
             sortable: ['date' => 'created_at', 'employee' => 'employee_id', 'name' => 'metric_name', 'target' => 'target_value', 'actual' => 'actual_value', 'percentage' => 'raw:ROUND((actual_value / NULLIF(target_value, 0)) * 100, 1)'],
             filterable: [
-                'employee' => ['type' => 'lookup', 'column' => 'employee_id'],
+                'employee' => ['type' => 'select', 'column' => 'employee_id', 'options' => $this->employeeOptions(...)],
                 'name' => ['type' => 'select', 'column' => 'metric_name', 'options' => fn () => \App\Models\KpiMetric::distinct()->pluck('metric_name')->map(fn ($n) => ['value' => $n, 'label' => $n])->values()->all()],
             ],
             filters: ['employee_id' => fn ($q, $v) => $q->where('employee_id', (int) $v)],
@@ -251,8 +270,8 @@ final class HrController extends Controller
             'target' => $this->money($k->target_value),
             'actual' => $this->money($k->actual_value),
             'percentage' => (float) $k->target_value > 0 ? (int) round($k->actual_value / $k->target_value * 100) : 0,
-            'period_start' => $k->period_start?->toIso8601ZuluString(),
-            'period_end' => $k->period_end?->toIso8601ZuluString(),
+            'period_start' => $k->period_start?->toDateString(),
+            'period_end' => $k->period_end?->toDateString(),
         ]);
 
         return response()->json(ApiList::envelope($paginator));
@@ -269,10 +288,11 @@ final class HrController extends Controller
             KpiMetric::with('employee.user'),
             ['date' => 'created_at', 'employee' => 'employee_id', 'name' => 'metric_name', 'target' => 'target_value', 'actual' => 'actual_value', 'percentage' => 'raw:ROUND((actual_value / NULLIF(target_value, 0)) * 100, 1)'],
             [
-                'employee' => ['type' => 'lookup', 'column' => 'employee_id'],
+                'employee' => ['type' => 'select', 'column' => 'employee_id', 'options' => $this->employeeOptions(...)],
                 'name' => ['type' => 'select', 'column' => 'metric_name', 'options' => fn () => \App\Models\KpiMetric::distinct()->pluck('metric_name')->map(fn ($n) => ['value' => $n, 'label' => $n])->values()->all()],
             ],
             filters: ['employee_id' => fn ($q, $v) => $q->where('employee_id', (int) $v)],
+            search: $this->byEmployeeName(),
             row: fn ($k) => [
                 'id' => $k->id,
                 'employee' => $k->employee?->user?->name,
@@ -289,8 +309,8 @@ final class HrController extends Controller
             ['key' => 'id', 'label' => '#'],
             ['key' => 'employee', 'label' => 'الموظف'],
             ['key' => 'name', 'label' => 'المؤشر'],
-            ['key' => 'target', 'label' => 'الهدف', 'numeric' => true],
-            ['key' => 'actual', 'label' => 'التحقيق الفعلي', 'numeric' => true],
+            ['key' => 'target', 'label' => 'المستهدف', 'numeric' => true],
+            ['key' => 'actual', 'label' => 'المحقق', 'numeric' => true],
             ['key' => 'percentage', 'label' => 'النسبة %'],
             ['key' => 'period_start', 'label' => 'بداية الفترة'],
             ['key' => 'period_end', 'label' => 'نهاية الفترة'],
@@ -302,6 +322,7 @@ final class HrController extends Controller
         $paginator = ApiList::paginate(
             SalaryCalculation::with('employee.user'),
             $request,
+            search: $this->byEmployeeName(),
             sortable: $this->salariesSortable(),
             filterable: $this->salariesFilterable(),
             filters: $this->salariesFilters(),
@@ -309,8 +330,35 @@ final class HrController extends Controller
         $paginator->getCollection()->transform(fn ($s) => $this->salaryRow($s));
 
         return response()->json(ApiList::envelope($paginator, fn () => [
-            'total_final' => $this->money(SalaryCalculation::sum('final_salary')),
+            ...$this->salariesSummary($request),
         ]));
+    }
+
+    /**
+     * The figures above the list follow its month, year and status, as the Blade report does.
+     *
+     * @return array<string, int|string>
+     */
+    private function salariesSummary(Request $request): array
+    {
+        $query = SalaryCalculation::query();
+        ApiList::applyDeclaredFilters($query, $request, $this->salariesFilterable());
+        foreach ($this->salariesFilters() as $param => $apply) {
+            if ($request->filled($param)) {
+                $apply($query, $request->query($param));
+            }
+        }
+        if ($request->filled('q')) {
+            $this->byEmployeeName()($query, (string) $request->query('q'));
+        }
+        $count = (clone $query)->count();
+        $total = (float) $query->sum('final_salary');
+
+        return [
+            'total_final' => $this->money($total),
+            'count' => $count,
+            'average' => $this->money($count > 0 ? $total / $count : 0),
+        ];
     }
 
     // ── salaries declarations — shared by the list and its exports (T7-06) ──
@@ -318,7 +366,7 @@ final class HrController extends Controller
     /** @return array<string, string> */
     private function salariesSortable(): array
     {
-        return ['date' => 'created_at', 'final_salary' => 'final_salary', 'employee' => 'employee_id', 'year' => 'year', 'month' => 'month', 'base_salary' => 'base_salary', 'status' => 'status'];
+        return ['date' => 'created_at', 'final_salary' => 'final_salary', 'employee' => 'employee_id', 'year' => 'year', 'month' => 'month', 'base_salary' => 'base_salary', 'attendance_days' => 'attendance_days', 'absence_days' => 'absence_days', 'calculated_salary' => 'calculated_salary', 'deductions' => 'deductions', 'bonuses' => 'bonuses', 'status' => 'status'];
     }
 
     /** @return array<string, array{type:string, column?:string, options?:callable}> */
@@ -326,11 +374,11 @@ final class HrController extends Controller
     {
         return [
             'status' => ['type' => 'select', 'column' => 'status', 'options' => fn () => [
-                ['value' => 'calculated', 'label' => 'محسوب'],
+                ['value' => 'calculated', 'label' => 'بانتظار الاعتماد'],
                 ['value' => 'approved', 'label' => 'معتمد'],
-                ['value' => 'paid', 'label' => 'مدفوع'],
+                ['value' => 'paid', 'label' => 'تم الصرف'],
             ]],
-            'employee' => ['type' => 'lookup', 'column' => 'employee_id'],
+            'employee' => ['type' => 'select', 'column' => 'employee_id', 'options' => $this->employeeOptions(...)],
         ];
     }
 
@@ -357,6 +405,7 @@ final class HrController extends Controller
             $this->salariesSortable(),
             $this->salariesFilterable(),
             $this->salariesFilters(),
+            search: $this->byEmployeeName(),
             row: fn ($s) => $this->salaryExportRow($this->salaryRow($s)),
         );
 
@@ -370,6 +419,9 @@ final class HrController extends Controller
         return response()->json([
             'data' => $this->salaryRow($salary) + [
                 'calculation_method' => $salary->calculation_method,
+                'total_working_days' => (int) ($salary->total_working_days ?: 30),
+                'job_title' => $salary->employee?->job_title,
+                'calculated_at' => $salary->calculated_at?->toIso8601ZuluString(),
                 'late_days' => (int) $salary->late_days,
                 'leave_days' => (int) $salary->leave_days,
                 'notes' => $salary->notes,
@@ -380,6 +432,7 @@ final class HrController extends Controller
                     ->get()->map(fn ($a) => [
                         'id' => $a->id,
                         'type' => $a->type,
+                        'name' => $a->name,
                         'description' => $a->description,
                         'amount' => $this->money($a->amount),
                     ]),
@@ -426,9 +479,9 @@ final class HrController extends Controller
             'year' => ['type' => 'select', 'column' => 'year', 'options' => fn () => SalaryCalculation::where('employee_id', $employee->id)->distinct()->orderByDesc('year')->pluck('year')->map(fn ($y) => ['value' => $y, 'label' => (string) $y])->values()->all()],
             'status' => ['type' => 'select', 'column' => 'status', 'options' => fn () => [
                 ['value' => 'draft', 'label' => 'مسودة'],
-                ['value' => 'calculated', 'label' => 'محسوب'],
+                ['value' => 'calculated', 'label' => 'بانتظار الاعتماد'],
                 ['value' => 'approved', 'label' => 'معتمد'],
-                ['value' => 'paid', 'label' => 'مدفوع'],
+                ['value' => 'paid', 'label' => 'تم الصرف'],
             ]],
         ];
     }
@@ -474,10 +527,10 @@ final class HrController extends Controller
             ['key' => 'year', 'label' => 'السنة'],
             ['key' => 'month', 'label' => 'الشهر'],
             ['key' => 'base_salary', 'label' => 'المرتب الأساسي', 'numeric' => true, 'total' => true],
-            ['key' => 'calculated_salary', 'label' => 'المرتب المحسوب', 'numeric' => true, 'total' => true],
-            ['key' => 'deductions', 'label' => 'الاستقطاعات', 'numeric' => true, 'total' => true],
-            ['key' => 'bonuses', 'label' => 'المكافآت', 'numeric' => true, 'total' => true],
-            ['key' => 'final_salary', 'label' => 'المرتب النهائي', 'numeric' => true, 'total' => true],
+            ['key' => 'calculated_salary', 'label' => 'المستحق عن الحضور', 'numeric' => true, 'total' => true],
+            ['key' => 'deductions', 'label' => 'الخصومات', 'numeric' => true, 'total' => true],
+            ['key' => 'bonuses', 'label' => 'الإضافات', 'numeric' => true, 'total' => true],
+            ['key' => 'final_salary', 'label' => 'الصافي', 'numeric' => true, 'total' => true],
             ['key' => 'status', 'label' => 'الحالة'],
         ];
     }
@@ -487,10 +540,10 @@ final class HrController extends Controller
     {
         return match ($status) {
             'draft' => 'مسودة',
-            'calculated' => 'محسوب',
+            'calculated' => 'بانتظار الاعتماد',
             'approved' => 'معتمد',
-            'paid' => 'مدفوع',
-            'recorded' => 'مسجل كمصروف',
+            'paid' => 'تم الصرف',
+            'recorded' => 'تم الصرف',
             default => $status,
         };
     }

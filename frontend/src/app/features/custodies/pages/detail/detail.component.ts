@@ -32,6 +32,7 @@ import { MoneyPipe } from '@shared/pipes/money.pipe';
 import type { KeyValueItem } from '@shared/ui/key-value-list/key-value-list.component';
 import { DatetimePipe } from '@shared/pipes/datetime.pipe';
 import { EnumLabelPipe } from '@shared/pipes/enum-label.pipe';
+import { custodySign, journalStampClass } from '@shared/lib/journal-style';
 import type { ActionResponse, ItemResponse } from '@shared/models/api.models';
 import { FieldComponent } from '@shared/ui/field/field.component';
 import { ActionButtonComponent } from '@shared/ui/actions/action-button.component';
@@ -52,7 +53,7 @@ interface ReturnRequestRow {
 }
 
 interface CustodyDetail {
-  id: number; agent: string | null; agent_id: number; treasury: string | null;
+  id: number; agent: string | null; agent_id: number; owns_return_decision: boolean; treasury: string | null; treasury_id: number | null;
   accountant: string | null; amount: string; transferred_in: string; transferred_out: string;
   spent: string; returned: string; pending_return: string; frozen: string; remaining: string;
   status: string; status_detail: string; initiated_by: string; notes: string | null;
@@ -85,7 +86,7 @@ type DonationType = 'external_donation' | 'expense_refund';
         </app-page-header>
       }
 
-      <app-async-page [resource]="data" variant="detail" [backLink]="['/custodies']">
+      <app-async-page [resource]="data" variant="detail" [backLink]="listRoute()">
         @if (safeValue(); as c) {
           <!-- P-04: the status pill rides with the header — #id + agent are
                already in the page header; no separate status row below -->
@@ -171,8 +172,10 @@ type DonationType = 'external_donation' | 'expense_refund';
                   </div>
                 </div>
                 <div class="card-hero__foot u-flex u-gap-2 u-flex-wrap">
-                  <app-action-button kind="back" label="common.back" size="small" [route]="['/custodies']" />
-                  <app-action-button kind="approve" label="custody.detail.new_request" size="small" [route]="['/custodies', 'new']" />
+                  <app-action-button kind="back" label="common.back" size="small" [route]="listRoute()" />
+                  @if (isAgent()) {
+                    <app-action-button kind="create" label="custody.detail.new_request" size="small" [route]="['/custodies', 'new']" />
+                  }
                 </div>
               </div>
             </section>
@@ -223,8 +226,11 @@ type DonationType = 'external_donation' | 'expense_refund';
               <ng-template appCell="actions" let-row>@if (row.status === 'pending') {
   @if (canManageTreasury()) {
     <app-action-button kind="approve" label="custody.detail.approve_rr" size="small" (action)="rrDlg.open(); openRrApprove(row)" />
-  } @else if (c.initiated_by === 'agent' && meId() === c.agent_id) {
+  } @else if (c.owns_return_decision) {
     <app-action-button kind="approve" label="custody.detail.approve_rr" size="small" (action)="rrOwnerDlg.open(); openRrOwnerApprove(row)" />
+  }
+  @if (c.owns_return_decision) {
+    <app-action-button kind="reject" label="custody.return_requests.reject" size="small" (action)="rrReject.set(row); actionError.set(null); rrRejectDlg.open()" />
   }
 }</ng-template>
             </app-data-table>
@@ -240,7 +246,7 @@ type DonationType = 'external_donation' | 'expense_refund';
             <app-data-table mode="static" [staticPaginated]="false" [phoneFirst]="['date', 'in', 'out']" [columns]="ledgerCols" [rows]="ledgerRows(c)">
               <ng-template appCell="date" let-row><app-datetime-cell [value]="row.date" /></ng-template>
               <ng-template appCell="type" let-row><span class="stamp" [class]="txStampClass(row.type)">{{ row.type | enumLabel: 'transaction_type' }}</span></ng-template>
-              <ng-template appCell="in" let-row>@if (row.delta >= 0) { <span class="money money--pos u-bidi">{{ row.amount | money: false }}</span> } @else { <span class="u-muted">—</span> }</ng-template>
+              <ng-template appCell="in" let-row>@if (row.delta > 0) { <span class="money money--pos u-bidi">{{ row.amount | money: false }}</span> } @else { <span class="u-muted">—</span> }</ng-template>
               <ng-template appCell="out" let-row>@if (row.delta < 0) { <span class="money money--neg u-bidi">{{ row.amount | money: false }}</span> } @else { <span class="u-muted">—</span> }</ng-template>
               <ng-template appCell="balance" let-row><span class="u-bidi u-fw-semibold">{{ row.balance | money: false }}</span></ng-template>
               <ng-template appCell="description" let-row>{{ row.description }}</ng-template>
@@ -300,6 +306,7 @@ type DonationType = 'external_donation' | 'expense_refund';
               <p class="u-bidi u-m-0 u-fw-bold">{{ c.amount | money }}</p>
             </app-field>
           }
+          @if (safeValue()?.treasury === null) {
           <app-field label="custody.create.treasury" controlId="accept-treasury" [required]="true">
             <p-select [ariaLabelledBy]="'accept-treasury-label'" appendTo="body" inputId="accept-treasury" [options]="treasuryOptions()" optionLabel="name" optionValue="id"
                       [(ngModel)]="acceptTreasuryId" name="acceptTreasuryId" styleClass="u-full" required>
@@ -318,6 +325,23 @@ type DonationType = 'external_donation' | 'expense_refund';
               <p class="field__error" role="alert">{{ 'custody.detail.insufficient_treasury' | translate }}</p>
             }
           }
+          } @else {
+            <!-- the money may come from more than one treasury, as on the Blade page -->
+            <p class="field__hint">{{ 'custody.detail.distribution_hint' | translate }}</p>
+            @for (t of treasuryOptions(); track t.id) {
+              <app-field [label]="t.name" [controlId]="'accept-amount-' + t.id">
+                <p-inputnumber [locale]="'en-US'" [inputId]="'accept-amount-' + t.id" [name]="'accept_amount_' + t.id" mode="decimal" [minFractionDigits]="2" [min]="0"
+                  [ngModel]="acceptAmounts()[t.id] ?? null" (ngModelChange)="setAcceptAmount(t.id, $event)" styleClass="u-full" />
+                <span class="field__hint u-bidi">{{ 'custody.detail.treasury_balance' | translate }}: {{ t.balance | money }}</span>
+              </app-field>
+            }
+            <p class="field__hint u-bidi">{{ 'custody.detail.distribution_total' | translate }}: {{ acceptTotal() | money }}</p>
+            @if (acceptOver()) {
+              <p class="field__error" role="alert">{{ 'custody.detail.distribution_over' | translate }}</p>
+            } @else if (!acceptMatches()) {
+              <p class="field__error" role="alert">{{ 'custody.detail.distribution_mismatch' | translate }}</p>
+            }
+          }
           <p class="field__hint">{{ 'custody.detail.accept_note' | translate }}</p>
         </div>
       </app-form-dialog>
@@ -330,12 +354,12 @@ type DonationType = 'external_donation' | 'expense_refund';
       <!-- accountant/manager cancels their own pending custody -->
       <app-reason-dialog #cancelDlg [header]="'custody.detail.cancel_custody' | translate"
                          [label]="'custody.detail.cancel_reason' | translate" [submitLabel]="'common.confirm' | translate"
-                         [details]="custodyDetails()" [minLength]="1" [sending]="sending()" [error]="actionError()" (submit)="submitCancel($event)" />
+                         [details]="custodyDetails()" [optional]="true" [sending]="sending()" [error]="actionError()" (submit)="submitCancel($event)" />
 
       <!-- agent rejects the custody the accountant created -->
       <app-reason-dialog #agentRejectDlg [header]="'custody.detail.reject' | translate"
                          [label]="'custody.detail.reject_reason' | translate" [submitLabel]="'common.confirm' | translate"
-                         [details]="custodyDetails()" [minLength]="1" [sending]="sending()" [error]="actionError()" (submit)="submitAgentReject($event)" />
+                         [details]="custodyDetails()" [optional]="true" [sending]="sending()" [error]="actionError()" (submit)="submitAgentReject($event)" />
 
       <!-- agent confirms receiving the money -->
       <app-form-dialog #receiveDlg [header]="'custody.detail.receive' | translate"
@@ -409,6 +433,11 @@ type DonationType = 'external_donation' | 'expense_refund';
         <p>{{ 'custody.detail.rr_owner_note' | translate }}</p>
       </app-form-dialog>
 
+      <!-- the custody's owner refuses a return request -->
+      <app-reason-dialog #rrRejectDlg [header]="'custody.return_requests.reject' | translate"
+                         [label]="'custody.return_requests.reject_reason' | translate" [submitLabel]="'custody.return_requests.reject' | translate"
+                         [details]="returnDetails(rrReject())" [sending]="sending()" [error]="actionError()" (submit)="submitRrReject($event)" />
+
       <!-- external donation (new standalone custody) / expense refund (back into this custody) -->
       <app-form-dialog #donationDlg [header]="'custody.detail.donation_add' | translate"
                        [submitLabel]="'common.confirm' | translate" [sending]="sending()" [error]="actionError()"
@@ -461,6 +490,7 @@ export class CustodyDetailPage {
   rrApprove = signal<ReturnRequestRow | null>(null);
   rrTreasuryId = signal<number | null>(null);
   rrOwnerApprove = signal<ReturnRequestRow | null>(null);
+  rrReject = signal<ReturnRequestRow | null>(null);
 
   private moneyPipe = new MoneyPipe();
 
@@ -501,6 +531,7 @@ export class CustodyDetailPage {
   readonly rejectDlg = viewChild.required<ReasonDialogComponent>('rejectDlg');
   readonly cancelDlg = viewChild.required<ReasonDialogComponent>('cancelDlg');
   readonly agentRejectDlg = viewChild.required<ReasonDialogComponent>('agentRejectDlg');
+  readonly rrRejectDlg = viewChild.required<ReasonDialogComponent>('rrRejectDlg');
 
   readonly donationTypeOptions: { value: DonationType; label: string }[] = [
     { value: 'external_donation', label: this.translate.instant('custody.detail.donation_type_external') },
@@ -576,7 +607,7 @@ export class CustodyDetailPage {
   headerActions(c: CustodyDetail): PageAction[] {
     return [
       { kind: 'create', label: 'custody.mine.request_new', route: ['/custodies/new'], visible: this.isAgent() },
-      { kind: 'edit', label: 'common.edit', route: ['/custodies', c.id, 'edit'], visible: this.canManageTreasury() },
+      { kind: 'edit', label: 'common.edit', route: ['/custodies', c.id, 'edit'], visible: this.canManageTreasury() && (this.auth.can('may_create_custody') || this.auth.can('may_approve_custody')) },
       { kind: 'transfer', label: 'custody.detail.transfer_to_agent', route: ['/transfers/new'], visible: this.showTransferShortcut(c) },
       { kind: 'donate', label: 'custody.detail.donation_add', run: () => { this.donationDlg().open(); this.openDonation(); }, visible: this.showDonation(c) },
       { kind: 'print', label: 'common.print', run: () => { this.printPage(); }, menu: true },
@@ -590,6 +621,11 @@ export class CustodyDetailPage {
    */
   hasStickyAction(c: CustodyDetail): boolean {
     return this.showApproveRequest(c) || this.showAgentAccept(c) || this.showReceive(c) || this.showAgentReturn(c) || this.showRequestReturn(c) || this.showCancel(c);
+  }
+
+  /** every custody for those who may open that list; one's own for the rest */
+  listRoute(): string[] {
+    return this.canManageTreasury() ? ['/custodies'] : ['/custodies/mine'];
   }
 
   isAgent(): boolean {
@@ -624,7 +660,7 @@ export class CustodyDetailPage {
 
   showTransferShortcut(c: CustodyDetail): boolean {
     return this.isAgent() && this.meId() === c.agent_id
-      && (c.status === 'active' || (c.status === 'accepted' && c.initiated_by === 'accountant'));
+      && (['active', 'partially_returned'].includes(c.status) || (c.status === 'accepted' && c.initiated_by === 'accountant'));
   }
 
   showAgentReturn(c: CustodyDetail): boolean {
@@ -703,38 +739,16 @@ export class CustodyDetailPage {
     ];
   }
 
-  /** RD-4.10 journal ledger: movement-type pill color per transaction type */
-  txStampClass(type: string): string {
-    if (type.includes('return')) {
-      return 'stamp--success';
-    }
-    if (type.includes('transfer_in') || type === 'custody_out') {
-      return 'stamp--info';
-    }
-    if (type.includes('transfer_out')) {
-      return 'stamp--danger';
-    }
-    return 'stamp--neutral';
-  }
+  /** the movement's pill, as in the other ledgers */
+  readonly txStampClass = journalStampClass;
 
-  /** RD-4.10 journal ledger: signed money color (in green / out rose) */
-  txMoneyClass(type: string): string {
-    if (type.includes('return') || type.includes('transfer_in') || type === 'custody_out') {
-      return 'money money--pos';
-    }
-    if (type.includes('transfer_out') || type.includes('expense')) {
-      return 'money money--neg';
-    }
-    return '';
-  }
-
-  /** RD-4.10: (spent + returned) / (amount + transfers-in), pinned to 0..100 */
+  /** what was spent of what came in, 0..100 — a return is not spending */
   spentRatio(c: CustodyDetail): number {
     const base = this.parseFloat(c.amount) + this.parseFloat(c.transferred_in);
     if (base <= 0) {
       return 0;
     }
-    return Math.max(0, Math.min(100, Math.round(((this.parseFloat(c.spent) + this.parseFloat(c.returned)) / base) * 100)));
+    return Math.max(0, Math.min(100, Math.round((this.parseFloat(c.spent) / base) * 100)));
   }
 
   /** P-04: THREE ring segments — spent / returned / remaining (the 6-way
@@ -747,15 +761,13 @@ export class CustodyDetailPage {
     ];
   }
 
-  /** P-04: the journal ledger — transactions in chronological order with a
-   *  running balance (in-green/out-red semantics from txMoneyClass) */
+  /** P-04: the journal ledger — transactions in chronological order with a running balance */
   ledgerRows(c: CustodyDetail): { id: number; type: string; amount: string; delta: number; balance: string; description: string | null; user: string | null; date: string | null }[] {
     const chronological = [...c.transactions].reverse();
     let balance = 0;
     return chronological.map((tx) => {
       const amount = this.parseFloat(tx.amount);
-      // the running balance must end at c.remaining — sanity-check in dev
-      const delta = this.txMoneyClass(tx.type).includes('pos') ? amount : -amount;
+      const delta = custodySign(tx.type) * amount;
       balance += delta;
       return { ...tx, delta, balance: balance.toFixed(2) };
     });
@@ -791,9 +803,22 @@ export class CustodyDetailPage {
 
   // ── actions ──
 
+  /** what each treasury pays of the custody (treasury id → amount) */
+  readonly acceptAmounts = signal<Readonly<Record<number, number | null>>>({});
+  readonly acceptTotal = computed(() => Object.values(this.acceptAmounts()).reduce<number>((sum, amount) => sum + (amount ?? 0), 0));
+  readonly acceptMatches = computed(() => Math.abs(this.acceptTotal() - this.parseFloat(this.safeValue()?.amount ?? '0')) <= 0.01);
+  readonly acceptOver = computed(() => this.treasuryOptions().some((t) => (this.acceptAmounts()[t.id] ?? 0) > this.parseFloat(t.balance)));
+
+  setAcceptAmount(treasuryId: number, amount: number | null): void {
+    this.acceptAmounts.update((amounts) => ({ ...amounts, [treasuryId]: amount }));
+  }
+
   openAccept(): void {
     this.actionError.set(null);
     this.acceptTreasuryId.set(null);
+    // the custody's own treasury pays it all until the split says otherwise
+    const custody = this.safeValue();
+    this.acceptAmounts.set(custody?.treasury_id ? { [custody.treasury_id]: this.parseFloat(custody.amount) } : {});
   }
 
   openReqReturn(): void {
@@ -822,16 +847,22 @@ export class CustodyDetailPage {
 
   submitAccept(): void {
     const custody = this.safeValue();
-    const treasuryId = this.acceptTreasuryId();
-    if (!custody || treasuryId === null || this.acceptInsufficient()) {
+    if (!custody) {
       return;
     }
-    // personal/agent-requested custody (no treasury yet): single treasury_id;
-    // regular custody: the controller requires a treasury_amounts distribution
-    // that sums up to the custody amount — one treasury covers it fully here.
-    const body = custody.treasury === null
-      ? { treasury_id: treasuryId }
-      : { treasury_amounts: { [String(treasuryId)]: custody.amount } };
+    // a personal custody has no treasury yet and takes one; a regular one may be split over several
+    let body: Record<string, unknown>;
+    if (custody.treasury === null) {
+      if (this.acceptTreasuryId() === null || this.acceptInsufficient()) {
+        return;
+      }
+      body = { treasury_id: this.acceptTreasuryId() };
+    } else {
+      if (!this.acceptMatches() || this.acceptOver()) {
+        return;
+      }
+      body = { treasury_amounts: Object.fromEntries(Object.entries(this.acceptAmounts()).filter(([, amount]) => (amount ?? 0) > 0)) };
+    }
     this.act('accept', body, () => { this.acceptDlg().close(); });
   }
 
@@ -887,6 +918,14 @@ export class CustodyDetailPage {
       return;
     }
     this.post(`/custody-return-requests/${request.id}/approve`, {}, () => { this.rrOwnerDlg().close(); });
+  }
+
+  submitRrReject(reason: string): void {
+    const request = this.rrReject();
+    if (!request) {
+      return;
+    }
+    this.post(`/custody-return-requests/${request.id}/reject`, { rejection_reason: reason }, () => { this.rrRejectDlg().done(); });
   }
 
   submitReturn(custodyId: number): void {

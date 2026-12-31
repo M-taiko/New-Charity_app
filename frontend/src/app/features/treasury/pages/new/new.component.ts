@@ -1,6 +1,6 @@
 import type { OnInit } from '@angular/core';
 import { ChangeDetectionStrategy, Component, computed, inject, input, signal, viewChild } from '@angular/core';
-import { Router, RouterLink } from '@angular/router';
+import { Router } from '@angular/router';
 import { FormsModule } from '@angular/forms';
 import type { NgForm } from '@angular/forms';
 import { TranslatePipe } from '@ngx-translate/core';
@@ -29,13 +29,13 @@ import { UnsavedChangesDirective } from '@shared/ui/form/unsaved-changes.directi
   selector: 'app-treasury-form',
   standalone: true,
   imports: [UnsavedChangesDirective, ValidSubmitDirective, 
-    TranslatePipe, RouterLink, FormsModule, ButtonModule, InputTextModule, TextareaModule,
+    TranslatePipe, FormsModule, ButtonModule, InputTextModule, TextareaModule,
     PageHeaderComponent, FieldComponent, FormSectionComponent, AsyncPageComponent, ActionButtonComponent,
   ],
   template: `
     <app-page-header [title]="isEdit() ? ('treasury.form.edit_title' | translate) : ('treasury.form.new_title' | translate)" accent="treasury" iconName="treasury">
       <div actions>
-        <p-button [label]="'common.back_to_list' | translate" size="small" [text]="true" routerLink="/treasury" />
+        <app-action-button kind="back" label="common.back_to_list" size="small" [route]="['/treasury']" />
       </div>
     </app-page-header>
     <!-- T5-07: a failed edit-load shows the error state with retry instead of a

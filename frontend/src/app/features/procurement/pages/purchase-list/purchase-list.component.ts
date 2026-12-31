@@ -1,13 +1,10 @@
 // Purchase requests list (plan 20, T3-70 row actions).
 // T4-20: async-page states; T4-24: shared row-actions component.
-import { ChangeDetectionStrategy, Component, inject, resource, signal, viewChild } from '@angular/core';
-import { CanDirective } from '@core/permissions/permissions';
-import { RouterLink } from '@angular/router';
+import { ActionButtonComponent } from '@shared/ui/actions/action-button.component';
+import { ChangeDetectionStrategy, Component, inject, resource, signal, viewChild, computed } from '@angular/core';
 import { TranslatePipe } from '@ngx-translate/core';
 import { HttpClient } from '@angular/common/http';
 import { firstValueFrom } from 'rxjs';
-import { ButtonModule } from 'primeng/button';
-import { AuthService } from '@core/auth/auth.service';
 import { PageHeaderComponent } from '@shared/ui/page-header/page-header.component';
 import { AsyncPageComponent } from '@shared/ui/async-page/async-page.component';
 import { StatTileComponent } from '@shared/ui/stat-tile/stat-tile.component';
@@ -20,7 +17,8 @@ import { MoneyPipe } from '@shared/pipes/money.pipe';
 import type { ListResponse } from '@shared/models/api.models';
 import { EnumLabelPipe } from '@shared/pipes/enum-label.pipe';
 import { StatusStampComponent } from '@shared/ui/status-stamp/status-stamp.component';
-import type { TableQuery } from '@shared/lib/table-filters';
+import { apiFilterDefs, filterParams, type TableQuery } from '@shared/lib/table-filters';
+import { DatetimeCellComponent } from '@shared/ui/datetime-cell/datetime-cell.component';
 import { reloadList } from '@shared/lib/list-state';
 
 interface Row {
@@ -28,7 +26,8 @@ interface Row {
   title: string;
   category: string | null;
   priority: string;
-  estimated_cost: string;
+  estimated_cost: string | null;
+  can_delete: boolean;
   status: string;
   requested_by: string | null;
   created_at: string | null;
@@ -38,15 +37,15 @@ interface Row {
 @Component({
   selector: 'app-purchase-list-page',
   standalone: true,
-  imports: [CanDirective,  StatusStampComponent, EnumLabelPipe,TranslatePipe, RouterLink, ButtonModule,
+  imports: [ActionButtonComponent, StatusStampComponent, EnumLabelPipe, TranslatePipe,
     PageHeaderComponent, AsyncPageComponent, StatTileComponent, DataTableComponent, TableCellDirective, 
-    EmptyStateComponent, ConfirmDeleteComponent, MoneyPipe, RowActionsComponent,
+    EmptyStateComponent, ConfirmDeleteComponent, DatetimeCellComponent, MoneyPipe, RowActionsComponent,
   ],
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
     <app-page-header [title]="'procurement.purchase.list_title' | translate" accent="procurement" iconName="shopping-cart">
       <div actions class="u-flex u-gap-2">
-        <p-button [appCan]="'may_manage_procurement'" [label]="'procurement.purchase.create' | translate" size="small" routerLink="/procurement/purchase/new" />
+        <app-action-button kind="create" label="procurement.purchase.create" size="small" [route]="['/procurement/purchase/new']" />
       </div>
     </app-page-header>
 
@@ -56,6 +55,7 @@ interface Row {
           <app-stat-tile [label]="'procurement.purchase.pending'" [value]="summaryValue('pending')" accent="procurement" iconName="shopping-cart" />
           <app-stat-tile [label]="'procurement.purchase.approved'" [value]="summaryValue('approved')" iconName="approved" accent="procurement" />
           <app-stat-tile [label]="'procurement.purchase.purchased'" [value]="summaryValue('purchased')" iconName="suppliers" accent="procurement" />
+          <app-stat-tile [label]="'procurement.purchase.total_spent'" [value]="summaryValue('total_spent')" [money]="true" iconName="sum" accent="procurement" />
         </div>
 
         <app-data-table [phoneFirst]="['title', 'status', 'estimated_cost']"
@@ -66,6 +66,7 @@ interface Row {
           [total]="page.meta.total"
           [perPage]="params().per_page"
           [loading]="data.isLoading()"
+          [filters]="metaFilters()"
           [filtered]="pageFiltered"
           (clearFilters)="clearPageFilters()"
           (queryChange)="onQuery($event)"
@@ -74,9 +75,10 @@ interface Row {
           <ng-template appCell="title" let-row><span [attr.title]="row.title ?? ''" class="u-truncate">{{ row.title ?? '—' }}</span></ng-template>
           <ng-template appCell="category" let-row>{{ row.category | enumLabel: 'purchase_category' }}</ng-template>
           <ng-template appCell="priority" let-row><span class="stamp">{{ row.priority | enumLabel: 'priority' }}</span></ng-template>
-          <ng-template appCell="estimated_cost" let-row><span class="u-bidi">{{ row.estimated_cost | money: false }}</span></ng-template>
+          <ng-template appCell="estimated_cost" let-row><span class="u-bidi">{{ row.estimated_cost === null ? '—' : (row.estimated_cost | money: false) }}</span></ng-template>
           <ng-template appCell="status" let-row><app-status-stamp [status]="row.status" namespace="purchase_request" /></ng-template>
           <ng-template appCell="requested_by" let-row>{{ row.requested_by ?? '—' }}</ng-template>
+          <ng-template appCell="created_at" let-row><app-datetime-cell [value]="row.created_at" [withTime]="false" /></ng-template>
           <ng-template appCell="actions" let-row><app-row-actions [actions]="actionsFor(row)" /></ng-template>
           <div empty>
             <!-- N-08: no request at all yet — the first one is one click away.
@@ -100,7 +102,6 @@ interface Row {
 })
 export class PurchaseListPage {
   private http = inject(HttpClient);
-  private auth = inject(AuthService);
 
   readonly deleteDlg = viewChild.required(ConfirmDeleteComponent);
 
@@ -113,6 +114,7 @@ export class PurchaseListPage {
     { field: 'estimated_cost', header: 'procurement.purchase.col_cost', sortable: true, numeric: true },
     { field: 'status', header: 'common.status', sortable: true },
     { field: 'requested_by', header: 'procurement.purchase.col_requester', sortable: true },
+    { field: 'created_at', header: 'common.date', sortable: true, sortKey: 'date' },
     { field: 'actions', header: 'common.actions', sortable: false },
   ];
 
@@ -120,7 +122,7 @@ export class PurchaseListPage {
   /** the export replays EXACTLY the params this list was fetched with
    *  (minus paging) — the file always matches the table on screen */
   tableExportQuery(): Record<string, string> {
-    const query = cleanParams(this.params());
+    const query = { ...cleanParams(this.params()), ...filterParams(this.filterBag) };
     delete query.page;
     delete query.per_page;
     return query;
@@ -128,23 +130,16 @@ export class PurchaseListPage {
 
   params = signal({ page: 1, per_page: 25, q: '', status: 'all' });
 
+  readonly metaFilters = computed(() => apiFilterDefs(this.data.hasValue() ? this.data.value().meta : null));
+  private filterBag: Record<string, unknown> = {};
+
   deletePath = signal('');
   deleteEntity = signal('');
 
   data = resource<ListResponse<Row>, { page: number; per_page: number; q: string; status: string }>({
     loader: () =>
-      firstValueFrom(this.http.get<ListResponse<Row>>('/purchase-requests', { params: cleanParams(this.params()) })),
+      firstValueFrom(this.http.get<ListResponse<Row>>('/purchase-requests', { params: { ...cleanParams(this.params()), ...filterParams(this.filterBag) } })),
   });
-
-  /**
-   * Delete mirrors the detail page rule (requester while pending; managers at
-   * any status per PurchaseRequestController::destroy). Rows expose the
-   * requester as a name only, so pending-or-manager is the enforceable UI
-   * approximation — the server still authorizes.
-   */
-  canDelete(row: Row): boolean {
-    return this.auth.can('may_manage_procurement') || row.status === 'pending';
-  }
 
   actionsFor(row: Row): RowActionItem[] {
     return [
@@ -153,7 +148,7 @@ export class PurchaseListPage {
         icon: 'trash',
         label: 'common.delete',
         severity: 'danger',
-        visible: this.canDelete(row),
+        visible: row.can_delete,
         handler: () => { this.openDelete(row); },
       },
     ];
@@ -199,10 +194,7 @@ export class PurchaseListPage {
    * travel in the same query as the text.
    */
   onQuery(query: TableQuery): void {
-    const current = this.params();
-    if (current.q === query.q && current.page === query.page && current.per_page === query.perPage && (current as { sort?: string }).sort === query.sort) {
-      return;
-    }
+    this.filterBag = query.filters;
     this.params.update((p) => ({ ...p, q: query.q, page: query.page, per_page: query.perPage, sort: query.sort }));
     reloadList(this.data);
   }

@@ -1,6 +1,6 @@
 import type {
   AfterViewInit,
-  ElementRef} from '@angular/core';
+} from '@angular/core';
 import {
   ChangeDetectionStrategy,
   Component,
@@ -8,7 +8,6 @@ import {
   inject,
   input,
   signal,
-  viewChild,
 } from '@angular/core';
 import { TranslatePipe } from '@ngx-translate/core';
 import { MoneyPipe } from '@shared/pipes/money.pipe';
@@ -76,14 +75,14 @@ const TONE_CLASS: Record<string, string> = {
                sizer). The count-up rewrites the number every frame and used to
                change its width with it, nudging the chip beside the tile -->
           <span class="stat-tile__figure">
-            <span class="stat-tile__number" #value>{{ displayValue() | money: false }}</span>
+            <span class="stat-tile__number">{{ displayValue() | money: false }}</span>
             <span class="stat-tile__sizer" aria-hidden="true">{{ finalFigure() | money: false }}</span>
           </span>
           <span class="stat-tile__currency z-kpi-unit">{{ 'common.egp' | translate }}</span>
         </span>
       } @else {
         <span class="stat-tile__value z-kpi-value" [class.stat-tile__value--hero]="hero()">
-          <span class="stat-tile__number" #value>{{ displayValue() }}</span>
+          <span class="stat-tile__number">{{ displayValue() }}</span>
         </span>
       }
       @if (caption()) {
@@ -159,7 +158,7 @@ export class StatTileComponent implements AfterViewInit {
   /** a flat, hidden stand-in for a sparkline that has not arrived */
   protected readonly noSpark: number[] = [0, 0];
 
-  /** the final figure the count-up ends on — named for the template, where `value` is the #value element */
+  /** the final figure the count-up ends on */
   protected readonly finalFigure = computed(() => this.value());
 
   abs(n: number): number {
@@ -192,25 +191,25 @@ export class StatTileComponent implements AfterViewInit {
   });
 
   private motion = inject(MotionService);
-  private valueEl = viewChild<ElementRef<HTMLElement>>('value');
-  private counted = signal(false);
+  private counted = false;
 
-  displayValue = computed(() => this.value());
+  /** the figure of the count-up's current frame; null = the value itself */
+  private readonly counting = signal<number | null>(null);
+
+  /**
+   * What the tile shows. The count-up goes through here, never into the element: writing its
+   * text took the node Angular updates away, and a total then kept its first figure after
+   * every filter and search.
+   */
+  readonly displayValue = computed(() => this.counting() ?? this.value());
 
   ngAfterViewInit(): void {
-    if (!this.money() || this.counted()) {
+    const target = this.parse(this.value());
+    if (!this.money() || this.counted || this.motion.level() === 'off' || !target) {
       return;
     }
-    const level = this.motion.level();
-    const el = this.valueEl()?.nativeElement;
-    if (!el) {
-      return;
-    }
-    if (level === 'off' || !this.parse(this.value())) {
-      return;
-    }
-    this.counted.set(true);
-    this.countUp(el, this.parse(this.value())!);
+    this.counted = true;
+    this.countUp(target);
   }
 
   private parse(v: string | number): number | null {
@@ -218,19 +217,17 @@ export class StatTileComponent implements AfterViewInit {
     return isFinite(n) ? n : null;
   }
 
-  /** 600ms one-shot count-up, GSAP-free (transform/opacity-only budget kept for elsewhere). */
-  private countUp(el: HTMLElement, target: number): void {
+  /** 600ms one-shot count-up; a value that changes meanwhile ends it */
+  private countUp(target: number): void {
     const start = performance.now();
     const dur = 600;
-    const step = (now: number) => {
+    const step = (now: number): void => {
       const t = Math.min((now - start) / dur, 1);
-      const eased = 1 - Math.pow(1 - t, 3);
-      el.textContent = (target * eased).toLocaleString('en-US', {
-        minimumFractionDigits: 2,
-        maximumFractionDigits: 2,
-      });
-      if (t < 1) {
+      if (t < 1 && this.parse(this.value()) === target) {
+        this.counting.set(target * (1 - Math.pow(1 - t, 3)));
         requestAnimationFrame(step);
+      } else {
+        this.counting.set(null);
       }
     };
     requestAnimationFrame(step);

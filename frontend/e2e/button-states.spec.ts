@@ -43,10 +43,7 @@ const ROUTES = [
  * Every entry must STILL be failing — once it is fixed, the entry is stale
  * and this spec asks for it to be removed.
  */
-const KNOWN_FAILURES: Record<string, string> = {
-  'light|p-button-success':
-    'White label on the filled success green (#10B981): 2.54:1 at rest. The approve / accept / receive buttons. Reported in round 5 (CHANGELOG "found on the way"); the fix is a dark label on the green, which changes verified pages and waits for the owner.',
-};
+const KNOWN_FAILURES: Record<string, string> = {};
 
 interface Reading {
   kind: string;
@@ -215,7 +212,7 @@ test('the contrast math this spec relies on', () => {
   expect(tint.a).toBe(1);
 });
 
-/** a page's quiet header buttons ("تعديل", "المزيد", "العودة للقائمة") and whether each one paints a border */
+/** a page's quiet header buttons ("تعديل", "المزيد", "رجوع للقائمة") and whether each one paints a border */
 async function textButtonBorders(page: Page): Promise<{ route: string; text: string; painted: string | null }[]> {
   const out: { route: string; text: string; painted: string | null }[] = [];
   for (const route of ['custodies/1', 'social-cases/1', 'users/1']) {

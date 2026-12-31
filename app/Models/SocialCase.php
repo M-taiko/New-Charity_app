@@ -50,12 +50,27 @@ class SocialCase extends Model
         'requested_amount',
         'is_verified',
         'house_description',
+        'house_type',
+        'house_condition',
+        'income_source',
+        'family_composition',
+        'children_count',
+        'disabled_count',
+        'disability_type',
+        'assistance_reason',
+        'other_assistance',
         'assistance_required',
         'case_type',
         'case_intake_date',
         'assistance_date',
         'case_outcome',
         'dependent_on',
+    ];
+
+    /** the values of assistance_type: what the form offers, and the older ones still on record */
+    public const ASSISTANCE_TYPES = [
+        'financial', 'medical', 'food', 'education', 'housing', 'other',
+        'cash', 'monthly_salary', 'medicine', 'treatment',
     ];
 
     protected $casts = [
@@ -67,6 +82,9 @@ class SocialCase extends Model
         'phase' => 'integer',
         'is_verified' => 'boolean',
         'family_members_count' => 'integer',
+        'children_count' => 'integer',
+        'disabled_count' => 'integer',
+        'is_active' => 'boolean',
         'age' => 'integer',
         'monthly_income' => 'decimal:2',
         'monthly_expenses' => 'decimal:2',

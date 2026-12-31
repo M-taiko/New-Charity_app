@@ -1,3 +1,4 @@
+import { iconClass } from '@shared/ui/icon/icon-class';
 import { ChangeDetectionStrategy, Component, computed, input, output } from '@angular/core';
 import { RouterLink } from '@angular/router';
 import { TranslatePipe } from '@ngx-translate/core';
@@ -16,7 +17,7 @@ import type { ApiErrorBody } from '@shared/models/api.models';
   imports: [TranslatePipe, RouterLink, ButtonModule],
   template: `
     <div class="error-state" role="alert">
-      <i class="error-state__icon pi pi-wifi" aria-hidden="true"></i>
+      <i class="error-state__icon" [class]="iconClass(icon())" aria-hidden="true"></i>
       <p class="error-state__title">{{ titleKey() | translate }}</p>
       <!-- the server's message as it came, or the standard copy translated — the key used to
            print raw ("errors.404_text") on every 403/404/offline state -->
@@ -64,6 +65,22 @@ export class ErrorStateComponent {
   });
 
   private readonly body = computed<ApiErrorBody | null>(() => this.response()?.error as ApiErrorBody | null);
+
+  readonly iconClass = iconClass;
+
+  /** the glyph says what happened: no access, nothing there, no connection, or a failure */
+  readonly icon = computed(() => {
+    switch (this.response()?.status ?? 0) {
+      case 403:
+        return 'closed';
+      case 404:
+        return 'search';
+      case 0:
+        return 'offline';
+      default:
+        return 'warning';
+    }
+  });
 
   titleKey = computed(() => {
     if (this.titleOverride() !== '') {

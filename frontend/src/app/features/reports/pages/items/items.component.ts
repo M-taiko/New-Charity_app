@@ -1,3 +1,4 @@
+import { ActionButtonComponent } from '@shared/ui/actions/action-button.component';
 import { ChangeDetectionStrategy, Component, computed, inject, resource, signal } from '@angular/core';
 import { FormsModule } from '@angular/forms';
 import { TranslatePipe, TranslateService } from '@ngx-translate/core';
@@ -28,7 +29,7 @@ interface ItemsData {
 @Component({
   selector: 'app-items-report',
   standalone: true,
-  imports: [
+  imports: [ActionButtonComponent,
     FieldComponent, TranslatePipe, FormsModule, ButtonModule, DatePickerModule, SelectModule,
     PageHeaderComponent, AsyncPageComponent, EmptyStateComponent,
     DataTableComponent, TableCellDirective, 
@@ -37,7 +38,7 @@ interface ItemsData {
   template: `
     <app-print-sheet orientation="landscape" [title]="'report.items.title' | translate">
       <app-page-header [title]="'report.items.title' | translate" accent="reports" iconName="reports">
-        <div actions><p-button [label]="'common.print' | translate" size="small" [outlined]="true" (click)="printPage()" /></div>
+        <div actions><app-action-button kind="print" label="common.print" size="small" (action)="printPage()" /></div>
       </app-page-header>
 
       <app-async-page [resource]="data" variant="report" [empty]="isEmpty" [backLink]="['/reports']">
@@ -73,6 +74,7 @@ interface ItemsData {
           <div class="u-mt-4">
             <app-data-table [exportQuery]="exportQuery()" listUrl="/reports/expense-items" mode="static" [autoFilters]="true" [phoneFirst]="['item', 'total']" [columns]="cols" [rows]="d.items" [emptyLabel]="'report.items.empty'">
               <ng-template appCell="item" let-row>{{ row.item }}</ng-template>
+              <ng-template appCell="code" let-row><span class="u-bidi">{{ row.code ?? '—' }}</span></ng-template>
               <ng-template appCell="category" let-row>{{ row.category ?? '—' }}</ng-template>
               <ng-template appCell="count" let-row><span class="u-bidi">{{ row.count }}</span></ng-template>
               <ng-template appCell="total" let-row><span class="u-bidi">{{ row.total | money: false }}</span></ng-template>
@@ -116,10 +118,12 @@ export class ItemsReportPage {
       ).then((r) => r.data),
   });
 
-  isEmpty = (): boolean => (this.data.value()?.items ?? []).length === 0;
+  /** a filter without a result keeps the page: its filters are the way back */
+  isEmpty = (): boolean => (this.data.value()?.items ?? []).length === 0 && Object.keys(this.exportQuery()).length === 0;
 
   readonly cols = [
     { field: 'item', header: 'report.items.col_item' },
+    { field: 'code', header: 'report.items.col_code' },
     { field: 'category', header: 'report.items.col_category' },
     { field: 'count', header: 'report.items.col_count', numeric: true },
     { field: 'total', header: 'report.items.col_total', numeric: true },
@@ -150,7 +154,7 @@ export class ItemsReportPage {
 
   itemsSeries = computed(() =>
     (this.data.value()?.items ?? [])
-      .slice(0, 6)
+      .slice(0, 10)
       .map((row) => ({ label: row.item, value: parseFloat(row.total) || 0 })),
   );
 

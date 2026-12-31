@@ -2,7 +2,7 @@
 // hr/salaries/index.blade.php) + the salaries-report CSV export button.
 // T4-20: async-page states (header → KPI → filters → table); T4-23: dialog
 // fields via app-field.
-import { ChangeDetectionStrategy, Component, inject, resource, signal } from '@angular/core';
+import { ChangeDetectionStrategy, Component, inject, resource, signal, computed } from '@angular/core';
 import { FormsModule } from '@angular/forms';
 import { TranslatePipe, TranslateService } from '@ngx-translate/core';
 import { HttpClient } from '@angular/common/http';
@@ -18,6 +18,8 @@ import { SectionNavComponent } from '@shared/ui/section-nav/section-nav.componen
 import { AsyncPageComponent } from '@shared/ui/async-page/async-page.component';
 import { StatTileComponent } from '@shared/ui/stat-tile/stat-tile.component';
 import { DataTableComponent, TableCellDirective } from '@shared/ui/data-table/data-table.component';
+import { apiFilterDefs, filterParams, type TableQuery } from '@shared/lib/table-filters';
+import { reloadList } from '@shared/lib/list-state';
 import { EmptyStateComponent } from '@shared/ui/empty-state/empty-state.component';
 import { FieldComponent } from '@shared/ui/field/field.component';
 import { MoneyPipe } from '@shared/pipes/money.pipe';
@@ -26,12 +28,19 @@ import type { ListResponse, ActionResponse } from '@shared/models/api.models';
 import { FormDialogComponent } from '@shared/ui/form-dialog/form-dialog.component';
 import { ActionButtonComponent } from '@shared/ui/actions/action-button.component';
 
+import { RowActionsComponent, type RowActionItem } from '@shared/ui/row-actions/row-actions.component';
+
 interface Row {
   id: number;
   employee: string | null;
   year: number;
   month: number;
   base_salary: string;
+  attendance_days: number;
+  absence_days: number;
+  calculated_salary: string;
+  deductions: string;
+  bonuses: string;
   final_salary: string;
   status: string;
 }
@@ -44,7 +53,7 @@ interface Row {
     TranslatePipe, FormsModule, ButtonModule, SelectModule, InputNumberModule,
     PageHeaderComponent, AsyncPageComponent, StatTileComponent, DataTableComponent, TableCellDirective, 
     EmptyStateComponent, MoneyPipe, StatusStampComponent,
-    FormDialogComponent, FieldComponent, ActionButtonComponent,
+    FormDialogComponent, FieldComponent, ActionButtonComponent, RowActionsComponent,
   ],
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
@@ -60,7 +69,9 @@ interface Row {
     <app-async-page [resource]="data" variant="list">
       @if ((data.hasValue() ? data.value() : null); as page) {
         <div class="kpi-grid">
-          <app-stat-tile [label]="'hr.salaries.detail.title'" [value]="summaryValue('total_final')" [money]="true" accent="hr" iconName="briefcase" />
+          <app-stat-tile [label]="'hr.salaries.total'" [value]="summaryValue('total_final')" [money]="true" accent="hr" iconName="briefcase" />
+          <app-stat-tile [label]="'hr.salaries.count'" [value]="summaryValue('count')" accent="hr" iconName="users" />
+          <app-stat-tile [label]="'hr.salaries.average'" [value]="summaryValue('average')" [money]="true" accent="hr" iconName="sum" />
         </div>
 
         <app-data-table [phoneFirst]="['employee', 'status', 'final_salary']"
@@ -71,7 +82,8 @@ interface Row {
           [total]="page.meta.total"
           [perPage]="params().per_page"
           [loading]="data.isLoading()"
-          (pageChange)="onPage($event)"
+          [filters]="metaFilters()"
+          (queryChange)="onQuery($event)"
         >
           <div toolbar class="u-flex u-gap-2 u-flex-wrap">
             <app-field label="hr.salaries.month" controlId="sal-filter-month" class="u-m-0">
@@ -82,9 +94,14 @@ interface Row {
             </app-field>
           </div>
           <ng-template appCell="employee" let-row>{{ row.employee ?? '—' }}</ng-template>
-          <ng-template appCell="year" let-row>{{ row.year ?? '—' }}</ng-template>
-          <ng-template appCell="month" let-row>{{ row.month ?? '—' }}</ng-template>
+          <ng-template appCell="month" let-row><span class="u-bidi">{{ row.month }}/{{ row.year }}</span></ng-template>
+          <ng-template appCell="attendance_days" let-row>{{ row.attendance_days }}</ng-template>
+          <ng-template appCell="absence_days" let-row>{{ row.absence_days }}</ng-template>
           <ng-template appCell="base_salary" let-row><span class="u-bidi">{{ row.base_salary | money: false }}</span></ng-template>
+          <ng-template appCell="calculated_salary" let-row><span class="u-bidi">{{ row.calculated_salary | money: false }}</span></ng-template>
+          <ng-template appCell="deductions" let-row><span class="u-bidi">{{ row.deductions | money: false }}</span></ng-template>
+          <ng-template appCell="bonuses" let-row><span class="u-bidi">{{ row.bonuses | money: false }}</span></ng-template>
+          <ng-template appCell="actions" let-row><app-row-actions [actions]="actionsFor(row)" /></ng-template>
           <ng-template appCell="final_salary" let-row><span class="u-bidi">{{ row.final_salary | money: false }}</span></ng-template>
           <ng-template appCell="status" let-row><app-status-stamp [status]="row.status ?? ''" namespace="salary" /></ng-template>
           <div empty>
@@ -119,29 +136,41 @@ export class SalariesPage {
 
   readonly columns = [
     { field: 'employee', header: 'hr.salaries.col_name', sortable: true },
-    { field: 'year', header: 'hr.salaries.year', sortable: true },
     { field: 'month', header: 'hr.salaries.month', sortable: true },
     { field: 'base_salary', header: 'hr.salaries.col_base', sortable: true, numeric: true },
+    { field: 'attendance_days', header: 'hr.salaries.col_attendance', sortable: true, numeric: true },
+    { field: 'absence_days', header: 'hr.salaries.col_absence', sortable: true, numeric: true },
+    { field: 'calculated_salary', header: 'hr.salaries.col_calculated', sortable: true, numeric: true },
+    { field: 'deductions', header: 'hr.salaries.col_deductions', sortable: true, numeric: true },
+    { field: 'bonuses', header: 'hr.salaries.col_bonuses', sortable: true, numeric: true },
     { field: 'final_salary', header: 'hr.salaries.col_final', sortable: true, numeric: true },
-    { field: 'status', header: 'hr.salaries.col_status', sortable: true }
+    { field: 'status', header: 'hr.salaries.col_status', sortable: true },
+    { field: 'actions', header: 'common.actions', sortable: false, pinned: 'end' as const },
   ];
+
+  actionsFor(row: Row): RowActionItem[] {
+    return [
+      { icon: 'eye', label: 'common.view', severity: 'info', route: ['/hr/salaries', row.id] },
+      { icon: 'pencil', label: 'common.edit', route: ['/hr/salaries', row.id, 'edit'], visible: row.status !== 'paid' },
+    ];
+  }
 
   /** T3-90: month/year filters (defaults = the current month), also feed the export */
 
   /** the export replays EXACTLY the params this list was fetched with
    *  (minus paging) — the file always matches the table on screen */
   tableExportQuery(): Record<string, string> {
-    const query = cleanParams(this.params());
+    const query = { ...cleanParams(this.params()), ...filterParams(this.filterBag) };
     delete query.page;
     delete query.per_page;
     return query;
   }
 
-  params = signal({ page: 1, per_page: 25, q: '', status: 'all', month: new Date().getMonth() + 1, year: new Date().getFullYear() });
+  params = signal({ page: 1, per_page: 25, sort: '', q: '', status: 'all', month: new Date().getMonth() + 1, year: new Date().getFullYear() });
 
   data = resource<ListResponse<Row>, { page: number; per_page: number; q: string; status: string; month: number; year: number }>({
     loader: () =>
-      firstValueFrom(this.http.get<ListResponse<Row>>('/hr/salaries', { params: cleanParams(this.params()) })),
+      firstValueFrom(this.http.get<ListResponse<Row>>('/hr/salaries', { params: { ...cleanParams(this.params()), ...filterParams(this.filterBag) } })),
   });
 
   readonly monthOptions = Array.from({ length: 12 }, (_, i) => ({ label: String(i + 1), value: i + 1 }));
@@ -203,15 +232,15 @@ export class SalariesPage {
       this.toast.apiError((err as HttpErrorResponse).error?.message ?? 'errors.generic');
     });
   }
-  onPage(event: { page: number; per_page: number; sort?: string }): void {
-    // p-table re-emits onLazyLoad on every render — only reload on real changes
-    const current = this.params();
-    const sort = event.sort ?? '';
-    if (current.page === event.page && current.per_page === event.per_page && (current as { sort?: string }).sort === sort) {
-      return;
-    }
-    this.params.update((p) => ({ ...p, page: event.page, per_page: event.per_page, sort }));
-    this.data.reload();
+  /** the filters the endpoint declares */
+  readonly metaFilters = computed(() => apiFilterDefs(this.data.hasValue() ? this.data.value().meta : null));
+  private filterBag: Record<string, unknown> = {};
+
+  /** the search, the filters, the sort and the page all reach the server */
+  onQuery(query: TableQuery): void {
+    this.filterBag = query.filters;
+    this.params.update((p) => ({ ...p, page: query.page, per_page: query.perPage, sort: query.sort, q: query.q }));
+    reloadList(this.data);
   }
 }
 

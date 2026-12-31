@@ -1,9 +1,10 @@
 // New/edit employee (plan 20): same form on /new and /:id/edit.
 // T4-23: app-form-section + app-field wrappers; T4-26: back-to-list in the
 // header actions. Status labels come from i18n (no Arabic literals).
+import { ActionButtonComponent } from '@shared/ui/actions/action-button.component';
 import type { OnInit } from '@angular/core';
 import { ChangeDetectionStrategy, Component, computed, inject, input, signal, viewChild } from '@angular/core';
-import { Router, RouterLink } from '@angular/router';
+import { Router } from '@angular/router';
 import { FormsModule } from '@angular/forms';
 import { TranslatePipe, TranslateService } from '@ngx-translate/core';
 import { HttpClient, HttpErrorResponse } from '@angular/common/http';
@@ -32,12 +33,12 @@ type EmployeeForm = Record<string, string | number | boolean | null | undefined 
 @Component({
   selector: 'app-employee-form',
   standalone: true,
-  imports: [UnsavedChangesDirective, ValidSubmitDirective, ButtonModule, DatePickerModule, FormsModule, InputNumberModule, InputTextModule, PageHeaderComponent, RouterLink, SelectModule, TranslatePipe, FieldComponent, FormSectionComponent, AsyncPageComponent],
+  imports: [ActionButtonComponent, UnsavedChangesDirective, ValidSubmitDirective, ButtonModule, DatePickerModule, FormsModule, InputNumberModule, InputTextModule, PageHeaderComponent, SelectModule, TranslatePipe, FieldComponent, FormSectionComponent, AsyncPageComponent],
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
     <app-page-header [title]="isEdit() ? ('common.edit' | translate) : ('hr.employees.add' | translate)" accent="hr" iconName="briefcase">
       <div actions>
-        <p-button [label]="'common.back_to_list' | translate" size="small" [text]="true" routerLink="/hr/employees" />
+        <app-action-button kind="back" label="common.back_to_list" size="small" [route]="['/hr/employees']" />
       </div>
     </app-page-header>
     <!-- T5-07: a failed edit-load shows the error state with retry instead of a
@@ -103,6 +104,7 @@ export class EmployeeFormPage implements OnInit {
   /** employee status choices — i18n labels instead of hard-coded text */
   readonly statusOptions = [
     { label: this.translate.instant('hr.employees.status_active'), value: 'active' },
+    { label: this.translate.instant('hr.employees.status_on_leave'), value: 'on_leave' },
     { label: this.translate.instant('hr.employees.status_inactive'), value: 'inactive' },
   ];
 

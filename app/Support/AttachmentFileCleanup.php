@@ -26,7 +26,15 @@ class AttachmentFileCleanup
         }
 
         try {
-            return Storage::disk('public')->delete($path);
+            // new uploads are private, older ones public — the path alone does not say which
+            $deleted = false;
+            foreach (['local', 'public'] as $disk) {
+                if (Storage::disk($disk)->exists($path)) {
+                    $deleted = Storage::disk($disk)->delete($path) || $deleted;
+                }
+            }
+
+            return $deleted;
         } catch (\Throwable $e) {
             return false;
         }

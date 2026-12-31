@@ -1,10 +1,10 @@
+import { ActionButtonComponent } from '@shared/ui/actions/action-button.component';
 import { ChangeDetectionStrategy, Component, computed, inject, resource, signal, viewChild } from '@angular/core';
 import { Router, RouterLink } from '@angular/router';
 import { TranslatePipe, TranslateService } from '@ngx-translate/core';
 import type { HttpErrorResponse } from '@angular/common/http';
 import { HttpClient } from '@angular/common/http';
 import { firstValueFrom } from 'rxjs';
-import { ButtonModule } from 'primeng/button';
 import { ToastService } from '@core/errors/toast.service';
 import { AuthService } from '@core/auth/auth.service';
 import { ApiClient } from '@core/http/api-client';
@@ -69,7 +69,7 @@ interface QuickDetail {
 @Component({
   selector: 'app-my-cases',
   standalone: true,
-  imports: [DatetimeCellComponent, TranslatePipe, RouterLink, ButtonModule,
+  imports: [ActionButtonComponent, DatetimeCellComponent, TranslatePipe, RouterLink,
     PageHeaderComponent, AsyncPageComponent, StatTileComponent,
     DataTableComponent, TableCellDirective, 
     DataTableComponent, TableCellDirective, 
@@ -82,7 +82,7 @@ interface QuickDetail {
       <div actions class="u-flex u-gap-2">
         <!-- N-08: the same rule as the empty state's call to action -->
         @if (canManage()) {
-          <p-button [label]="'case.mine.create' | translate" size="small" routerLink="/social-cases/new" />
+          <app-action-button kind="create" label="case.mine.create" size="small" [route]="['/social-cases/new']" />
         }
       </div>
     </app-page-header>
@@ -111,6 +111,7 @@ interface QuickDetail {
 
         >
           <div toolbar class="u-flex u-gap-2 u-flex-wrap"></div>
+          <ng-template appCell="id" let-row><a class="case-code u-bidi" [routerLink]="['/social-cases', row.id]">#{{ row.id }}</a></ng-template>
           <ng-template appCell="name" let-row><a [routerLink]="['/social-cases', row.id]">{{ row.name ?? '—' }}</a></ng-template>
           <ng-template appCell="phone" let-row><span class="u-bidi">{{ row.phone ?? '—' }}</span></ng-template>
           <ng-template appCell="assistance_type" let-row>{{ label('case.enums.assistance.' + row.assistance_type) }}</ng-template>
@@ -165,6 +166,7 @@ export class MyCasesPage {
   readonly tableKey = 'mine.component';
 
   readonly columns = [
+    { field: 'id', header: 'case.mine.col_number', sortable: false },
     { field: 'name', header: 'case.mine.col_name', sortable: true },
     { field: 'phone', header: 'case.mine.col_phone', sortable: true },
     { field: 'assistance_type', header: 'case.mine.col_assistance', sortable: true },
@@ -187,7 +189,7 @@ export class MyCasesPage {
   /** the export replays EXACTLY the params this list was fetched with
    *  (minus paging) — the file always matches the table on screen */
   tableExportQuery(): Record<string, string> {
-    const query = cleanParams(this.params());
+    const query = { ...cleanParams(this.params()), ...filterParams(this.filterBag) };
     delete query.page;
     delete query.per_page;
     return query;

@@ -1,5 +1,5 @@
 import { ChangeDetectionStrategy, Component, computed, effect, inject, input, resource, signal, viewChild } from '@angular/core';
-import { Router, RouterLink } from '@angular/router';
+import { Router } from '@angular/router';
 import { FormsModule } from '@angular/forms';
 import type { NgForm } from '@angular/forms';
 import { TranslatePipe, TranslateService } from '@ngx-translate/core';
@@ -20,18 +20,18 @@ import { FieldComponent } from '@shared/ui/field/field.component';
 import { serverFieldError } from '@shared/lib/server-field-errors';
 import { isoToDate, toIsoDate } from '@shared/lib/date';
 import { DirectionPickerComponent } from '@shared/ui/direction-picker/direction-picker.component';
-import { LineItemsEditorComponent } from '@shared/ui/line-items-editor/line-items-editor.component';
+import { LineItemsEditorComponent, storedLineItems } from '@shared/ui/line-items-editor/line-items-editor.component';
 import { AttachmentFieldComponent } from '@shared/ui/attachment-field/attachment-field.component';
 import { MoneyPipe } from '@shared/pipes/money.pipe';
 import { DatetimePipe } from '@shared/pipes/datetime.pipe';
 import type { ActionResponse, DirectionNode, ItemResponse} from '@shared/models/api.models';
-import type { ListResponse } from '@shared/models/api.models';
 import { ActionButtonComponent } from '@shared/ui/actions/action-button.component';
 import { ValidSubmitDirective } from '@shared/ui/form/valid-submit.directive';
 import { CanDirective } from '@core/permissions/permissions';
 import { UnsavedChangesDirective } from '@shared/ui/form/unsaved-changes.directive';
 
-interface UserCustody { id: number; reason: string; remaining: string; total_available: string }
+interface UserCustody { id: number; reason: string; agent: string | null; remaining: string; total_available: string }
+interface CustodyOption extends UserCustody { label: string }
 interface ApprovedCase { id: number; name: string }
 
 /**
@@ -44,7 +44,7 @@ interface ApprovedCase { id: number; name: string }
 @Component({
   selector: 'app-expense-form',
   standalone: true,
-  imports: [UnsavedChangesDirective, ValidSubmitDirective, CanDirective, TranslatePipe, RouterLink, FormsModule, ButtonModule, InputNumberModule, InputTextModule, TextareaModule, SelectModule, DatePickerModule, PageHeaderComponent, AsyncPageComponent, FormSectionComponent, FieldComponent, DirectionPickerComponent, LineItemsEditorComponent, AttachmentFieldComponent, MoneyPipe, DatetimePipe, ActionButtonComponent],
+  imports: [UnsavedChangesDirective, ValidSubmitDirective, CanDirective, TranslatePipe, FormsModule, ButtonModule, InputNumberModule, InputTextModule, TextareaModule, SelectModule, DatePickerModule, PageHeaderComponent, AsyncPageComponent, FormSectionComponent, FieldComponent, DirectionPickerComponent, LineItemsEditorComponent, AttachmentFieldComponent, MoneyPipe, DatetimePipe, ActionButtonComponent],
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
     @if (isEdit() && safeExisting(); as e) {
@@ -59,7 +59,7 @@ interface ApprovedCase { id: number; name: string }
       [title]="isEdit() ? ('expense.form.edit_title' | translate) : ('expense.form.create_title' | translate)"
       [subtitle]="isEdit() && safeExisting() ? '#' + safeExisting()!.id : ''" accent="expenses" iconName="expense">
       <div actions>
-        <p-button [label]="'common.back_to_list' | translate" size="small" [text]="true" routerLink="/expenses" />
+        <app-action-button kind="back" label="common.back_to_list" size="small" [route]="['/expenses']" />
       </div>
     </app-page-header>
     <app-async-page [resource]="existing" variant="form" [backLink]="['/expenses']">
@@ -67,11 +67,11 @@ interface ApprovedCase { id: number; name: string }
         <app-form-section [title]="'expense.form.section_basics'">
           @if (!isEdit()) {
             <app-field label="expense.form.source" controlId="source">
-              <p-select [ariaLabelledBy]="'source-label'" appendTo="body" inputId="source" [options]="sourceOptions" optionLabel="label" optionValue="value" [(ngModel)]="source" name="source" styleClass="u-full" (ngModelChange)="onSource()" />
+              <p-select [ariaLabelledBy]="'source-label'" appendTo="body" inputId="source" [options]="sourceOptions()" optionLabel="label" optionValue="value" [(ngModel)]="source" name="source" styleClass="u-full" (ngModelChange)="onSource()" />
             </app-field>
             @if (source() === 'custody') {
               <app-field label="expense.form.custody" controlId="custody" [required]="true" hint="common.hint_choose_custody" [error]="serverFieldError(error(), 'custody_id')">
-                <p-select [ariaLabelledBy]="'custody-label'" appendTo="body" inputId="custody" [options]="custodyOptions()" optionLabel="reason" optionValue="id" [(ngModel)]="custodyId" name="custody" required styleClass="u-full" />
+                <p-select [ariaLabelledBy]="'custody-label'" appendTo="body" inputId="custody" [options]="custodyOptions()" optionLabel="label" optionValue="id" [(ngModel)]="custodyId" name="custody" [filter]="custodyOptions().length > 8" required styleClass="u-full" />
                 @if (selectedCustody(); as c) {
                   <span class="field__hint u-bidi">
                     {{ 'expense.form.selected_balance' | translate }}: {{ c.remaining | money }} —
@@ -209,14 +209,14 @@ export class ExpenseFormPage {
   });
 
   custodies = resource<UserCustody[], unknown>({
-    loader: () => firstValueFrom(this.http.get<ItemResponse<UserCustody[]>>('/user-custodies')).then((r) => r.data),
+    loader: () => firstValueFrom(this.http.get<ItemResponse<UserCustody[]>>('/user-custodies', { params: { scope: 'spend' } })).then((r) => r.data),
   });
 
   /** approved social cases only (the same list the Blade form loads) */
   cases = resource<ApprovedCase[], unknown>({
     loader: () =>
       firstValueFrom(
-        this.http.get<ListResponse<ApprovedCase>>('/social-cases', { params: { status: 'approved', per_page: 100 } }),
+        this.http.get<ItemResponse<ApprovedCase[]>>('/social-cases/options', { params: { status: 'approved' } }),
       )
         .then((r) => r.data)
         .catch(() => [] as ApprovedCase[]),
@@ -241,6 +241,7 @@ export class ExpenseFormPage {
   });
 
   private picker = viewChild(DirectionPickerComponent);
+  private lineItems = viewChild<LineItemsEditorComponent>('lineItems');
   private attachmentField = viewChild(AttachmentFieldComponent);
   private seeded = false;
 
@@ -252,8 +253,9 @@ export class ExpenseFormPage {
     // prefill once both the expense and the direction tree are available
     effect(() => {
       const e = this.existing.value();
-      const tree = this.lookups.value()?.direction_tree;
-      if (!e || !tree?.length || this.seeded) {
+      const picker = this.picker();
+      const editor = this.lineItems();
+      if (!e || !picker || !editor || this.seeded) {
         return;
       }
       this.seeded = true;
@@ -263,26 +265,10 @@ export class ExpenseFormPage {
       this.description.set(e.description ?? '');
       this.location.set(e.location ?? '');
       this.source.set(e.source === 'treasury' ? 'treasury' : 'custody');
-      // the detail payload exposes the case by name only — match it back to an id
-      this.socialCaseId.set(this.caseIdByName(e.case));
-      this.picker()?.seed(e.direction_ids.category_id ?? null, e.direction_ids.item_id ?? null);
-      // sync the picker's internal completion state with the seeded values
-      this.onDirection({
-        category_id: e.direction_ids.category_id ?? null,
-        item_id: e.direction_ids.item_id ?? null,
-        complete: e.direction_ids.item_id != null,
-      });
-    });
-
-    // the case id can only be resolved once the approved-cases list arrives
-    // (the detail payload exposes the case by name only)
-    effect(() => {
-      const e = this.existing.value();
-      const cases = this.cases.value();
-      if (!e || !cases?.length || this.socialCaseId() !== null || this.expenseType() !== 'social_case') {
-        return;
-      }
-      this.socialCaseId.set(this.caseIdByName(e.case));
+      this.socialCaseId.set(e.case_id);
+      picker.seed(e.direction_ids.category_id ?? null, e.direction_ids.item_id ?? null);
+      this.items = storedLineItems(e.line_items);
+      editor.preset(this.items);
     });
   }
 
@@ -290,17 +276,20 @@ export class ExpenseFormPage {
     return this.lookups.value()?.direction_tree ?? [];
   }
 
-  custodyOptions(): UserCustody[] {
-    return this.custodies.value() ?? [];
-  }
+  /** "عهدة ... - agent": a manager and an accountant choose among everyone's custodies */
+  readonly custodyOptions = computed<CustodyOption[]>(() =>
+    (this.custodies.value() ?? []).map((c) => ({ ...c, label: [`#${c.id}`, c.agent, c.reason].filter(Boolean).join(' - ') })));
 
   treasuryOptions(): { id: number; name: string; balance: string }[] {
     return this.lookups.value()?.treasuries ?? [];
   }
 
-  caseOptions(): ApprovedCase[] {
-    return this.cases.value() ?? [];
-  }
+  /** the approved cases, and the expense's own case when it is no longer among them */
+  readonly caseOptions = computed<ApprovedCase[]>(() => {
+    const cases = this.cases.value() ?? [];
+    const e = this.safeExisting();
+    return e?.case_id && e.case && !cases.some((c) => c.id === e.case_id) ? [{ id: e.case_id, name: e.case }, ...cases] : cases;
+  });
 
   selectedCustody(): UserCustody | null {
     return this.custodyOptions().find((c) => c.id === this.custodyId()) ?? null;
@@ -319,10 +308,11 @@ export class ExpenseFormPage {
     return `/api/v1/expenses/${this.id()}/download-attachment`;
   }
 
-  readonly sourceOptions = [
+  /** the treasury is offered only to those the server lets spend from it */
+  readonly sourceOptions = computed(() => [
     { label: this.translate.instant('expense.form.from_custody'), value: 'custody' },
-    { label: this.translate.instant('expense.form.from_treasury'), value: 'treasury' },
-  ];
+    ...(this.auth.can('may_direct_spend') ? [{ label: this.translate.instant('expense.form.from_treasury'), value: 'treasury' }] : []),
+  ]);
 
   onSource(): void {
     if (this.source() === 'treasury' && !this.auth.can('may_direct_spend')) {
@@ -388,6 +378,9 @@ export class ExpenseFormPage {
     if (this.itemId() !== null) {
       body.append('expense_item_id', String(this.itemId()));
     }
+    if (!this.isEdit()) {
+      body.append('source', this.source());
+    }
     if (this.source() === 'custody' && this.custodyId() !== null) {
       body.append('custody_id', String(this.custodyId()));
     }
@@ -401,7 +394,7 @@ export class ExpenseFormPage {
     if (this.file) {
       body.append('attachment', this.file);
     } else if (this.isEdit() && (this.attachmentField()?.removed() ?? false)) {
-      body.append('remove_attachment', 'true');
+      body.append('remove_attachment', '1');
     }
     const id = this.id();
     const request$ = id
@@ -419,14 +412,6 @@ export class ExpenseFormPage {
         this.error.set(err instanceof HttpErrorResponse ? err : null);
       });
   }
-
-  /** the detail payload exposes only the case display name */
-  private caseIdByName(name: string | null | undefined): number | null {
-    if (!name) {
-      return null;
-    }
-    return this.cases.value()?.find((c) => c.name === name)?.id ?? null;
-  }
 }
 
 interface ExistingExpense {
@@ -439,6 +424,7 @@ interface ExistingExpense {
   source: string | null;
   reviewed: boolean;
   case: string | null;
+  case_id: number | null;
   attachment: string | null;
   has_attachment: boolean;
   direction_ids: { category_id: number | null; item_id: number | null };

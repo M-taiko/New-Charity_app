@@ -1,3 +1,4 @@
+import { ActionButtonComponent } from '@shared/ui/actions/action-button.component';
 import { ChangeDetectionStrategy, Component, computed, inject, resource, signal } from '@angular/core';
 import { RouterLink } from '@angular/router';
 import { FormsModule } from '@angular/forms';
@@ -40,7 +41,7 @@ interface GovData {
 @Component({
   selector: 'app-governorates-report',
   standalone: true,
-  imports: [
+  imports: [ActionButtonComponent,
     FieldComponent, TranslatePipe, RouterLink, FormsModule, ButtonModule, DatePickerModule, SelectModule,
     PageHeaderComponent, AsyncPageComponent, EmptyStateComponent,
     DataTableComponent, TableCellDirective, TableFooterCellDirective, 
@@ -49,7 +50,7 @@ interface GovData {
   template: `
     <app-print-sheet orientation="landscape" [title]="'report.governorates.title' | translate">
       <app-page-header [title]="'report.governorates.title' | translate" accent="reports" iconName="reports">
-        <div actions><p-button [label]="'common.print' | translate" size="small" [outlined]="true" (click)="printPage()" /></div>
+        <div actions><app-action-button kind="print" label="common.print" size="small" (action)="printPage()" /></div>
       </app-page-header>
 
       <app-async-page [resource]="data" variant="report" [empty]="isEmpty" [backLink]="['/reports']">

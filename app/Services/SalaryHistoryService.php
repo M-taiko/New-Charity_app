@@ -119,10 +119,10 @@ final class SalaryHistoryService
             ['key' => 'year', 'label' => 'السنة'],
             ['key' => 'month', 'label' => 'الشهر'],
             ['key' => 'base_salary', 'label' => 'المرتب الأساسي', 'numeric' => true, 'total' => true],
-            ['key' => 'calculated_salary', 'label' => 'المرتب المحسوب', 'numeric' => true, 'total' => true],
-            ['key' => 'deductions', 'label' => 'الاستقطاعات', 'numeric' => true, 'total' => true],
-            ['key' => 'bonuses', 'label' => 'المكافآت', 'numeric' => true, 'total' => true],
-            ['key' => 'final_salary', 'label' => 'المرتب النهائي', 'numeric' => true, 'total' => true],
+            ['key' => 'calculated_salary', 'label' => 'المستحق عن الحضور', 'numeric' => true, 'total' => true],
+            ['key' => 'deductions', 'label' => 'الخصومات', 'numeric' => true, 'total' => true],
+            ['key' => 'bonuses', 'label' => 'الإضافات', 'numeric' => true, 'total' => true],
+            ['key' => 'final_salary', 'label' => 'الصافي', 'numeric' => true, 'total' => true],
             ['key' => 'status', 'label' => 'الحالة'],
         ];
     }
@@ -164,9 +164,9 @@ final class SalaryHistoryService
     {
         return [
             ['value' => 'draft', 'label' => 'مسودة'],
-            ['value' => 'calculated', 'label' => 'محسوب'],
+            ['value' => 'calculated', 'label' => 'بانتظار الاعتماد'],
             ['value' => 'approved', 'label' => 'معتمد'],
-            ['value' => 'paid', 'label' => 'مدفوع'],
+            ['value' => 'paid', 'label' => 'تم الصرف'],
         ];
     }
 
@@ -175,9 +175,9 @@ final class SalaryHistoryService
     {
         return match ($status) {
             'draft' => 'مسودة',
-            'calculated' => 'محسوب',
+            'calculated' => 'بانتظار الاعتماد',
             'approved' => 'معتمد',
-            'paid' => 'مدفوع',
+            'paid' => 'تم الصرف',
             default => $status,
         };
     }

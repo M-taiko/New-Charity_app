@@ -85,50 +85,22 @@
   position: relative;
 }
 
-/* an item is one line: glyph, then label — the sprite svg is a block (the reset) and
-   used to take a line of its own above the text */
-.row-actions-menu__item {
-  display: inline-flex;
-  align-items: center;
-  gap: var(--space-2);
-}
-
-.row-actions-menu__item svg {
-  flex-shrink: 0;
-}
-
-.row-actions-menu__item--danger .p-menu-item-link {
+.zad .p-menu .row-actions-menu__item--danger :is(.p-menu-item-content, .p-menu-item-icon) {
   color: var(--status-danger-text);
   font-weight: 700;
 }
 
-.row-actions-menu__item--danger svg {
-  color: var(--status-danger-text);
-}
-
-.row-actions-menu__item--success .p-menu-item-link {
+.zad .p-menu .row-actions-menu__item--success :is(.p-menu-item-content, .p-menu-item-icon) {
   color: var(--status-active-text);
   font-weight: 700;
 }
 
-.row-actions-menu__item--success svg {
-  color: var(--status-active-text);
-}
-
-.row-actions-menu__item--warn .p-menu-item-link {
+.zad .p-menu .row-actions-menu__item--warn :is(.p-menu-item-content, .p-menu-item-icon) {
   color: var(--status-warning-text);
   font-weight: 700;
 }
 
-.row-actions-menu__item--warn svg {
-  color: var(--status-warning-text);
-}
-
-.row-actions-menu__item--info .p-menu-item-link {
-  color: var(--status-info-text);
-}
-
-.row-actions-menu__item--info svg {
+.zad .p-menu .row-actions-menu__item--info :is(.p-menu-item-content, .p-menu-item-icon) {
   color: var(--status-info-text);
 }
 

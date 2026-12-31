@@ -10,6 +10,7 @@ import { DatePickerModule } from 'primeng/datepicker';
 import type { TableFilterDef, TableFilterValue } from '@shared/lib/table-filters';
 import { activeFilterCount, fieldValue, isFilterActive } from '@shared/lib/table-filters';
 import { isoToDate, toIsoDate } from '@shared/lib/date';
+import { letCardOverflow } from '@shared/lib/card-overflow';
 
 /**
  * T6-30 custom filter renderer: <ng-template appFilterCustom="direction" let-ctx>
@@ -290,27 +291,18 @@ export class TableFiltersComponent {
   /**
    * W18 (round 6, F-002/F-059): the panel always opened BELOW the trigger — near the
    * bottom of a long page that put its far edge past the viewport with no way to see
-   * it. After it opens: flip it ABOVE the trigger when there is room, else bring it
-   * into view. On a phone its width is clamped to the viewport.
+   * it. After it opens it is brought into view. (It used to flip above the trigger: the
+   * toolbar is the top of the card, and the card clipped the whole panel.) On a phone
+   * its width is clamped to the viewport.
    */
   private fitPanel(): void {
     if (!this.panelOpen()) return;
     const panel = this.host.nativeElement.querySelector<HTMLElement>('.table-filters__panel');
     if (panel === null) return;
     const box = panel.getBoundingClientRect();
-    const control = this.host.nativeElement.getBoundingClientRect();
     const margin = 8;
     if (box.bottom > window.innerHeight - margin) {
-      const roomAbove = control.top - margin;
-      if (box.height + margin <= roomAbove) {
-        panel.style.insetBlockStart = 'auto';
-        panel.style.insetBlockEnd = `calc(100% + var(--space-2))`;
-      } else {
-        panel.scrollIntoView({ block: 'nearest', behavior: 'instant' });
-      }
-    } else {
-      panel.style.insetBlockStart = '';
-      panel.style.insetBlockEnd = '';
+      panel.scrollIntoView({ block: 'nearest', behavior: 'instant' });
     }
     if (box.width > window.innerWidth - 2 * margin) {
       panel.style.maxInlineSize = `${window.innerWidth - 2 * margin}px`;
@@ -354,6 +346,7 @@ export class TableFiltersComponent {
   readonly activeCount = computed(() => activeFilterCount(this.values(), this.defs()));
 
   constructor() {
+    letCardOverflow(this.panelOpen);
     effect(() => {
       // keep the draft in sync with applied values
       this.draft.set({ ...this.values() });

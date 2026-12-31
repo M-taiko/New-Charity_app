@@ -56,7 +56,7 @@ class ExportService
         $capped = $rows->count() > self::MAX_ROWS;
         $rows = $rows->take(self::MAX_ROWS)->values();
 
-        $org = (string) Setting::get('org_name', 'Naguib Selim Charity');
+        $org = (string) Setting::get('organization_name', 'Naguib Selim Charity');
         $title = $this->resolveTitle($reportName);
         $filtersSummary = $this->filtersSummary($request);
         $fileBase = str_replace(' ', '-', $org) . '-' . str_replace(' ', '-', $reportName) . '-' . now()->format('Y-m-d');

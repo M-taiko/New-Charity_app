@@ -182,7 +182,7 @@ class TaskController extends Controller
             NotificationService::notifyUser(
                 $task->assigned_to,
                 'تعليق جديد على مهمتك',
-                $task->creator->name . ' علّق على المهمة: ' . $task->title,
+                $user->name . ' علّق على المهمة: ' . $task->title,
                 'task',
                 $task->id,
                 'task'

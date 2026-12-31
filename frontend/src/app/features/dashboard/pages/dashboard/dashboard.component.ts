@@ -1,3 +1,4 @@
+import { iconClass } from '@shared/ui/icon/icon-class';
 import { ChangeDetectionStrategy, Component, computed, inject, resource, signal, viewChild } from '@angular/core';
 import { RouterLink } from '@angular/router';
 import { DatePipe, DecimalPipe } from '@angular/common';
@@ -230,6 +231,7 @@ function sameWidgetOrder(a: readonly string[], b: readonly string[]): boolean {
                        slower /performance request reserve those rows from the
                        first frame (reserveSpark) — the row used to grow by
                        67px when that request landed and push the page down -->
+                  <app-stat-tile class="tile-link" label="dashboard.finance.treasury_and_custodies" [value]="d.total_treasury_and_custodies" [money]="true" iconName="sum" accent="treasury" />
                   <app-stat-tile class="tile-link" label="dashboard.finance.total_custodies" [value]="d.total_custodies_amount" [money]="true" iconName="myExpense" accent="custodies" caption="dashboard.finance.n_active_custodies" [captionParams]="{ n: d.active_custodies }" [delta]="perfDelta('custodies')" [spark]="perfSpark('custodies')" [reserveSpark]="true" />
                   <app-stat-tile class="tile-link" label="dashboard.finance.total_spent" [value]="d.total_spent" [money]="true" iconName="myExpense" accent="expenses" caption="dashboard.finance.today_expenses_hint" [captionParams]="{ n: d.today_expenses | money: false }" [delta]="perfDelta('expenses')" [spark]="perfSpark('expenses')" [reserveSpark]="true" />
                   <app-stat-tile class="tile-link" label="dashboard.finance.agents_count" [value]="d.agents_evaluation.length" iconName="users" accent="hr" caption="dashboard.finance.pending_cases_hint" [captionParams]="{ n: d.pending_cases }" />
@@ -240,6 +242,12 @@ function sameWidgetOrder(a: readonly string[], b: readonly string[]): boolean {
                   <app-stat-tile label="dashboard.agent.received" [value]="a.received" [money]="true" iconName="transfer" accent="treasury" />
                   <app-stat-tile label="dashboard.agent.spent" [value]="a.spent" [money]="true" iconName="myExpense" accent="expenses" />
                   <app-stat-tile label="dashboard.agent.returned" [value]="a.returned" [money]="true" iconName="return" accent="reports" />
+                  @if (toNum(a.transferred_out) > 0) {
+                    <app-stat-tile label="dashboard.agent.transferred_out" [value]="a.transferred_out" [money]="true" iconName="transfer" accent="custodies" />
+                  }
+                  @if (toNum(a.pending_return) > 0) {
+                    <app-stat-tile label="dashboard.agent.pending_return" [value]="a.pending_return" [money]="true" iconName="clock" accent="reports" />
+                  }
                   @if (toNum(a.frozen) > 0) {
                     <app-stat-tile label="dashboard.agent.frozen" [value]="a.frozen" [money]="true" iconName="clock" accent="tasks" />
                   }
@@ -328,12 +336,12 @@ function sameWidgetOrder(a: readonly string[], b: readonly string[]): boolean {
 
           <!-- Needs attention (RD-4.1 + B-08): three DISTINCT rows, each
                deep-linking to its pre-filtered list -->
-          @if (visible('attention')) {
+          @if (visible('attention') && d.view === 'finance') {
             <section class="bento__widget">
               <div class="chart-card__head"><span class="chart-card__title">{{ 'dashboard.bento.attention' | translate }}</span></div>
               <ul class="dash-attention">
                 <li>
-                  <a routerLink="/custodies" [queryParams]="{ status: 'pending' }">
+                  <a [routerLink]="managesTreasury() ? '/custodies' : '/custodies/tracking'" [queryParams]="managesTreasury() ? { status: 'pending' } : null">
                     {{ 'dashboard.attention.pending_custodies' | translate }}
                     <span class="dash-attention__count dash-attention__count--neutral u-bidi">{{ d.pending_custodies }}</span>
                   </a>
@@ -404,10 +412,10 @@ function sameWidgetOrder(a: readonly string[], b: readonly string[]): boolean {
 
           <!-- Money flow (T6-60.4 → P-01 row 3 → R2-03): the chart card IS the
                widget — no card-in-card, one title + one toggle per chart -->
-          @if (visible('money-flow')) {
+          @if (visible('money-flow') && d.view === 'finance') {
             <section class="bento__widget bento__widget--wide bento__widget--bare">
               <app-chart-card [title]="'dashboard.finance.charts.expenses_by_day'" [series]="byDaySeries()" chartType="bar" [height]="220"
-                              viewAllRoute="/reports" emptyLabel="dashboard.finance.charts.no_expenses_7d" accent="expenses" iconName="expense" />
+                              [viewAllRoute]="managesTreasury() ? '/reports' : ''" emptyLabel="dashboard.finance.charts.no_expenses_7d" accent="expenses" iconName="expense" />
             </section>
             <!-- N-09: the donut card is there from the first frame — loading,
                  then drawn in a body that already had its height. It used to
@@ -517,6 +525,9 @@ export class DashboardPage {
   private readonly customizePop = viewChild.required<Popover>('customizePop');
 
   /** RD-4.1: the header CTA only for users who may create custodies */
+  /** the custodies list and the reports open for whoever manages the treasury — not for the supervisor */
+  readonly managesTreasury = computed(() => this.auth.can('may_manage_treasury'));
+
   canCreateCustody = computed(() => this.auth.can('may_create_custody'));
 
   readonly today = new Date();
@@ -533,13 +544,13 @@ export class DashboardPage {
    *  ONE primary action (create custody) + the range chip */
   readonly headerMenuItems = computed<MenuItem[]>(() => [
     {
-      label: this.translate.instant('dashboard.bento.customize'),
+      label: this.translate.instant('dashboard.bento.customize'), icon: iconClass('sliders'),
       command: (event) => {
         this.customizePop().show(event.originalEvent);
       },
     },
     {
-      label: this.translate.instant('dashboard.bento.refresh_now'),
+      label: this.translate.instant('dashboard.bento.refresh_now'), icon: iconClass('refresh'),
       command: () => {
         this.data.reload();
         this.perf.reload();
@@ -835,8 +846,8 @@ export class DashboardPage {
           { route: '/expenses/new', icon: 'receipt', accent: 'expenses', label: 'expense.list.title', ability: ['may_spend', 'owns_custody'] },
           { route: '/treasury/transfer', icon: 'transfer', accent: 'treasury', label: 'dashboard.quick.transfer', ability: ['may_manage_treasury'] },
           { route: '/social-cases', icon: 'case', accent: 'cases', label: 'nav.cases' },
-          { route: '/hr', icon: 'briefcase', accent: 'hr', label: 'nav.hr' },
-          { route: '/reports', icon: 'reports', accent: 'cases', label: 'nav.reports' },
+          { route: '/hr', icon: 'briefcase', accent: 'hr', label: 'nav.hr', ability: ['may_manage_treasury'] },
+          { route: '/reports', icon: 'reports', accent: 'cases', label: 'nav.reports', ability: ['may_manage_treasury'] },
         ];
     return chips.filter((chip) => chip.ability === undefined || chip.ability.some((key) => this.auth.can(key)));
   }

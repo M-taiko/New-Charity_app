@@ -1,16 +1,18 @@
 // Maintenance requests list (plan 20, T3-71 row actions).
 // T4-20: async-page states; T4-24: shared row-actions component.
-import { ChangeDetectionStrategy, Component, inject, resource, signal, viewChild } from '@angular/core';
-import { RouterLink } from '@angular/router';
+import { ActionButtonComponent } from '@shared/ui/actions/action-button.component';
+import { ChangeDetectionStrategy, Component, inject, resource, signal, viewChild, computed } from '@angular/core';
 import { TranslatePipe } from '@ngx-translate/core';
 import { HttpClient } from '@angular/common/http';
 import { firstValueFrom } from 'rxjs';
-import { ButtonModule } from 'primeng/button';
 import { AuthService } from '@core/auth/auth.service';
 import { PageHeaderComponent } from '@shared/ui/page-header/page-header.component';
 import { AsyncPageComponent } from '@shared/ui/async-page/async-page.component';
 import { StatTileComponent } from '@shared/ui/stat-tile/stat-tile.component';
 import { DataTableComponent, TableCellDirective } from '@shared/ui/data-table/data-table.component';
+import { DatetimeCellComponent } from '@shared/ui/datetime-cell/datetime-cell.component';
+import { apiFilterDefs, filterParams, type TableQuery } from '@shared/lib/table-filters';
+import { reloadList } from '@shared/lib/list-state';
 import { EmptyStateComponent } from '@shared/ui/empty-state/empty-state.component';
 import { ConfirmDeleteComponent } from '@shared/ui/confirm-delete/confirm-delete.component';
 import { RowActionsComponent } from '@shared/ui/row-actions/row-actions.component';
@@ -28,21 +30,22 @@ interface Row {
   reported_by: string | null;
   assigned_to: string | null;
   created_at: string | null;
+  can_delete: boolean;
 }
 
 /** procurement.maintenance.list_title (plan 20, T3-71 row actions). */
 @Component({
   selector: 'app-maintenance-list-page',
   standalone: true,
-  imports: [ StatusStampComponent, EnumLabelPipe,TranslatePipe, RouterLink, ButtonModule,
+  imports: [ActionButtonComponent,  StatusStampComponent, EnumLabelPipe,TranslatePipe,
     PageHeaderComponent, AsyncPageComponent, StatTileComponent, DataTableComponent, TableCellDirective, 
-    EmptyStateComponent, ConfirmDeleteComponent, RowActionsComponent,
+    EmptyStateComponent, ConfirmDeleteComponent, RowActionsComponent, DatetimeCellComponent,
   ],
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
     <app-page-header [title]="'procurement.maintenance.list_title' | translate" accent="procurement" iconName="shopping-cart">
       <div actions class="u-flex u-gap-2">
-        <p-button [label]="'procurement.maintenance.create' | translate" size="small" routerLink="/procurement/maintenance/new" />
+        <app-action-button kind="create" label="procurement.maintenance.create" size="small" [route]="['/procurement/maintenance/new']" />
       </div>
     </app-page-header>
 
@@ -62,7 +65,8 @@ interface Row {
           [total]="page.meta.total"
           [perPage]="params().per_page"
           [loading]="data.isLoading()"
-          (pageChange)="onPage($event)"
+          [filters]="metaFilters()"
+          (queryChange)="onQuery($event)"
         >
           <div toolbar class="u-flex u-gap-2 u-flex-wrap"></div>
           <ng-template appCell="title" let-row>{{ row.title ?? '—' }}</ng-template>
@@ -70,6 +74,8 @@ interface Row {
           <ng-template appCell="priority" let-row><span class="stamp">{{ row.priority | enumLabel: 'priority' }}</span></ng-template>
           <ng-template appCell="status" let-row><app-status-stamp [status]="row.status" namespace="maintenance_request" /></ng-template>
           <ng-template appCell="reported_by" let-row>{{ row.reported_by ?? '—' }}</ng-template>
+          <ng-template appCell="assigned_to" let-row>{{ row.assigned_to ?? '—' }}</ng-template>
+          <ng-template appCell="created_at" let-row><app-datetime-cell [value]="row.created_at" [withTime]="false" /></ng-template>
           <ng-template appCell="actions" let-row><app-row-actions [actions]="actionsFor(row)" /></ng-template>
           <div empty>
             <app-empty-state [title]="'procurement.maintenance.empty' | translate" [text]="'common.no_data' | translate" accent="procurement" iconName="shopping-cart" />
@@ -95,6 +101,8 @@ export class MaintenanceListPage {
     { field: 'priority', header: 'procurement.maintenance.col_priority', sortable: true },
     { field: 'status', header: 'common.status', sortable: true },
     { field: 'reported_by', header: 'procurement.maintenance.col_reporter', sortable: true },
+    { field: 'assigned_to', header: 'procurement.maintenance.col_assignee', sortable: false },
+    { field: 'created_at', header: 'common.date', sortable: true, sortKey: 'date' },
     { field: 'actions', header: 'common.actions', sortable: false },
   ];
 
@@ -102,20 +110,20 @@ export class MaintenanceListPage {
   /** the export replays EXACTLY the params this list was fetched with
    *  (minus paging) — the file always matches the table on screen */
   tableExportQuery(): Record<string, string> {
-    const query = cleanParams(this.params());
+    const query = { ...cleanParams(this.params()), ...filterParams(this.filterBag) };
     delete query.page;
     delete query.per_page;
     return query;
   }
 
-  params = signal({ page: 1, per_page: 25, q: '', status: 'all' });
+  params = signal({ page: 1, per_page: 25, sort: '', q: '', status: 'all' });
 
   deletePath = signal('');
   deleteEntity = signal('');
 
   data = resource<ListResponse<Row>, { page: number; per_page: number; q: string; status: string }>({
     loader: () =>
-      firstValueFrom(this.http.get<ListResponse<Row>>('/maintenance-requests', { params: cleanParams(this.params()) })),
+      firstValueFrom(this.http.get<ListResponse<Row>>('/maintenance-requests', { params: { ...cleanParams(this.params()), ...filterParams(this.filterBag) } })),
   });
 
   /** T3-71: view + managers-only remove (mirrors the sibling purchase rule) */
@@ -126,7 +134,7 @@ export class MaintenanceListPage {
         icon: 'trash',
         label: 'common.delete',
         severity: 'danger',
-        visible: this.auth.can('may_manage_procurement'),
+        visible: row.can_delete,
         handler: () => { this.openDelete(row); },
       },
     ];
@@ -151,15 +159,15 @@ export class MaintenanceListPage {
 
   onSearch(term: string): void { this.setParam('q', term); }
 
-  onPage(event: { page: number; per_page: number; sort?: string }): void {
-    // p-table re-emits onLazyLoad on every render — only reload on real changes
-    const current = this.params();
-    const sort = event.sort ?? '';
-    if (current.page === event.page && current.per_page === event.per_page && (current as { sort?: string }).sort === sort) {
-      return;
-    }
-    this.params.update((p) => ({ ...p, page: event.page, per_page: event.per_page, sort }));
-    this.data.reload();
+  /** the filters the endpoint declares */
+  readonly metaFilters = computed(() => apiFilterDefs(this.data.hasValue() ? this.data.value().meta : null));
+  private filterBag: Record<string, unknown> = {};
+
+  /** the search, the filters, the sort and the page all reach the server */
+  onQuery(query: TableQuery): void {
+    this.filterBag = query.filters;
+    this.params.update((p) => ({ ...p, page: query.page, per_page: query.perPage, sort: query.sort, q: query.q }));
+    reloadList(this.data);
   }
 }
 

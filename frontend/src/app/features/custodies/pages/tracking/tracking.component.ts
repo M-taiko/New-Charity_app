@@ -105,11 +105,28 @@ interface CustodyMovements {
           <app-stat-tile [label]="'custody.tracking.total'" [value]="summaryValue('total_custodies')" iconName="custody" accent="custodies" />
           <app-stat-tile [label]="'custody.tracking.active'" [value]="summaryValue('active')" iconName="success" accent="custodies" />
           <app-stat-tile [label]="'custody.tracking.pending'" [value]="summaryValue('pending')" iconName="pending" accent="custodies" />
+          <app-stat-tile [label]="'custody.tracking.spent'" [value]="summaryValue('total_spent')" [money]="true" iconName="expense" accent="custodies" />
+          <app-stat-tile [label]="'custody.tracking.returned'" [value]="summaryValue('total_returned')" [money]="true" iconName="return" accent="custodies" />
+          <app-stat-tile [label]="'custody.tracking.pending_returns'" [value]="summaryValue('pending_returns')" [money]="true" iconName="clock" accent="custodies" />
           <app-stat-tile [label]="'custody.tracking.remaining'" [value]="summaryValue('total_remaining')" [money]="true" iconName="money" accent="custodies" />
         </div>
 
-      <!-- P-03: "جميع العهدات" — one table (no tabs), Stitch _6 columns -->
-      <app-data-table [phoneFirst]="['agent', 'status', 'amount']"
+      <!-- the open custodies by agent, as on the Blade page -->
+      @if (page.data.agents_summary.length > 0) {
+        <app-data-table class="u-mb-4" mode="static" [staticPaginated]="false" [tableKey]="tableKey + '-agents'" [title]="'custody.tracking.agents_title'"
+          [phoneFirst]="['name', 'remaining']" [columns]="agentColumns" [rows]="agentRows()">
+          <ng-template appCell="name" let-row>{{ row.name }}</ng-template>
+          <ng-template appCell="count" let-row>{{ row.count }}</ng-template>
+          <ng-template appCell="total_amount" let-row><span class="u-bidi">{{ row.total_amount | money: false }}</span></ng-template>
+          <ng-template appCell="transferred_in" let-row><span class="u-bidi">{{ row.transferred_in | money: false }}</span></ng-template>
+          <ng-template appCell="transferred_out" let-row><span class="u-bidi">{{ row.transferred_out | money: false }}</span></ng-template>
+          <ng-template appCell="spent" let-row><span class="u-bidi">{{ row.spent | money: false }}</span></ng-template>
+          <ng-template appCell="returned" let-row><span class="u-bidi">{{ row.returned | money: false }}</span></ng-template>
+          <ng-template appCell="remaining" let-row><strong class="u-bidi">{{ row.remaining | money: false }}</strong></ng-template>
+        </app-data-table>
+      }
+
+      <app-data-table [phoneFirst]="['agent', 'status', 'amount']" [title]="'custody.tracking.all_title'"
         [tableKey]="tableKey + '-custodies'"
         [columns]="custodyColumns"
         [rows]="allCustodies()"
@@ -123,6 +140,8 @@ interface CustodyMovements {
         <ng-template appCell="agent" let-row>{{ row.agent ?? '—' }}</ng-template>
         <ng-template appCell="created_at" let-row><app-datetime-cell [value]="row.created_at" [withTime]="false" /></ng-template>
         <ng-template appCell="amount" let-row><span class="u-bidi">{{ row.amount | money: false }}</span></ng-template>
+        <ng-template appCell="transferred_in" let-row><span class="u-bidi">{{ row.transferred_in | money: false }}</span></ng-template>
+        <ng-template appCell="transferred_out" let-row><span class="u-bidi">{{ row.transferred_out | money: false }}</span></ng-template>
         <ng-template appCell="spent" let-row><span class="money money--neg u-bidi">{{ row.spent | money: false }}</span></ng-template>
         <ng-template appCell="returned" let-row><span class="money money--pos u-bidi">{{ row.returned | money: false }}</span></ng-template>
         <ng-template appCell="remaining" let-row><strong class="money money--link u-bidi">{{ row.remaining | money: false }}</strong></ng-template>
@@ -171,6 +190,19 @@ export class TrackingPage {
 
   readonly tableKey = 'tracking.component';
 
+  readonly agentColumns: TableColumn[] = [
+    { field: 'name', header: 'custody.tracking.col_agent' },
+    { field: 'count', header: 'custody.tracking.count', numeric: true },
+    { field: 'total_amount', header: 'common.amount_egp', numeric: true },
+    { field: 'transferred_in', header: 'custody.tracking.transferred_in_egp', numeric: true },
+    { field: 'transferred_out', header: 'custody.tracking.transferred_out_egp', numeric: true },
+    { field: 'spent', header: 'custody.tracking.spent_egp', numeric: true },
+    { field: 'returned', header: 'custody.tracking.returned_egp', numeric: true },
+    { field: 'remaining', header: 'custody.tracking.remaining_egp', numeric: true },
+  ];
+
+  readonly agentRows = computed(() => (this.data.value()?.data.agents_summary ?? []).map((row) => ({ ...row, name: row.agent?.name ?? '—' })));
+
   /** P-03 (Stitch _6): # · المندوب · التاريخ · المبلغ · المصروف · المرتجع ·
    *  المتبقي · الحالة · الإجراءات — the transfer columns live on the detail page */
   readonly custodyColumns: TableColumn[] = [
@@ -178,6 +210,8 @@ export class TrackingPage {
     { field: 'agent', header: 'custody.tracking.col_agent', sortable: false },
     { field: 'created_at', header: 'common.date', sortable: false, minWidth: 110 },
     { field: 'amount', header: 'common.amount_egp', sortable: false, numeric: true, minWidth: 110 },
+    { field: 'transferred_in', header: 'custody.tracking.transferred_in_egp', sortable: false, numeric: true, minWidth: 110 },
+    { field: 'transferred_out', header: 'custody.tracking.transferred_out_egp', sortable: false, numeric: true, minWidth: 110 },
     { field: 'spent', header: 'custody.tracking.spent_egp', sortable: false, numeric: true, minWidth: 110 },
     { field: 'returned', header: 'custody.tracking.returned_egp', sortable: false, numeric: true, minWidth: 110 },
     { field: 'remaining', header: 'custody.tracking.remaining_egp', sortable: false, numeric: true, minWidth: 110 },

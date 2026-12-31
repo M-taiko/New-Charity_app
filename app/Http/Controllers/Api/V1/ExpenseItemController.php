@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace App\Http\Controllers\Api\V1;
 
 use App\Http\Controllers\Controller;
+use App\Models\Expense;
 use App\Models\ExpenseCategory;
 use App\Models\ExpenseItem;
 use App\Support\Api\ApiList;
@@ -26,6 +27,16 @@ final class ExpenseItemController extends Controller
         $categories = ExpenseCategory::with('parent.parent')->ordered()->get();
         $items = ExpenseItem::with('category.parent.parent')->ordered()->get();
 
+        // what was spent on each item, and on a category through its items and its sub-categories
+        $spentByItem = Expense::whereNotNull('expense_item_id')
+            ->groupBy('expense_item_id')
+            ->selectRaw('expense_item_id, SUM(amount) as total')
+            ->pluck('total', 'expense_item_id');
+        $spentOn = function (int $categoryId) use (&$spentOn, $categories, $items, $spentByItem): float {
+            return (float) $items->where('expense_category_id', $categoryId)->sum(fn ($i) => (float) ($spentByItem[$i->id] ?? 0))
+                + (float) $categories->where('parent_id', $categoryId)->sum(fn ($c) => $spentOn($c->id));
+        };
+
         $categoryRows = $categories->map(fn ($c) => [
             'id' => $c->id,
             'kind' => 'category',
@@ -36,6 +47,8 @@ final class ExpenseItemController extends Controller
             'is_active' => (bool) $c->is_active,
             'order' => (int) $c->order,
             'path' => $c->full_path,
+            'description' => $c->description,
+            'spent' => number_format($spentOn($c->id), 2, '.', ''),
             'children_count' => $categories->where('parent_id', $c->id)->count(),
             'items_count' => $items->where('expense_category_id', $c->id)->count(),
         ]);
@@ -49,6 +62,8 @@ final class ExpenseItemController extends Controller
             'parent_id' => $i->expense_category_id,
             'is_active' => (bool) $i->is_active,
             'order' => (int) $i->order,
+            'description' => $i->description,
+            'spent' => number_format((float) ($spentByItem[$i->id] ?? 0), 2, '.', ''),
             'default_amount' => $i->default_amount !== null ? number_format((float) $i->default_amount, 2, '.', '') : null,
             'path' => $i->category?->full_path ? $i->category->full_path . ' ‹ ' . $i->name : $i->name,
         ]);

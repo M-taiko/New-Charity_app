@@ -14,13 +14,13 @@ async function login(page: import('@playwright/test').Page, email = MANAGER_EMAI
 }
 
 const REPORT_PAGES = [
-  { url: '/app/reports', title: 'التقارير والإحصائيات' },
-  { url: '/app/reports/governorates', title: 'الحالات الاجتماعية حسب المحافظة' },
-  { url: '/app/reports/researchers', title: 'إحصائيات الباحثين الاجتماعيين' },
-  { url: '/app/reports/case-expenses', title: 'تقرير مصروفات الحالات الاجتماعية' },
-  { url: '/app/reports/agents-balance', title: 'تقرير رصيد المندوبين' },
-  { url: '/app/reports/items', title: 'تقرير البنود المفصلة' },
-  { url: '/app/reports/directions', title: 'تحليل التوجيهات المحاسبية' },
+  { url: '/app/reports', title: 'التقارير' },
+  { url: '/app/reports/governorates', title: 'تقرير المحافظات' },
+  { url: '/app/reports/researchers', title: 'تقرير الباحثين' },
+  { url: '/app/reports/case-expenses', title: 'تقرير مصروفات الحالات' },
+  { url: '/app/reports/agents-balance', title: 'تقرير أرصدة المندوبين' },
+  { url: '/app/reports/items', title: 'تقرير البنود' },
+  { url: '/app/reports/directions', title: 'تقرير التوجيهات المحاسبية' },
   { url: '/app/reports/reconciliation', title: 'تقرير مطابقة الخزينة' },
 ];
 
@@ -38,7 +38,7 @@ test('governorates report applies the direction and date filters', async ({ page
   await page.goto('/app/reports/governorates');
   await expect(page.locator('.filter-bar').first()).toBeVisible({ timeout: 15000 });
   // the reset button clears every filter back to the unfiltered report
-  await expect(page.locator('.filter-bar').getByRole('button', { name: 'إعادة تعيين' })).toBeVisible();
+  await expect(page.locator('.filter-bar').getByRole('button', { name: 'مسح' })).toBeVisible();
 });
 
 test('directions report opens the item expenses drill-down dialog', async ({ page }) => {
@@ -48,7 +48,7 @@ test('directions report opens the item expenses drill-down dialog', async ({ pag
   const rows = page.locator('.ledger-table tbody tr');
   const count = await rows.count();
   test.skip(count === 0, 'no direction analytics rows in the test data');
-  await rows.first().click();
+  await rows.first().getByRole('button', { name: 'عرض المصروفات' }).click();
   await expect(page.locator('.p-dialog:visible')).toBeVisible({ timeout: 15000 });
   await expect(page.locator('.p-dialog:visible').getByText('عدد المصروفات')).toBeVisible();
 });
@@ -57,21 +57,21 @@ test('reports dashboard offers the direction explorer filter', async ({ page }) 
   await login(page);
   await page.goto('/app/reports');
   await expect(page.locator('.filter-bar').first()).toBeVisible({ timeout: 15000 });
-  await expect(page.getByText('تصفية الأرقام بالتوجيه')).toBeVisible();
+  await expect(page.locator('.filter-bar').getByText('التوجيه').first()).toBeVisible();
 });
 
 test('manager dashboard shows the quick-action shortcut grid', async ({ page }) => {
   await login(page);
-  await expect(page.getByText('إجراءات سريعة').first()).toBeVisible({ timeout: 15000 });
+  await expect(page.getByText('اختصارات').first()).toBeVisible({ timeout: 15000 });
   // a shortcut card navigates to its page
-  await page.getByRole('link', { name: /التقارير والإحصائيات/ }).first().click();
+  await page.locator('.dash-chip', { hasText: 'التقارير' }).click();
   await page.waitForURL(/reports/, { timeout: 15000 });
 });
 
 test('agent dashboard gets agent shortcuts, never treasury management', async ({ page }) => {
   await login(page, 'agent-t@t.local');
-  await expect(page.getByText('إجراءات سريعة').first()).toBeVisible({ timeout: 15000 });
-  await expect(page.getByText('عهداتي').first()).toBeVisible();
+  await expect(page.getByText('اختصارات').first()).toBeVisible({ timeout: 15000 });
+  await expect(page.locator('.dash-chip', { hasText: 'عهدتي' })).toBeVisible();
   const treasuryShortcut = await page.getByRole('link', { name: /إدارة الخزائن/ }).count();
   expect(treasuryShortcut).toBe(0);
 });

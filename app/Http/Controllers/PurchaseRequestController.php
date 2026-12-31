@@ -8,6 +8,7 @@ use App\Services\ActivityLogService;
 use App\Services\NotificationService;
 use App\Models\User;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\DB;
 
 class PurchaseRequestController extends Controller
 {
@@ -114,6 +115,10 @@ class PurchaseRequestController extends Controller
                 'إجمالي المبالغ المدفوعة (' . number_format($totalAmount, 2) . ') يجب أن يساوي التكلفة التقديرية (' . number_format($estimatedCost, 2) . ')');
         }
 
+        if ($purchaseRequest->status !== 'pending') {
+            return back()->withInput()->with('error', 'لا يمكن الموافقة على طلب تم البت فيه بالفعل');
+        }
+
         // Check all treasuries have sufficient balance
         foreach ($request->treasury_amounts as $treasuryId => $amount) {
             $treasury = \App\Models\Treasury::findOrFail($treasuryId);
@@ -124,7 +129,9 @@ class PurchaseRequestController extends Controller
         }
 
         try {
-            \Illuminate\Support\Facades\DB::transaction(function () use ($request, $purchaseRequest, $totalAmount) {
+            DB::transaction(function () use ($request, $purchaseRequest, $totalAmount) {
+                $this->lockInStatus($purchaseRequest, 'pending', 'لا يمكن الموافقة على طلب تم البت فيه بالفعل');
+
                 // Update purchase request with allocation details
                 $purchaseRequest->update([
                     'status'               => 'approved',
@@ -138,7 +145,10 @@ class PurchaseRequestController extends Controller
                 // Deduct from all allocated treasuries and record transactions
                 foreach ($request->treasury_amounts as $treasuryId => $amount) {
                     if ($amount > 0) {
-                        $treasury = \App\Models\Treasury::findOrFail($treasuryId);
+                        $treasury = \App\Models\Treasury::where('id', $treasuryId)->lockForUpdate()->firstOrFail();
+                        if ($treasury->balance < $amount) {
+                            throw new \Exception('رصيد الخزينة "' . $treasury->name . '" غير كافي للمبلغ المطلوب');
+                        }
                         $treasury->decrement('balance', $amount);
 
                         // Record transaction for audit trail
@@ -179,12 +189,20 @@ class PurchaseRequestController extends Controller
 
         $request->validate(['rejection_reason' => 'required|string|max:500']);
 
-        $purchaseRequest->update([
-            'status'           => 'rejected',
-            'reviewed_by'      => auth()->id(),
-            'reviewed_at'      => now(),
-            'rejection_reason' => $request->rejection_reason,
-        ]);
+        try {
+            DB::transaction(function () use ($request, $purchaseRequest) {
+                $this->lockInStatus($purchaseRequest, 'pending', 'لا يمكن رفض طلب تم البت فيه بالفعل');
+
+                $purchaseRequest->update([
+                    'status'           => 'rejected',
+                    'reviewed_by'      => auth()->id(),
+                    'reviewed_at'      => now(),
+                    'rejection_reason' => $request->rejection_reason,
+                ]);
+            });
+        } catch (\Exception $e) {
+            return back()->with('error', $e->getMessage());
+        }
 
         NotificationService::notifyUser(
             $purchaseRequest->requested_by,
@@ -206,10 +224,18 @@ class PurchaseRequestController extends Controller
 
         $request->validate(['actual_cost' => 'nullable|numeric|min:0']);
 
-        $purchaseRequest->update([
-            'status'      => 'purchased',
-            'actual_cost' => $request->actual_cost ?? $purchaseRequest->estimated_cost,
-        ]);
+        try {
+            DB::transaction(function () use ($request, $purchaseRequest) {
+                $this->lockInStatus($purchaseRequest, 'approved', 'يمكن تسجيل الشراء للطلبات الموافق عليها فقط');
+
+                $purchaseRequest->update([
+                    'status'      => 'purchased',
+                    'actual_cost' => $request->actual_cost ?? $purchaseRequest->estimated_cost,
+                ]);
+            });
+        } catch (\Exception $e) {
+            return back()->with('error', $e->getMessage());
+        }
 
         NotificationService::notifyUser(
             $purchaseRequest->requested_by,
@@ -228,11 +254,26 @@ class PurchaseRequestController extends Controller
     public function destroy(PurchaseRequest $purchaseRequest)
     {
         $user = auth()->user();
-        if ($purchaseRequest->requested_by !== $user->id && !$user->hasRole('مدير')) {
+        // the requester may take back a request nobody has decided on; after that it may hold treasury money
+        $isOwnPending = (int) $purchaseRequest->requested_by === (int) $user->id && $purchaseRequest->status === 'pending';
+        if (!$isOwnPending && !$user->hasRole('مدير')) {
             abort(403);
         }
         $purchaseRequest->delete();
         return redirect()->route('purchase-requests.index')->with('success', 'تم حذف الطلب');
+    }
+
+    /**
+     * The pages offer each step only in its own status; the server holds the same
+     * order on the live row, so a second click never pays from the treasury again.
+     */
+    private function lockInStatus(PurchaseRequest $purchaseRequest, string $expected, string $message): void
+    {
+        $status = PurchaseRequest::where('id', $purchaseRequest->id)->lockForUpdate()->value('status');
+
+        if ($status !== $expected) {
+            throw new \Exception($message);
+        }
     }
 
     private function authorizeManager(): void

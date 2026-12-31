@@ -11,13 +11,14 @@
  * (`zad-tabs`) and the accordion. ThemeService is this app's source of truth for
  * the theme and keeps the pattern's key in step.
  *
- * The sidebar has ONE mode here (full, in the brand's colour): the app offers no
- * switch for the pattern's others, so a choice kept from when it did is dropped
- * before the script restores it — nothing on screen could undo it.
+ * The sidebar's modes — full, slim with names, slim, closed — are the script's: the
+ * dock pill on its edge switches them and the script remembers the choice. Its colour
+ * is the brand's alone: a neutral one kept from before is dropped at the mount, for
+ * nothing on screen could undo it.
  */
 
-/** where the script keeps the sidebar's mode and colour */
-const SIDEBAR_CHOICE_KEYS = ['zad-nav', 'zad-nav-docked', 'zad-nav-theme'] as const;
+/** where the script keeps the sidebar's colour */
+const SIDEBAR_COLOUR_KEY = 'zad-nav-theme';
 
 /** the mounted instance, on the `.zad` root */
 export function zadUi(): ZadMountedApi | undefined {
@@ -30,9 +31,7 @@ export function zadUi(): ZadMountedApi | undefined {
  */
 export function mountZadUi(): ZadMountedApi | undefined {
   try {
-    for (const key of SIDEBAR_CHOICE_KEYS) {
-      localStorage.removeItem(key);
-    }
+    localStorage.removeItem(SIDEBAR_COLOUR_KEY);
   } catch {
     // storage is blocked: the script reads nothing from it either
   }

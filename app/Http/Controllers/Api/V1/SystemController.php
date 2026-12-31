@@ -27,7 +27,7 @@ final class SystemController extends Controller
     public function tasks(Request $request): JsonResponse
     {
         $paginator = ApiList::paginate(
-            Task::with(['creator', 'assignee']),
+            $this->visibleTasks($request)->with(['creator', 'assignee'])->withCount('comments'),
             $request,
             sortable: $this->tasksSortable(),
             filterable: $this->tasksFilterable(),
@@ -37,11 +37,23 @@ final class SystemController extends Controller
         $paginator->getCollection()->transform(fn ($t) => $this->taskRow($t));
 
         return response()->json(ApiList::envelope($paginator, fn () => [
-            'pending' => Task::where('status', 'pending')->count(),
-            'in_progress' => Task::where('status', 'in_progress')->count(),
-            'completed' => Task::where('status', 'completed')->count(),
-            'cancelled' => Task::where('status', 'cancelled')->count(),
+            'pending' => $this->visibleTasks($request)->where('status', 'pending')->count(),
+            'in_progress' => $this->visibleTasks($request)->where('status', 'in_progress')->count(),
+            'completed' => $this->visibleTasks($request)->where('status', 'completed')->count(),
+            'cancelled' => $this->visibleTasks($request)->where('status', 'cancelled')->count(),
         ]));
+    }
+
+    /**
+     * The rule of the Blade tasks page: manager, accountant and supervisor see
+     * every task; everyone else the ones they created or were given.
+     */
+    private function visibleTasks(Request $request): \Illuminate\Database\Eloquent\Builder
+    {
+        $user = $request->user();
+
+        return Task::query()->when(! $user->can('view_all_records'), fn ($q) => $q
+            ->where(fn ($own) => $own->where('assigned_to', $user->id)->orWhere('created_by', $user->id)));
     }
 
     /** @return array<string, string> */
@@ -55,13 +67,18 @@ final class SystemController extends Controller
     {
         return [
             'status' => ['type' => 'select', 'column' => 'status', 'options' => fn () => [
-                ['value' => 'pending', 'label' => 'معلنة'],
-                ['value' => 'in_progress', 'label' => 'جارية'],
+                ['value' => 'pending', 'label' => 'قيد الانتظار'],
+                ['value' => 'in_progress', 'label' => 'جارٍ العمل عليها'],
                 ['value' => 'completed', 'label' => 'مكتملة'],
                 ['value' => 'cancelled', 'label' => 'ملغاة'],
             ]],
-            'priority' => ['type' => 'select', 'column' => 'priority'],
-            'assigned_to' => ['type' => 'lookup', 'column' => 'assigned_to'],
+            'priority' => ['type' => 'select', 'column' => 'priority', 'options' => fn () => [
+                ['value' => 'high', 'label' => 'عالية'],
+                ['value' => 'medium', 'label' => 'متوسطة'],
+                ['value' => 'low', 'label' => 'منخفضة'],
+            ]],
+            'assigned_to' => ['type' => 'select', 'column' => 'assigned_to', 'options' => fn () => User::whereIn('id', Task::distinct()->select('assigned_to'))
+                ->orderBy('name')->get(['id', 'name'])->map(fn ($u) => ['value' => $u->id, 'label' => $u->name])->all()],
         ];
     }
 
@@ -91,7 +108,9 @@ final class SystemController extends Controller
             'assigned_to_id' => $t->assigned_to,
             'status' => $t->status,
             'priority' => $t->priority,
+            'comments_count' => (int) ($t->comments_count ?? 0),
             'due_date' => $t->due_date?->toIso8601ZuluString(),
+            'is_overdue' => $t->due_date !== null && $t->due_date->isPast() && ! in_array($t->status, ['completed', 'cancelled'], true),
             'created_at' => $t->created_at?->toIso8601ZuluString(),
         ];
     }
@@ -104,7 +123,7 @@ final class SystemController extends Controller
     {
         $rows = ListExport::rows(
             $request,
-            Task::with(['creator', 'assignee']),
+            $this->visibleTasks($request)->with(['creator', 'assignee']),
             $this->tasksSortable(),
             $this->tasksFilterable(),
             $this->tasksFilters(),
@@ -126,7 +145,7 @@ final class SystemController extends Controller
             ['key' => 'status', 'label' => 'الحالة'],
             ['key' => 'priority', 'label' => 'الأولوية'],
             ['key' => 'created_by', 'label' => 'أنشأها'],
-            ['key' => 'assigned_to', 'label' => 'المسند إليه'],
+            ['key' => 'assigned_to', 'label' => 'المسؤول'],
             ['key' => 'created_at', 'label' => 'التاريخ'],
         ], 'tasks');
     }
@@ -136,7 +155,7 @@ final class SystemController extends Controller
     {
         return match ($status) {
             'pending' => 'قيد الانتظار',
-            'in_progress' => 'جاري التنفيذ',
+            'in_progress' => 'جارٍ العمل عليها',
             'completed' => 'مكتملة',
             'cancelled' => 'ملغاة',
             default => $status,
@@ -157,6 +176,8 @@ final class SystemController extends Controller
 
     public function taskShow(Request $request, Task $task): JsonResponse
     {
+        abort_unless($this->visibleTasks($request)->whereKey($task->id)->exists(), 403, 'غير مصرح لك بعرض هذه المهمة');
+
         $task->load(['creator', 'assignee']);
 
         return response()->json([
@@ -172,7 +193,7 @@ final class SystemController extends Controller
                 'due_date' => $task->due_date?->toIso8601ZuluString(),
                 'completed_at' => $task->completed_at?->toIso8601ZuluString(),
                 'created_at' => $task->created_at?->toIso8601ZuluString(),
-                'comments' => TaskComment::where('task_id', $task->id)->with('user')->latest()->get()
+                'comments' => TaskComment::where('task_id', $task->id)->with('user')->oldest()->get()
                     ->map(fn ($c) => [
                         'id' => $c->id,
                         'user' => $c->user?->name,
@@ -310,6 +331,9 @@ final class SystemController extends Controller
 
     public function broadcasts(Request $request): JsonResponse
     {
+        // the history is the manager's page, as on Blade; everyone reads the message itself in the banner
+        $this->authorize('manage_settings');
+
         $paginator = ApiList::paginate(
             Broadcast::with('creator'),
             $request,
@@ -332,14 +356,14 @@ final class SystemController extends Controller
     private function broadcastsFilterable(): array
     {
         return [
-            'status' => ['type' => 'select', 'column' => 'is_active', 'options' => fn () => [
-                ['value' => 'active', 'label' => 'نشطة'],
-                ['value' => 'expired', 'label' => 'منتهية'],
+            'status' => ['type' => 'select', 'column' => 'is_active', 'apply' => fn ($q, $v) => $q->where('is_active', $v === 'active'), 'options' => fn () => [
+                ['value' => 'active', 'label' => 'معروضة'],
+                ['value' => 'expired', 'label' => 'متوقفة'],
             ]],
             'level' => ['type' => 'select', 'column' => 'level', 'options' => fn () => [
                 ['value' => 'info', 'label' => 'معلومة'],
                 ['value' => 'warning', 'label' => 'تحذير'],
-                ['value' => 'danger', 'label' => 'خطورة'],
+                ['value' => 'danger', 'label' => 'عاجل'],
             ]],
         ];
     }
@@ -347,7 +371,7 @@ final class SystemController extends Controller
     /** @return array<string, callable> */
     private function broadcastsFilters(): array
     {
-        return ['status' => fn ($q, $v) => $q->where('is_active', $v === 'active')];
+        return ['status' => fn ($q, $v) => $q->where('is_active', in_array($v, ['active', '1'], true))];
     }
 
     /** the broadcasts list row — shared by the list and its export (T7-06) */
@@ -373,6 +397,8 @@ final class SystemController extends Controller
      */
     public function broadcastsExport(Request $request): StreamedResponse
     {
+        $this->authorize('manage_settings');
+
         $rows = ListExport::rows(
             $request,
             Broadcast::with('creator'),
@@ -404,7 +430,7 @@ final class SystemController extends Controller
     {
         $dismissed = (array) $request->session()->get('dismissed_broadcasts', []);
 
-        $broadcast = Broadcast::where('is_active', true)
+        $broadcast = Broadcast::with('creator')->where('is_active', true)
             ->where(fn ($q) => $q->whereNull('expires_at')->orWhere('expires_at', '>', now()))
             ->where(fn ($q) => $q->where('target_type', 'all')
                 ->orWhere(fn ($t) => $t->where('target_type', 'user')->where('target_user_id', $request->user()->id)))
@@ -418,16 +444,30 @@ final class SystemController extends Controller
                 'title' => $broadcast->title,
                 'message' => $broadcast->message,
                 'level' => $broadcast->level,
+                'sender' => $broadcast->creator?->name,
+                'created_at' => $broadcast->created_at?->toIso8601ZuluString(),
             ] : null,
         ]);
     }
 
     // ── Activity log ─────────────────────────────────────────
 
+    /** GET /api/v1/activity-logs — everyone's log, for those who may view all records */
     public function activityLogs(Request $request): JsonResponse
     {
+        return $this->activityLogsPage($request, $this->activityLogsQuery($request));
+    }
+
+    /** GET /api/v1/my-activity — the reader's own log */
+    public function myActivity(Request $request): JsonResponse
+    {
+        return $this->activityLogsPage($request, $this->myActivityQuery($request));
+    }
+
+    private function activityLogsPage(Request $request, \Illuminate\Database\Eloquent\Builder $query): JsonResponse
+    {
         $paginator = ApiList::paginate(
-            $this->activityLogsQuery($request),
+            $query,
             $request,
             sortable: $this->activityLogsSortable(),
             filterable: $this->activityLogsFilterable(),
@@ -442,11 +482,18 @@ final class SystemController extends Controller
     /** the activity log query — the 'mine' scope is shared by the list and its export (T7-06) */
     private function activityLogsQuery(Request $request): \Illuminate\Database\Eloquent\Builder
     {
-        $scope = $request->query('scope') === 'mine'
-            ? fn ($q) => $q->where('user_id', $request->user()->id)
-            : fn ($q) => $q;
+        if ($request->query('scope') === 'mine') {
+            return $this->myActivityQuery($request);
+        }
 
-        return $scope(ActivityLog::with('user'));
+        $this->authorize('view_all_records');
+
+        return ActivityLog::with('user.roles');
+    }
+
+    private function myActivityQuery(Request $request): \Illuminate\Database\Eloquent\Builder
+    {
+        return ActivityLog::with('user.roles')->where('user_id', $request->user()->id);
     }
 
     /** @return array<string, string> */
@@ -459,8 +506,9 @@ final class SystemController extends Controller
     private function activityLogsFilterable(): array
     {
         return [
-            'event' => ['type' => 'select', 'column' => 'event', 'options' => fn () => ActivityLog::distinct()->pluck('event')->map(fn ($e) => ['value' => $e, 'label' => $e])->values()->all()],
-            'user' => ['type' => 'lookup', 'column' => 'user_id'],
+            'event' => ['type' => 'select', 'column' => 'event', 'options' => fn () => ActivityLog::distinct()->pluck('event')->map(fn ($e) => ['value' => $e, 'label' => (new ActivityLog(['event' => $e]))->event_label])->values()->all()],
+            'user' => ['type' => 'select', 'column' => 'user_id', 'options' => fn () => User::whereIn('id', ActivityLog::distinct()->whereNotNull('user_id')->select('user_id'))
+                ->orderBy('name')->get(['id', 'name'])->map(fn ($u) => ['value' => $u->id, 'label' => $u->name])->all()],
             'created_at' => ['type' => 'date-range', 'column' => 'created_at'],
         ];
     }
@@ -487,8 +535,12 @@ final class SystemController extends Controller
         return [
             'id' => $l->id,
             'user' => $l->user?->name,
+            'user_role' => $l->user?->getRoleNames()->first(),
             'event' => $l->event,
+            'event_label' => $l->event_label,
             'subject_type' => $l->subject_type,
+            'subject_label' => $l->subject_type ? $l->subject_label : null,
+            'ip_address' => $l->ip_address,
             'subject_id' => $l->subject_id,
             'description' => $l->description,
             'created_at' => $l->created_at?->toIso8601ZuluString(),
@@ -501,9 +553,20 @@ final class SystemController extends Controller
      */
     public function activityLogsExport(Request $request): StreamedResponse
     {
+        return $this->activityLogsFile($request, $this->activityLogsQuery($request), 'activity-logs');
+    }
+
+    /** GET /api/v1/my-activity/export — the SAME rows as myActivity() */
+    public function myActivityExport(Request $request): StreamedResponse
+    {
+        return $this->activityLogsFile($request, $this->myActivityQuery($request), 'activity-logs');
+    }
+
+    private function activityLogsFile(Request $request, \Illuminate\Database\Eloquent\Builder $query, string $reportName): StreamedResponse
+    {
         $rows = ListExport::rows(
             $request,
-            $this->activityLogsQuery($request),
+            $query,
             $this->activityLogsSortable(),
             $this->activityLogsFilterable(),
             $this->activityLogsFilters(),
@@ -511,7 +574,7 @@ final class SystemController extends Controller
             row: fn ($l) => $this->activityLogRow($l),
         )->map(fn (array $l) => [
             'id' => $l['id'],
-            'action' => $l['event'],
+            'action' => $l['event_label'],
             'description' => $l['description'],
             'user' => $l['user'],
             'created_at' => $this->exportDateTime($l['created_at']),
@@ -519,11 +582,11 @@ final class SystemController extends Controller
 
         return ListExport::stream($request, $rows, [
             ['key' => 'id', 'label' => '#'],
-            ['key' => 'action', 'label' => 'الحدث'],
+            ['key' => 'action', 'label' => 'العملية'],
             ['key' => 'description', 'label' => 'الوصف'],
             ['key' => 'user', 'label' => 'المستخدم'],
             ['key' => 'created_at', 'label' => 'الوقت'],
-        ], 'activity-logs');
+        ], $reportName);
     }
 
     // ── Users ────────────────────────────────────────────────
@@ -533,7 +596,7 @@ final class SystemController extends Controller
         $this->authorize('manage_users');
 
         $paginator = ApiList::paginate(
-            User::with('roles'),
+            User::with('roles')->where('is_hidden', false),
             $request,
             sortable: $this->usersSortable(),
             filterable: $this->usersFilterable(),
@@ -543,9 +606,9 @@ final class SystemController extends Controller
         $paginator->getCollection()->transform(fn ($u) => $this->userRow($u));
 
         return response()->json(ApiList::envelope($paginator, fn () => [
-            'total' => User::count(),
-            'active' => User::where('is_active', true)->count(),
-            'inactive' => User::where('is_active', false)->count(),
+            'total' => User::where('is_hidden', false)->count(),
+            'active' => User::where('is_hidden', false)->where('is_active', true)->count(),
+            'inactive' => User::where('is_hidden', false)->where('is_active', false)->count(),
             'roles_count' => \Spatie\Permission\Models\Role::count(),
         ]));
     }
@@ -564,6 +627,8 @@ final class SystemController extends Controller
                 ['value' => '1', 'label' => 'نشط'],
                 ['value' => '0', 'label' => 'موقوف'],
             ]],
+            'role' => ['type' => 'select', 'apply' => fn ($q, $v) => $q->whereHas('roles', fn ($r) => $r->where('name', $v)),
+                'options' => fn () => \Spatie\Permission\Models\Role::orderBy('name')->pluck('name')->map(fn ($n) => ['value' => $n, 'label' => $n])->all()],
         ];
     }
 
@@ -572,7 +637,7 @@ final class SystemController extends Controller
     {
         return [
             'role' => fn ($q, $v) => $q->whereHas('roles', fn ($r) => $r->where('name', $v)),
-            'status' => fn ($q, $v) => $q->where('is_active', $v === 'active'),
+            'status' => fn ($q, $v) => $q->where('is_active', in_array($v, ['active', '1'], true)),
         ];
     }
 
@@ -595,7 +660,7 @@ final class SystemController extends Controller
 
         $rows = ListExport::rows(
             $request,
-            User::with('roles'),
+            User::with('roles')->where('is_hidden', false),
             $this->usersSortable(),
             $this->usersFilterable(),
             $this->usersFilters(),
@@ -612,7 +677,7 @@ final class SystemController extends Controller
         return ListExport::stream($request, $rows, [
             ['key' => 'name', 'label' => 'الاسم'],
             ['key' => 'email', 'label' => 'البريد الإلكتروني'],
-            ['key' => 'roles', 'label' => 'الأدوار'],
+            ['key' => 'roles', 'label' => 'الصلاحيات'],
             ['key' => 'is_active', 'label' => 'الحالة'],
             ['key' => 'created_at', 'label' => 'التاريخ'],
         ], 'users');

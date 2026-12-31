@@ -22,6 +22,7 @@ return Application::configure(basePath: dirname(__DIR__))
     )
     ->withMiddleware(function (Middleware $middleware): void {
         $middleware->web(append: [
+            \App\Http\Middleware\EnsureUserIsActive::class,
             \App\Http\Middleware\TrackLastPageUrl::class,
             \App\Http\Middleware\RedirectIfAuthenticated::class,
         ]);
@@ -37,6 +38,24 @@ return Application::configure(basePath: dirname(__DIR__))
             }
 
             return null;
+        });
+
+        // … and every other refusal as JSON with its message, never an HTML page
+        $exceptions->render(function (\Symfony\Component\HttpKernel\Exception\HttpExceptionInterface $e, \Illuminate\Http\Request $request) {
+            return $request->is('api/v1/*') && $request->expectsJson()
+                ? \App\Support\Api\ApiError::fromHttpException($e)
+                : null;
+        });
+
+        // An unexpected failure is logged in full; the screen gets a plain message, never the SQL or a file path
+        $exceptions->render(function (\Throwable $e, \Illuminate\Http\Request $request) {
+            $laravelAnswers = $e instanceof \Illuminate\Validation\ValidationException
+                || $e instanceof \Illuminate\Http\Exceptions\HttpResponseException
+                || $e instanceof \Symfony\Component\HttpKernel\Exception\HttpExceptionInterface;
+
+            return $request->is('api/v1/*') && $request->expectsJson() && ! $laravelAnswers
+                ? \App\Support\Api\ApiError::unexpected()
+                : null;
         });
 
         $exceptions->render(function (\Throwable $e) {

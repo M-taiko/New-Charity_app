@@ -27,6 +27,7 @@ import { ConfirmDeleteComponent } from '@shared/ui/confirm-delete/confirm-delete
 import { MoneyPipe } from '@shared/pipes/money.pipe';
 import { EnumLabelPipe } from '@shared/pipes/enum-label.pipe';
 import type { DirectionNode } from '@shared/models/api.models';
+import { DatetimePipe } from '@shared/pipes/datetime.pipe';
 import { ActionButtonComponent } from '@shared/ui/actions/action-button.component';
 import { Router } from '@angular/router';
 
@@ -76,6 +77,9 @@ const amount = (value: string | number | boolean | null | undefined): string | n
 
           <div class="u-mb-4"><app-status-stamp [status]="statusOf(item)" namespace="purchase_request" [large]="true" /></div>
           <app-key-value-list class="facts-card" [items]="keyValues(item)" />
+          @if (attachmentUrl(item); as url) {
+            <p class="u-mt-4"><i class="pi pi-paperclip" aria-hidden="true"></i> <a [href]="url" target="_blank" rel="noopener">{{ 'procurement.open_attachment' | translate }}</a></p>
+          }
           <ng-content />
         </app-print-sheet>
 
@@ -182,6 +186,7 @@ const amount = (value: string | number | boolean | null | undefined): string | n
 export class PurchaseDetailPage {
   private readonly enumLabel = inject(EnumLabelPipe);
   private readonly moneyPipe = new MoneyPipe();
+  private readonly datePipe = new DatetimePipe();
 
   private api = inject(ApiClient);
   private toast = inject(ToastService);
@@ -224,7 +229,7 @@ export class PurchaseDetailPage {
   });
 
   /** Blade: @can('approve_custody') — managers/accountants review */
-  readonly canReview = computed(() => this.auth.can('may_approve_procurement')); // OWNER-2: was may_approve_custody (copy-paste)
+  readonly canReview = computed(() => this.auth.can('may_approve_procurement'));
 
   readonly estimated = computed(() => parseFloat(String(this.safeValue()?.estimated_cost ?? '0')) || 0);
 
@@ -245,13 +250,9 @@ export class PurchaseDetailPage {
     return ((parseFloat(balance) || 0) - this.enteredAmount()).toFixed(2);
   }
 
-  /**
-   * Blade shows delete for the requester while pending; the controller also
-   * allows managers at any status. The API payload carries the requester name
-   * only, so pending-or-manager is the closest enforceable rule (server 403s).
-   */
+  /** the server's answer: the requester or a manager */
   canDelete(item: PurchaseDetail): boolean {
-    return this.auth.can('may_manage_procurement') || this.statusOf(item) === 'pending';
+    return item.can_delete === true;
   }
 
   statusOf(item: PurchaseDetail): string {
@@ -272,9 +273,29 @@ export class PurchaseDetailPage {
       { label: 'procurement.purchase.form.estimated_cost', value: amount(item.estimated_cost) === null ? '—' : this.moneyPipe.transform(amount(item.estimated_cost) ?? 0) },
       { label: 'procurement.purchase.detail.actual_cost', value: amount(item.actual_cost) === null ? '—' : this.moneyPipe.transform(amount(item.actual_cost) ?? 0) },
       { label: 'common.description', value: String(item.description ?? '—') },
-      { label: 'procurement.purchase.form.needed_by', value: String(item.needed_by ?? '—') },
-      { label: 'transfer.list.col_rejection', value: String(item.rejection_reason ?? '—') },
+      { label: 'procurement.purchase.form.needed_by', value: this.date(item.needed_by) },
+      { label: 'procurement.purchase.detail.created_at', value: this.date(item.created_at) },
+      ...this.optional('procurement.purchase.detail.reviewed_by', item.reviewed_by),
+      ...(text(item.reviewed_at) === null ? [] : [{ label: 'procurement.purchase.detail.reviewed_at', value: this.date(item.reviewed_at) }]),
+      ...this.optional('procurement.purchase.detail.accounting_category', item.expense_category),
+      ...this.optional('procurement.purchase.detail.main_treasury', item.treasury),
+      ...this.optional('transfer.list.col_rejection', item.rejection_reason),
     ];
+  }
+
+  private date(value: PurchaseDetail[string]): string {
+    return text(value) === null ? '—' : this.datePipe.transform(text(value), false);
+  }
+
+  /** a line only for what the request has */
+  private optional(label: string, value: PurchaseDetail[string]): { label: string; value: string }[] {
+    const shown = text(value);
+    return shown === null ? [] : [{ label, value: shown }];
+  }
+
+  attachmentUrl(item: PurchaseDetail): string | null {
+    const path = text(item.attachment);
+    return path === null ? null : `/storage/${path}`;
   }
 
   openApprove(): void {

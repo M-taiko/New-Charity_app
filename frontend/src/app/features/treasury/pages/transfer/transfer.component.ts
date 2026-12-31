@@ -1,5 +1,4 @@
 import { ChangeDetectionStrategy, Component, computed, inject, resource, signal, viewChild } from '@angular/core';
-import { RouterLink } from '@angular/router';
 import { FormsModule } from '@angular/forms';
 import { TranslatePipe } from '@ngx-translate/core';
 import { HttpClient, HttpErrorResponse } from '@angular/common/http';
@@ -20,6 +19,8 @@ import { ActionButtonComponent } from '@shared/ui/actions/action-button.componen
 import { ValidSubmitDirective } from '@shared/ui/form/valid-submit.directive';
 import { UnsavedChangesDirective } from '@shared/ui/form/unsaved-changes.directive';
 
+import { Router } from '@angular/router';
+
 interface TreasuryOption {
   id: number;
   name: string;
@@ -30,13 +31,13 @@ interface TreasuryOption {
 @Component({
   selector: 'app-treasury-transfer',
   standalone: true,
-  imports: [UnsavedChangesDirective, ValidSubmitDirective, TranslatePipe, RouterLink, FormsModule, ButtonModule, SelectModule, InputNumberModule,
+  imports: [UnsavedChangesDirective, ValidSubmitDirective, TranslatePipe, FormsModule, ButtonModule, SelectModule, InputNumberModule,
     TextareaModule, PageHeaderComponent, FieldComponent, FormSectionComponent, MoneyPipe, ActionButtonComponent,
   ],
   template: `
     <app-page-header [title]="'treasury.transfer.title' | translate" accent="treasury" iconName="treasury">
       <div actions>
-        <p-button [label]="'common.back_to_list' | translate" size="small" [text]="true" routerLink="/treasury" />
+        <app-action-button kind="back" label="common.back_to_list" size="small" [route]="['/treasury']" />
       </div>
     </app-page-header>
     <form (ngSubmit)="vs.validate() && submit()" #f="ngForm" appValidSubmit appUnsavedChanges #vs="appValidSubmit">
@@ -60,10 +61,13 @@ interface TreasuryOption {
             </ng-template>
           </p-select>
           @if (fromBalance() !== null) {
-            <span class="field__hint u-bidi">{{ fromBalance() | money }}</span>
+            <span class="field__hint u-bidi">{{ 'custody.create.treasury_balance' | translate }}: {{ fromBalance() | money }}</span>
+            @if (after('from'); as balance) {
+              <span class="field__hint u-bidi">{{ 'treasury.transfer.balance_after' | translate }}: {{ balance | money }}</span>
+            }
           }
         </app-field>
-        <app-field label="treasury.transfer.to" controlId="transfer-to" [required]="true" [error]="serverFieldError(error(), 'to_treasury_id')">
+        <app-field label="treasury.transfer.to" controlId="transfer-to" [required]="true" [error]="sameTreasury() ? ('treasury.transfer.same' | translate) : serverFieldError(error(), 'to_treasury_id')">
           <p-select [ariaLabelledBy]="'transfer-to-label'" appendTo="body"
             inputId="transfer-to"
             [options]="treasuryOptions()"
@@ -81,6 +85,9 @@ interface TreasuryOption {
               </div>
             </ng-template>
           </p-select>
+          @if (after('to'); as balance) {
+            <span class="field__hint u-bidi">{{ 'treasury.transfer.balance_after' | translate }}: {{ balance | money }}</span>
+          }
         </app-field>
         <app-field label="treasury.transfer.amount" controlId="transfer-amount" [required]="true" hint="common.hint_max_amount" [error]="overBalance() ? ('treasury.transfer.over_balance' | translate) : serverFieldError(error(), 'amount')">
           <p-inputnumber [locale]="'en-US'" inputId="transfer-amount" name="amount" [(ngModel)]="amount" mode="decimal" [minFractionDigits]="2" [min]="0.01" required styleClass="u-full" />
@@ -98,7 +105,7 @@ interface TreasuryOption {
           type="submit"
           [label]="'treasury.transfer.submit' | translate"
           [loading]="sending()"
-          [disabled]="sending() || overBalance()"
+          [disabled]="sending() || overBalance() || sameTreasury()"
         />
       </div>
     </form>
@@ -110,6 +117,7 @@ export class TreasuryTransferPage {
   private readonly unsaved = viewChild(UnsavedChangesDirective);
   private http = inject(HttpClient);
   private api = inject(ApiClient);
+  private router = inject(Router);
   private toast = inject(ToastService);
 
   fromId = signal<number | null>(null);
@@ -143,6 +151,18 @@ export class TreasuryTransferPage {
     return this.amount() !== null && this.amount()! > balance;
   });
 
+  readonly sameTreasury = computed(() => this.fromId() !== null && this.fromId() === this.toId());
+
+  /** a side's balance once the amount has moved; null until there is something to show */
+  after(side: 'from' | 'to'): string | null {
+    const treasury = this.treasuryOptions().find((t) => t.id === (side === 'from' ? this.fromId() : this.toId()));
+    const amount = this.amount();
+    if (!treasury || amount === null || this.sameTreasury() || this.overBalance()) {
+      return null;
+    }
+    return (Number(treasury.balance) + (side === 'from' ? -amount : amount)).toFixed(2);
+  }
+
   /** the general alert text — the server message or the generic fallback key */
   alert(): string | null {
     const err = this.error();
@@ -173,6 +193,7 @@ export class TreasuryTransferPage {
         this.sending.set(false);
         this.unsaved()?.markSaved();
         this.toast.success(res.message);
+        void this.router.navigateByUrl('/treasury');
       })
       .catch((err: unknown) => {
         this.sending.set(false);

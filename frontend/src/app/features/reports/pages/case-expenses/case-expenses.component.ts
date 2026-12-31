@@ -1,3 +1,4 @@
+import { ActionButtonComponent } from '@shared/ui/actions/action-button.component';
 import { ChangeDetectionStrategy, Component, computed, inject, resource, signal } from '@angular/core';
 import { FormsModule } from '@angular/forms';
 import { TranslatePipe, TranslateService } from '@ngx-translate/core';
@@ -14,7 +15,7 @@ import { PrintSheetComponent } from '@shared/ui/print-sheet/print-sheet.componen
 import { StatTileComponent } from '@shared/ui/stat-tile/stat-tile.component';
 import { MoneyPipe } from '@shared/pipes/money.pipe';
 import { ApiClient } from '@core/http/api-client';
-import type { DirectionNode, ItemResponse, ListResponse, Lookups } from '@shared/models/api.models';
+import type { DirectionNode, ItemResponse, Lookups } from '@shared/models/api.models';
 import { FieldComponent } from '@shared/ui/field/field.component';
 import { DatetimeCellComponent } from '@shared/ui/datetime-cell/datetime-cell.component';
 
@@ -35,7 +36,7 @@ interface CaseExpensesData {
 @Component({
   selector: 'app-case-expenses-report',
   standalone: true,
-  imports: [DatetimeCellComponent, 
+  imports: [ActionButtonComponent, DatetimeCellComponent,
     FieldComponent, TranslatePipe, FormsModule, ButtonModule, DatePickerModule, SelectModule,
     PageHeaderComponent, AsyncPageComponent, EmptyStateComponent,
     DataTableComponent, TableCellDirective, 
@@ -44,7 +45,7 @@ interface CaseExpensesData {
   template: `
     <app-print-sheet [title]="'report.case_expenses.title' | translate">
       <app-page-header [title]="'report.case_expenses.title' | translate" accent="reports" iconName="reports">
-        <div actions><p-button [label]="'common.print' | translate" size="small" [outlined]="true" (click)="printPage()" /></div>
+        <div actions><app-action-button kind="print" label="common.print" size="small" (action)="printPage()" /></div>
       </app-page-header>
 
       <app-async-page [resource]="data" variant="report" [empty]="isEmpty" [backLink]="['/reports']">
@@ -134,7 +135,8 @@ export class CaseExpensesPage {
       ).then((r) => r.data),
   });
 
-  isEmpty = (): boolean => (this.data.value()?.expenses ?? []).length === 0;
+  /** a filter without a result keeps the page: its filters are the way back */
+  isEmpty = (): boolean => (this.data.value()?.expenses ?? []).length === 0 && Object.keys(this.exportQuery()).length === 0;
 
   readonly categoryCols = [
     { field: 'category', header: 'report.case_expenses.col_category' },
@@ -162,7 +164,7 @@ export class CaseExpensesPage {
   cases = resource<{ id: number; name: string }[], unknown>({
     loader: () =>
       firstValueFrom(
-        this.http.get<ListResponse<{ id: number; name: string }>>('/social-cases', { params: { per_page: 100 } }),
+        this.http.get<ItemResponse<{ id: number; name: string }[]>>('/social-cases/options'),
       )
         .then((r) => r.data)
         .catch(() => [] as { id: number; name: string }[]),

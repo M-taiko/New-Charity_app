@@ -1,7 +1,8 @@
 // New maintenance request (plan 20, T3-71: attachment upload added).
 // T4-23: app-form-section + app-field; T4-26: back-to-list in the header.
+import { ActionButtonComponent } from '@shared/ui/actions/action-button.component';
 import { ChangeDetectionStrategy, Component, inject, input, signal, viewChild } from '@angular/core';
-import { Router, RouterLink } from '@angular/router';
+import { Router } from '@angular/router';
 import { FormsModule } from '@angular/forms';
 import { TranslatePipe, TranslateService } from '@ngx-translate/core';
 import { HttpErrorResponse } from '@angular/common/http';
@@ -29,12 +30,12 @@ const PRIORITIES = ['low', 'medium', 'high', 'urgent'] as const;
 @Component({
   selector: 'app-maintenance-form',
   standalone: true,
-  imports: [UnsavedChangesDirective, ValidSubmitDirective, ButtonModule, FormsModule, InputTextModule, TextareaModule, AttachmentFieldComponent, PageHeaderComponent, RouterLink, SelectModule, TranslatePipe, FieldComponent, FormSectionComponent],
+  imports: [ActionButtonComponent, UnsavedChangesDirective, ValidSubmitDirective, ButtonModule, FormsModule, InputTextModule, TextareaModule, AttachmentFieldComponent, PageHeaderComponent, SelectModule, TranslatePipe, FieldComponent, FormSectionComponent],
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
     <app-page-header [title]="'procurement.maintenance.form.title' | translate" accent="procurement" iconName="shopping-cart">
       <div actions>
-        <p-button [label]="'common.back_to_list' | translate" size="small" [text]="true" routerLink="/procurement/maintenance" />
+        <app-action-button kind="back" label="common.back_to_list" size="small" [route]="['/procurement/maintenance']" />
       </div>
     </app-page-header>
     <form (ngSubmit)="vs.validate() && save()" #f="ngForm" appValidSubmit appUnsavedChanges #vs="appValidSubmit">

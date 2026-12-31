@@ -1,7 +1,7 @@
 // Employee list (plan 20) — async-page states (T4-20) + row actions linking
 // every employee to their salary history and the edit form (T4-04.4). No
 // delete action: no employee-delete endpoint exists in the API.
-import { ChangeDetectionStrategy, Component, inject, resource, signal } from '@angular/core';
+import { ChangeDetectionStrategy, Component, computed, inject, resource, signal } from '@angular/core';
 import { TranslatePipe } from '@ngx-translate/core';
 import { HttpClient } from '@angular/common/http';
 import { firstValueFrom } from 'rxjs';
@@ -13,6 +13,11 @@ import { EmptyStateComponent } from '@shared/ui/empty-state/empty-state.componen
 import { RowActionsComponent } from '@shared/ui/row-actions/row-actions.component';
 import type { RowActionItem } from '@shared/ui/row-actions/row-actions.component';
 import { MoneyPipe } from '@shared/pipes/money.pipe';
+import { apiFilterDefs, filterParams, type TableQuery } from '@shared/lib/table-filters';
+import { reloadList } from '@shared/lib/list-state';
+import { ActionButtonComponent } from '@shared/ui/actions/action-button.component';
+import { DatetimeCellComponent } from '@shared/ui/datetime-cell/datetime-cell.component';
+import { CanDirective } from '@core/permissions/permissions';
 import type { ListResponse } from '@shared/models/api.models';
 import { StatusStampComponent } from '@shared/ui/status-stamp/status-stamp.component';
 
@@ -30,14 +35,16 @@ interface Row {
 @Component({
   selector: 'app-employees-page',
   standalone: true,
-  imports: [ StatusStampComponent,SectionNavComponent, 
+  imports: [ActionButtonComponent, CanDirective, DatetimeCellComponent, StatusStampComponent, SectionNavComponent,
     TranslatePipe,
     PageHeaderComponent, AsyncPageComponent, DataTableComponent, TableCellDirective, 
     EmptyStateComponent, MoneyPipe, RowActionsComponent,
   ],
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
-    <app-page-header [title]="'hr.employees.title' | translate" accent="hr" iconName="briefcase" />
+    <app-page-header [title]="'hr.employees.title' | translate" accent="hr" iconName="briefcase">
+      <div actions><app-action-button kind="create" label="hr.employees.add" size="small" [appCan]="'may_manage_hr'" [route]="['/hr/employees', 'new']" /></div>
+    </app-page-header>
 
     <app-section-nav module="hr" />
 
@@ -51,12 +58,14 @@ interface Row {
           [total]="page.meta.total"
           [perPage]="params().per_page"
           [loading]="data.isLoading()"
-          (pageChange)="onPage($event)"
+          [filters]="metaFilters()"
+          (queryChange)="onQuery($event)"
         >
           <div toolbar class="u-flex u-gap-2 u-flex-wrap"></div>
           <ng-template appCell="name" let-row>{{ row.name ?? '—' }}</ng-template>
           <ng-template appCell="department" let-row>{{ row.department ?? '—' }}</ng-template>
           <ng-template appCell="job_title" let-row>{{ row.job_title ?? '—' }}</ng-template>
+          <ng-template appCell="hire_date" let-row>@if (row.hire_date) { <app-datetime-cell [value]="row.hire_date" [withTime]="false" /> } @else { — }</ng-template>
           <ng-template appCell="salary" let-row><span class="u-bidi">{{ row.salary | money: false }}</span></ng-template>
           <ng-template appCell="status" let-row><app-status-stamp [status]="row.status" namespace="employee_status" /></ng-template>
           <ng-template appCell="actions" let-row><app-row-actions [actions]="actionsFor(row)" /></ng-template>
@@ -77,6 +86,7 @@ export class EmployeesPage {
     { field: 'name', header: 'hr.employees.col_name', sortable: true },
     { field: 'department', header: 'hr.employees.col_department', sortable: true },
     { field: 'job_title', header: 'hr.employees.col_title', sortable: true },
+    { field: 'hire_date', header: 'hr.employees.hire_date', sortable: true },
     { field: 'salary', header: 'hr.salaries.detail.base', sortable: true, numeric: true },
     { field: 'status', header: 'common.status', sortable: true },
     { field: 'actions', header: 'common.actions', sortable: false },
@@ -86,17 +96,17 @@ export class EmployeesPage {
   /** the export replays EXACTLY the params this list was fetched with
    *  (minus paging) — the file always matches the table on screen */
   tableExportQuery(): Record<string, string> {
-    const query = cleanParams(this.params());
+    const query = { ...cleanParams(this.params()), ...filterParams(this.filterBag) };
     delete query.page;
     delete query.per_page;
     return query;
   }
 
-  params = signal({ page: 1, per_page: 25, q: '', status: 'all' });
+  params = signal({ page: 1, per_page: 25, q: '', status: 'all', sort: '' });
 
   data = resource<ListResponse<Row>, { page: number; per_page: number; q: string; status: string }>({
     loader: () =>
-      firstValueFrom(this.http.get<ListResponse<Row>>('/hr/employees', { params: cleanParams(this.params()) })),
+      firstValueFrom(this.http.get<ListResponse<Row>>('/hr/employees', { params: { ...cleanParams(this.params()), ...filterParams(this.filterBag) } })),
   });
 
   /** T4-04.4: salary history (real route /hr/employees/:id/salaries) + edit form */
@@ -107,27 +117,15 @@ export class EmployeesPage {
     ];
   }
 
-  summaryValue(key: string): string {
-    const value = this.data.value()?.meta.summary?.[key];
-    return typeof value === 'number' || typeof value === 'string' ? String(value) : '0';
-  }
+  /** the filters the endpoint declares: status and department */
+  readonly metaFilters = computed(() => apiFilterDefs(this.data.value()?.meta));
+  private filterBag: Record<string, unknown> = {};
 
-  setParam(key: string, value: string): void {
-    this.params.update((p) => ({ ...p, [key]: value, page: 1 }));
-    this.data.reload();
-  }
-
-  onSearch(term: string): void { this.setParam('q', term); }
-
-  onPage(event: { page: number; per_page: number; sort?: string }): void {
-    // p-table re-emits onLazyLoad on every render — only reload on real changes
-    const current = this.params();
-    const sort = event.sort ?? '';
-    if (current.page === event.page && current.per_page === event.per_page && (current as { sort?: string }).sort === sort) {
-      return;
-    }
-    this.params.update((p) => ({ ...p, page: event.page, per_page: event.per_page, sort }));
-    this.data.reload();
+  /** the search, the filters, the sort and the page all reach the server */
+  onQuery(query: TableQuery): void {
+    this.filterBag = query.filters;
+    this.params.update((p) => ({ ...p, page: query.page, per_page: query.perPage, sort: query.sort, q: query.q }));
+    reloadList(this.data);
   }
 }
 

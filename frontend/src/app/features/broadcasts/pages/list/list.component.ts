@@ -2,6 +2,7 @@
 // deactivate/reactivate row actions from the Blade history table.
 // T4-20: async-page states; T4-23: app-field in the create dialog;
 // T4-24: shared row-actions component.
+import { ActionButtonComponent } from '@shared/ui/actions/action-button.component';
 import { ChangeDetectionStrategy, Component, computed, inject, resource, signal, viewChild } from '@angular/core';
 import { AuthService } from '@core/auth/auth.service';
 import { CanDirective } from '@core/permissions/permissions';
@@ -10,7 +11,6 @@ import { TranslatePipe, TranslateService } from '@ngx-translate/core';
 import type { HttpErrorResponse } from '@angular/common/http';
 import { HttpClient } from '@angular/common/http';
 import { firstValueFrom } from 'rxjs';
-import { ButtonModule } from 'primeng/button';
 import { InputTextModule } from 'primeng/inputtext';
 import { SelectModule } from 'primeng/select';
 import { TextareaModule } from 'primeng/textarea';
@@ -19,6 +19,8 @@ import { ApiClient } from '@core/http/api-client';
 import { PageHeaderComponent } from '@shared/ui/page-header/page-header.component';
 import { AsyncPageComponent } from '@shared/ui/async-page/async-page.component';
 import { DataTableComponent, TableCellDirective } from '@shared/ui/data-table/data-table.component';
+import { apiFilterDefs, filterParams, type TableQuery } from '@shared/lib/table-filters';
+import { reloadList } from '@shared/lib/list-state';
 import { EmptyStateComponent } from '@shared/ui/empty-state/empty-state.component';
 import { StatusStampComponent } from '@shared/ui/status-stamp/status-stamp.component';
 import { RowActionsComponent } from '@shared/ui/row-actions/row-actions.component';
@@ -54,8 +56,8 @@ interface SelectOption<T> {
 @Component({
   selector: 'app-list-page',
   standalone: true,
-  imports: [CanDirective, DatetimeCellComponent, 
-    TranslatePipe, FormsModule, ButtonModule, InputTextModule, SelectModule, TextareaModule,
+  imports: [ActionButtonComponent, CanDirective, DatetimeCellComponent,
+    TranslatePipe, FormsModule, InputTextModule, SelectModule, TextareaModule,
     PageHeaderComponent, AsyncPageComponent, DataTableComponent, TableCellDirective, 
     EmptyStateComponent, StatusStampComponent,
     RowActionsComponent, ConfirmDialogComponent, FormDialogComponent, FieldComponent,
@@ -63,7 +65,7 @@ interface SelectOption<T> {
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
     <app-page-header [title]="'broadcast.title' | translate" accent="tasks" iconName="broadcast">
-      <div actions><p-button [appCan]="'may_broadcast'" [label]="'broadcast.create' | translate" size="small" (onClick)="openDialog()" /></div>
+      <div actions><app-action-button kind="create" label="broadcast.create" size="small" [appCan]="'may_broadcast'" (action)="openDialog()" /></div>
     </app-page-header>
 
     <app-async-page [resource]="data" variant="list">
@@ -76,7 +78,8 @@ interface SelectOption<T> {
           [total]="page.meta.total"
           [perPage]="params().per_page"
           [loading]="data.isLoading()"
-          (pageChange)="onPage($event)"
+          [filters]="metaFilters()"
+          (queryChange)="onQuery($event)"
         >
           <div toolbar class="u-flex u-gap-2 u-flex-wrap"></div>
           <ng-template appCell="title" let-row><strong class="u-small">{{ row.title ?? '—' }}</strong>
@@ -191,17 +194,17 @@ export class BroadcastsPage {
   /** the export replays EXACTLY the params this list was fetched with
    *  (minus paging) — the file always matches the table on screen */
   tableExportQuery(): Record<string, string> {
-    const query = cleanParams(this.params());
+    const query = { ...cleanParams(this.params()), ...filterParams(this.filterBag) };
     delete query.page;
     delete query.per_page;
     return query;
   }
 
-  params = signal({ page: 1, per_page: 25, q: '', status: 'all' });
+  params = signal({ page: 1, per_page: 25, sort: '', q: '', status: 'all' });
 
   data = resource<ListResponse<Row>, { page: number; per_page: number; q: string; status: string }>({
     loader: () =>
-      firstValueFrom(this.http.get<ListResponse<Row>>('/broadcasts', { params: cleanParams(this.params()) })),
+      firstValueFrom(this.http.get<ListResponse<Row>>('/broadcasts', { params: { ...cleanParams(this.params()), ...filterParams(this.filterBag) } })),
   });
 
   // ── create dialog (T3-101: expires_at + target_user_id) ──
@@ -333,15 +336,15 @@ export class BroadcastsPage {
     return label !== key ? label : level;
   }
 
-  onPage(event: { page: number; per_page: number; sort?: string }): void {
-    // p-table re-emits onLazyLoad on every render — only reload on real changes
-    const current = this.params();
-    const sort = event.sort ?? '';
-    if (current.page === event.page && current.per_page === event.per_page && (current as { sort?: string }).sort === sort) {
-      return;
-    }
-    this.params.update((p) => ({ ...p, page: event.page, per_page: event.per_page, sort }));
-    this.data.reload();
+  /** the filters the endpoint declares */
+  readonly metaFilters = computed(() => apiFilterDefs(this.data.hasValue() ? this.data.value().meta : null));
+  private filterBag: Record<string, unknown> = {};
+
+  /** the search, the filters, the sort and the page all reach the server */
+  onQuery(query: TableQuery): void {
+    this.filterBag = query.filters;
+    this.params.update((p) => ({ ...p, page: query.page, per_page: query.perPage, sort: query.sort, q: query.q }));
+    reloadList(this.data);
   }
 
   private errMsg(err: unknown): string {

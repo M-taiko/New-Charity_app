@@ -1,3 +1,4 @@
+import { iconClass } from '@shared/ui/icon/icon-class';
 import { ChangeDetectionStrategy, Component, computed, inject, input, resource, signal, viewChild } from '@angular/core';
 import { FormsModule } from '@angular/forms';
 import { TranslatePipe, TranslateService } from '@ngx-translate/core';
@@ -18,7 +19,7 @@ import { MoneyPipe } from '@shared/pipes/money.pipe';
 import { DatetimePipe } from '@shared/pipes/datetime.pipe';
 import { EnumLabelPipe } from '@shared/pipes/enum-label.pipe';
 import { IconComponent } from '@shared/ui/icon/icon.component';
-import { journalMoneyClass, journalStampClass } from '@shared/lib/journal-style';
+import { journalStampClass, signClass, treasurySign } from '@shared/lib/journal-style';
 import { entityColor } from '@shared/lib/chart-colors';
 import type { ItemResponse, ListResponse } from '@shared/models/api.models';
 import { ActionButtonComponent } from '@shared/ui/actions/action-button.component';
@@ -31,6 +32,7 @@ interface TreasuryDetail {
   balance: string;
   notes: string | null;
   created_at: string | null;
+  updated_at?: string | null;
   stats: { total_in: string; total_out: string; total_transactions: number };
   transactions: ListResponse<TransactionRow>;
 }
@@ -40,6 +42,8 @@ interface TransactionRow {
   type: string;
   amount: string;
   description: string | null;
+  source: string | null;
+  custody_id: number | null;
   user: string | null;
   transaction_date: string | null;
 }
@@ -97,6 +101,10 @@ interface TransactionRow {
                     <span class="key-value-list__key">{{ 'common.date' | translate }}</span>
                     <span class="key-value-list__value u-bidi">{{ treasury.created_at | datetime: false }}</span>
                   </div>
+                  <div class="key-value-list__item">
+                    <span class="key-value-list__key">{{ 'treasury.detail.updated_at' | translate }}</span>
+                    <span class="key-value-list__value u-bidi">{{ treasury.updated_at | datetime }}</span>
+                  </div>
                 </div>
               </div>
             </section>
@@ -133,7 +141,8 @@ interface TransactionRow {
             <ng-template appCell="date" let-row><app-datetime-cell [value]="row.transaction_date" /></ng-template>
             <ng-template appCell="type" let-row><span class="stamp" [class]="stampClass(row.type)">{{ row.type | enumLabel: 'transaction_type' }}</span></ng-template>
             <ng-template appCell="description" let-row>{{ row.description }}</ng-template>
-            <ng-template appCell="amount" let-row><span class="u-bidi" [class]="moneyClass(row.type)">{{ row.amount | money: false }}</span></ng-template>
+            <ng-template appCell="amount" let-row><span class="u-bidi" [class]="moneyClass(row)">{{ row.amount | money: false }}</span></ng-template>
+            <ng-template appCell="source" let-row>{{ row.source ? (row.source | enumLabel: 'transaction_source') : '—' }}</ng-template>
             <ng-template appCell="user" let-row>{{ row.user?.name ?? '—' }}</ng-template>
             <div empty>
               <app-empty-state [title]="'treasury.detail.empty' | translate" [text]="'common.no_data' | translate" accent="treasury" iconName="treasury" />
@@ -156,8 +165,8 @@ interface TransactionRow {
 export class TreasuryDetailPage {
   /** T6-10: transfer + delete live in the header More menu */
   readonly moreMenuItems = computed<MenuItem[]>(() => [
-    { label: this.translate.instant('treasury.list.transfer'), routerLink: '/treasury/transfer' },
-    { label: this.translate.instant('common.delete'), command: () => this.deleteDlg()?.open() },
+    { label: this.translate.instant('treasury.list.transfer'), icon: iconClass('transfer'), routerLink: '/treasury/transfer' },
+    { label: this.translate.instant('common.delete'), icon: iconClass('trash'), styleClass: 'app-menu__item--danger', command: () => this.deleteDlg()?.open() },
   ]);
 
   /** RD-5.2: journal-ledger pill + signed money colors for the transactions table */
@@ -165,7 +174,8 @@ export class TreasuryDetailPage {
 
   /** N-07: this treasury's own colour for the dot beside its name */
   entityColor = entityColor;
-  readonly moneyClass = journalMoneyClass;
+  /** green in, red out — and no colour for what moved inside a custody */
+  readonly moneyClass = (row: TransactionRow): string => signClass(treasurySign(row.type, row.custody_id));
 
   private http = inject(HttpClient);
   private router = inject(Router);
@@ -173,7 +183,7 @@ export class TreasuryDetailPage {
 
   id = input.required<number>();
   typeFilter = signal('all');
-  params = signal<{ page: number; per_page: number }>({ page: 1, per_page: 25 });
+  params = signal<{ page: number; per_page: number; sort: string }>({ page: 1, per_page: 25, sort: '' });
 
   /** the delete dialog lives inside the loaded branch — reach it via viewChild */
   deleteDlg = viewChild(ConfirmDeleteComponent);
@@ -185,6 +195,7 @@ export class TreasuryDetailPage {
     { field: 'type', header: 'treasury.detail.col_type', sortable: true },
     { field: 'description', header: 'treasury.detail.col_description', sortable: true },
     { field: 'amount', header: 'common.amount', numeric: true, sortable: true },
+    { field: 'source', header: 'treasury.detail.col_source', sortable: false },
     { field: 'user', searchField: 'user.name', header: 'treasury.detail.col_user', sortable: true },
   ];
 
@@ -247,8 +258,8 @@ export class TreasuryDetailPage {
     this.data.reload();
   }
 
-  onPage(event: { page: number; per_page: number }): void {
-    this.params.update((p) => ({ ...p, page: event.page, per_page: event.per_page }));
+  onPage(event: { page: number; per_page: number; sort?: string }): void {
+    this.params.update((p) => ({ ...p, page: event.page, per_page: event.per_page, sort: event.sort ?? '' }));
     this.reload();
   }
 
@@ -264,7 +275,7 @@ export class TreasuryDetailPage {
 function clean(params: Record<string, string | number>): Record<string, string> {
   const result: Record<string, string> = {};
   for (const [key, value] of Object.entries(params)) {
-    if (value !== 'all' && value !== null && value !== undefined) {
+    if (value !== 'all' && value !== '' && value !== null && value !== undefined) {
       result[key] = String(value);
     }
   }

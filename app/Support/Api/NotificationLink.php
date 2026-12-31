@@ -23,10 +23,10 @@ final class NotificationLink
             'custody' => "/custodies/{$relatedId}",
             'expense' => "/expenses/{$relatedId}",
             'custody_transfer' => "/transfers/{$relatedId}",
-            'social_case' => "/cases/{$relatedId}",
+            'social_case' => "/social-cases/{$relatedId}",
             'task' => "/tasks/{$relatedId}",
-            'purchase_request' => "/purchase/{$relatedId}",
-            'maintenance_request' => "/maintenance/{$relatedId}",
+            'purchase_request' => "/procurement/purchase/{$relatedId}",
+            'maintenance_request' => "/procurement/maintenance/{$relatedId}",
             default => null,
         };
     }

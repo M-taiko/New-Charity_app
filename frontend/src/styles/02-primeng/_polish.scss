@@ -401,6 +401,20 @@
   white-space: nowrap;
 }
 
+/* the browser's own checkboxes (the column list of a saved view) wear the app's colour, not blue */
+input[type='checkbox'] {
+  accent-color: var(--z-primary);
+}
+
+/* ── the input of a full-width date picker takes the whole field ──
+   it kept its natural 20 characters: outside a form section (a dialog) the icon
+   stood mid-field with an empty box after it. */
+.p-datepicker.u-full .p-datepicker-input {
+  flex: 1 1 0;
+  inline-size: 100%;
+  min-inline-size: 0;
+}
+
 /* ── in a table filter panel a date picker fills its half of a range ──
    A text input is as wide as its natural 20 characters, and a flex item cannot
    shrink below that. In a filter panel's range — two date pickers in one

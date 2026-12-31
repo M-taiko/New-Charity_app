@@ -19,6 +19,9 @@ class User extends Authenticatable
      *
      * @var list<string>
      */
+    /** shown to a deactivated user, at the login form and when an open session ends */
+    public const DEACTIVATED_MESSAGE = 'تم إيقاف هذا الحساب. يرجى التواصل مع المدير';
+
     protected $fillable = [
         'name',
         'email',

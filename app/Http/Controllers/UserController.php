@@ -73,6 +73,13 @@ class UserController extends Controller
             'roles.*' => 'exists:roles,id',
         ]);
 
+        // a deactivated user is signed out at once: nobody locks themselves out by mistake
+        if ($user->id === $request->user()->id && $request->has('is_active') && !$request->boolean('is_active')) {
+            throw \Illuminate\Validation\ValidationException::withMessages([
+                'is_active' => 'لا يمكنك إيقاف حسابك الحالي',
+            ]);
+        }
+
         $data = $request->only('name', 'email', 'phone', 'is_active');
         if ($request->filled('password')) {
             $data['password'] = bcrypt($request->password);

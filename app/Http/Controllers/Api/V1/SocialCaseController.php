@@ -15,15 +15,32 @@ use Symfony\Component\HttpFoundation\StreamedResponse;
 
 final class SocialCaseController extends Controller
 {
+    /** as case.enums.assistance in ar.json */
+    private const ASSISTANCE_LABELS = [
+        'financial' => 'مساعدة مالية', 'medical' => 'مساعدة طبية', 'food' => 'مواد غذائية', 'education' => 'مساعدة تعليمية',
+        'housing' => 'مساعدة في السكن', 'cash' => 'مبلغ نقدي', 'monthly_salary' => 'مبلغ شهري', 'medicine' => 'أدوية',
+        'treatment' => 'علاج', 'other' => 'أخرى',
+    ];
+
     private function money(mixed $v): string
     {
         return number_format((float) $v, 2, '.', '');
     }
 
+    /** GET /api/v1/social-cases/options — every case (or every approved one) by name, for the pickers of the forms */
+    public function options(Request $request): JsonResponse
+    {
+        return response()->json(['data' => SocialCase::query()
+            ->when($request->query('status') === 'approved', fn ($q) => $q->where('status', 'approved'))
+            ->orderBy('name')->get(['id', 'name'])]);
+    }
+
     public function index(Request $request): JsonResponse
     {
         $paginator = ApiList::paginate(
-            SocialCase::with(['researcher']),
+            SocialCase::with(['researcher'])
+                ->withSum('expenses as total_spent', 'amount')
+                ->withMax('expenses as last_expense_at', 'expense_date'),
             $request,
             sortable: $this->casesSortable(),
             filterable: $this->casesFilterable(),
@@ -46,7 +63,7 @@ final class SocialCaseController extends Controller
     {
         // `social_cases` has no assistance_amount column: the amount it holds is the requested one
         // (sorting by "amount" used to answer an SQL error and empty the whole list)
-        return ['date' => 'created_at', 'created_at' => 'created_at', 'name' => 'name', 'amount' => 'requested_amount', 'phone' => 'phone', 'governorate' => 'city', 'researcher' => 'researcher_id', 'status' => 'status'];
+        return ['date' => 'created_at', 'created_at' => 'created_at', 'name' => 'name', 'assistance_type' => 'assistance_type', 'amount' => 'requested_amount', 'phone' => 'phone', 'governorate' => 'city', 'researcher' => 'researcher_id', 'status' => 'status'];
     }
 
     /** @return array<string, array{type:string, column?:string, options?:callable}> */
@@ -54,12 +71,18 @@ final class SocialCaseController extends Controller
     {
         return [
             'status' => ['type' => 'select', 'column' => 'status', 'options' => fn () => [
-                ['value' => 'pending', 'label' => 'قيد الدراسة'],
+                ['value' => 'pending', 'label' => 'قيد الانتظار'],
                 ['value' => 'approved', 'label' => 'مقبولة'],
                 ['value' => 'rejected', 'label' => 'مرفوضة'],
             ]],
-            'governorate' => ['type' => 'select', 'column' => 'city', 'options' => fn () => \App\Models\SocialCase::distinct()->whereNotNull('city')->pluck('city')->map(fn ($c) => ['value' => $c, 'label' => $c])->values()->all()],
-            'researcher' => ['type' => 'lookup', 'column' => 'researcher_id'],
+            // the same grouping of spellings as the governorate parameter (T34)
+            'governorate' => ['type' => 'select', 'column' => 'city', 'apply' => $this->casesFilters()['governorate'], 'options' => fn () => SocialCase::distinct()
+                ->whereNotNull('city')->where('city', '!=', '')->pluck('city')
+                ->map(fn ($c) => \App\Support\EgyptianGovernorates::match($c) ?? $c)->unique()->sort()
+                ->map(fn ($c) => ['value' => $c, 'label' => $c])->values()
+                ->push(['value' => 'unknown', 'label' => 'غير محدد'])->all()],
+            'researcher' => ['type' => 'select', 'column' => 'researcher_id', 'options' => fn () => \App\Models\User::whereIn('id', SocialCase::distinct()->select('researcher_id'))
+                ->orderBy('name')->get(['id', 'name'])->map(fn ($u) => ['value' => $u->id, 'label' => $u->name])->all()],
         ];
     }
 
@@ -115,7 +138,7 @@ final class SocialCaseController extends Controller
                 'phone' => $c->phone,
                 'governorate' => $c->city,
                 'researcher' => $c->researcher?->name,
-                'assistance_type' => $c->assistance_type,
+                'assistance_type' => self::ASSISTANCE_LABELS[$c->assistance_type] ?? $c->assistance_type,
                 'status' => $this->caseStatusLabel((string) $c->status),
                 'created_at' => $c->created_at?->format('Y-m-d'),
             ],
@@ -139,7 +162,7 @@ final class SocialCaseController extends Controller
         return match ($status) {
             'new' => 'جديدة',
             'pending' => 'قيد الانتظار',
-            'approved' => 'موافق عليها',
+            'approved' => 'مقبولة',
             'rejected' => 'مرفوضة',
             default => $status,
         };
@@ -152,7 +175,7 @@ final class SocialCaseController extends Controller
             $request,
             sortable: ['date' => 'created_at', 'created_at' => 'created_at', 'name' => 'name', 'phone' => 'phone', 'assistance_type' => 'assistance_type', 'status' => 'status'],
             search: fn ($q, $term) => $q->where(fn ($w) => $w
-                ->where('name', 'like', "%{$term}%")->orWhere('phone', 'like', "%{$term}%")),
+                ->where('name', 'like', "%{$term}%")->orWhere('phone', 'like', "%{$term}%")->orWhere('description', 'like', "%{$term}%")),
             filters: ['status' => fn ($q, $v) => $q->where('status', $v)],
             // T7-07: declared allowlist — meta.filters drives the table UI
             filterable: $this->mineFilterable(),
@@ -175,7 +198,7 @@ final class SocialCaseController extends Controller
             'status' => ['type' => 'select', 'column' => 'status', 'options' => fn () => [
                 ['value' => 'new', 'label' => 'جديدة'],
                 ['value' => 'pending', 'label' => 'قيد الانتظار'],
-                ['value' => 'approved', 'label' => 'موافق عليها'],
+                ['value' => 'approved', 'label' => 'مقبولة'],
                 ['value' => 'rejected', 'label' => 'مرفوضة'],
             ]],
             'date' => ['type' => 'date-range', 'column' => 'created_at'],
@@ -195,13 +218,13 @@ final class SocialCaseController extends Controller
             $this->mineFilterable(),
             filters: ['status' => fn ($q, $v) => $q->where('status', $v)],
             search: fn ($q, $term) => $q->where(fn ($w) => $w
-                ->where('name', 'like', "%{$term}%")->orWhere('phone', 'like', "%{$term}%")),
+                ->where('name', 'like', "%{$term}%")->orWhere('phone', 'like', "%{$term}%")->orWhere('description', 'like', "%{$term}%")),
             row: fn ($c) => [
                 'id' => $c->id,
                 'name' => $c->name,
                 'phone' => $c->phone,
                 'governorate' => $c->city,
-                'assistance_type' => $c->assistance_type,
+                'assistance_type' => self::ASSISTANCE_LABELS[$c->assistance_type] ?? $c->assistance_type,
                 'status' => $this->caseStatusLabel((string) $c->status),
                 'created_at' => $c->created_at?->format('Y-m-d'),
             ],
@@ -252,8 +275,15 @@ final class SocialCaseController extends Controller
                 'monthly_income' => $this->money($socialCase->monthly_income ?? 0),
                 'monthly_expenses' => $this->money($socialCase->monthly_expenses ?? 0),
                 'income_source' => $socialCase->income_source,
-                'housing_type' => $socialCase->housing_type,
-                'housing_status' => $socialCase->housing_status,
+                'housing_type' => $socialCase->house_type,
+                'housing_status' => $socialCase->house_condition,
+                'house_description' => $socialCase->house_description,
+                'requested_amount' => $socialCase->requested_amount !== null ? $this->money($socialCase->requested_amount) : null,
+                'assistance_required' => $socialCase->assistance_required,
+                'case_type' => $socialCase->case_type,
+                'case_outcome' => $socialCase->case_outcome,
+                'dependent_on' => $socialCase->dependent_on,
+                'case_intake_date' => $socialCase->case_intake_date?->toDateString(),
                 'family_members_count' => (int) ($socialCase->family_members_count ?? 0),
                 'affiliated_to' => $socialCase->affiliated_to,
                 'gender' => $socialCase->gender,
@@ -279,6 +309,7 @@ final class SocialCaseController extends Controller
                     ->map(fn ($e) => [
                         'id' => $e->id,
                         'user' => $e->user?->name,
+                        'type' => $e->type,
                         'amount' => $this->money($e->amount),
                         'description' => $e->description,
                         'date' => $e->expense_date?->toIso8601ZuluString(),

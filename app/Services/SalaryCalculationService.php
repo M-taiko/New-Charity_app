@@ -11,6 +11,8 @@ use Carbon\Carbon;
 
 class SalaryCalculationService
 {
+    public function __construct(private TreasuryService $treasury) {}
+
     /**
      * Calculate salary for an employee in a specific month
      */
@@ -33,6 +35,11 @@ class SalaryCalculationService
                     'status' => 'calculated',
                 ]
             );
+
+            // a recalculation of the month leaves what was already paid as it was paid
+            if ($salary->status === 'paid') {
+                return $salary;
+            }
 
             // Count attendance records for the month
             $attendanceRecords = AttendanceRecord::where('employee_id', $employee->id)
@@ -97,6 +104,8 @@ class SalaryCalculationService
      */
     public function addAllowance(SalaryCalculation $salary, $type, $name, $amount, $description = null)
     {
+        $this->assertNotPaid($salary);
+
         $salary->allowances()->create([
             'type' => $type,
             'name' => $name,
@@ -117,28 +126,32 @@ class SalaryCalculationService
     }
 
     /**
-     * Register salary payment as expense
+     * Pay an approved salary from a treasury: recorded as an expense paid straight
+     * from it (balance check, ledger row and notices included), once.
      */
-    public function recordSalaryAsExpense(SalaryCalculation $salary)
+    public function recordSalaryAsExpense(SalaryCalculation $salary, int $treasuryId, int $userId): Expense
     {
-        if ($salary->status === 'paid') {
-            return null; // Already recorded
-        }
+        return DB::transaction(function () use ($salary, $treasuryId, $userId) {
+            $salary = SalaryCalculation::with('employee.user')->where('id', $salary->id)->lockForUpdate()->firstOrFail();
 
-        DB::transaction(function() use ($salary) {
-            // Create expense for salary
-            $expense = Expense::create([
-                'amount' => $salary->final_salary,
-                'type' => 'salary',
-                'description' => "راتب {$salary->employee->user->name} - {$salary->month}/{$salary->year}",
-                'category' => 'رواتب الموظفين',
-                'treasury_id' => null, // Or get default treasury
-                'expense_date' => now()->endOfMonth(),
-                'notes' => "حساب المرتب: أيام حضور {$salary->attendance_days} - أيام غياب {$salary->absence_days}",
-            ]);
+            if ($salary->status !== 'approved') {
+                throw new \Exception($salary->status === 'paid' ? 'تم صرف هذا المرتب بالفعل' : 'يجب الموافقة على المرتب أولاً');
+            }
+            if ((float) $salary->final_salary <= 0) {
+                throw new \Exception('صافي المرتب يجب أن يكون أكبر من صفر');
+            }
 
-            // Mark salary as paid
-            $salary->markAsPaid();
+            $expense = $this->treasury->recordDirectExpenseFromTreasury(
+                $treasuryId,
+                $userId,
+                $salary->final_salary,
+                null,
+                null,
+                'راتب ' . ($salary->employee?->user?->name ?? 'موظف') . " - {$salary->month}/{$salary->year}",
+                null
+            );
+
+            $salary->update(['status' => 'paid', 'paid_at' => now(), 'expense_id' => $expense->id]);
 
             return $expense;
         });
@@ -149,7 +162,16 @@ class SalaryCalculationService
      */
     public function approveSalary(SalaryCalculation $salary)
     {
+        $this->assertNotPaid($salary);
         $salary->approve(auth()->user());
+    }
+
+    /** the figures of a paid salary are closed — approving it again would let it be paid twice */
+    private function assertNotPaid(SalaryCalculation $salary): void
+    {
+        if ($salary->status === 'paid') {
+            throw new \Exception('لا يمكن تعديل راتب تم دفعه');
+        }
     }
 
     /**

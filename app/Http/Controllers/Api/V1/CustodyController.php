@@ -32,10 +32,10 @@ final class CustodyController extends Controller
         return [
             'status' => [
                 'type' => 'select', 'column' => 'status', 'options' => fn () => [
-                    ['value' => 'pending', 'label' => 'معلقة'],
+                    ['value' => 'pending', 'label' => 'قيد الانتظار'],
                     ['value' => 'accepted', 'label' => 'مقبولة'],
                     ['value' => 'active', 'label' => 'نشطة'],
-                    ['value' => 'partially_returned', 'label' => 'مرتجع جزئياً'],
+                    ['value' => 'partially_returned', 'label' => 'مردودة جزئياً'],
                     ['value' => 'closed', 'label' => 'مغلقة'],
                     ['value' => 'cancelled', 'label' => 'ملغاة'],
                     ['value' => 'rejected', 'label' => 'مرفوضة'],
@@ -208,8 +208,8 @@ final class CustodyController extends Controller
             ['key' => 'agent', 'label' => 'المندوب'],
             ['key' => 'treasury', 'label' => 'الخزينة'],
             ['key' => 'amount', 'label' => 'المبلغ', 'numeric' => true, 'total' => true],
-            ['key' => 'spent', 'label' => 'المنصرف', 'numeric' => true, 'total' => true],
-            ['key' => 'returned', 'label' => 'المرتجع', 'numeric' => true, 'total' => true],
+            ['key' => 'spent', 'label' => 'المصروف', 'numeric' => true, 'total' => true],
+            ['key' => 'returned', 'label' => 'المردود', 'numeric' => true, 'total' => true],
             ['key' => 'remaining', 'label' => 'المتبقي', 'numeric' => true, 'total' => true],
             ['key' => 'status', 'label' => 'الحالة'],
             ['key' => 'created_at', 'label' => 'التاريخ'],
@@ -308,7 +308,9 @@ final class CustodyController extends Controller
         $user = $request->user();
         abort_unless($user->can('approve_custody') || $user->can('view_all_records'), 403);
 
+        // the figures above the ledger follow every filter on it, the declared ones included
         $summaryQuery = $this->movementsQuery($request);
+        ApiList::applyDeclaredFilters($summaryQuery, $request, $this->movementsFilterable());
         $paginator = ApiList::paginate(
             $this->movementsQuery($request)->orderByDesc('transaction_date')->orderByDesc('id'),
             $request,
@@ -316,7 +318,7 @@ final class CustodyController extends Controller
             // T7-07: the movements allowlist — the filters the Blade ledger had
             filterable: $this->movementsFilterable(),
         );
-        $paginator->getCollection()->transform(fn ($t) => $this->transactionRow($t));
+        $paginator->getCollection()->transform(fn ($t) => $this->movementRow($t));
 
         return response()->json(ApiList::envelope($paginator, fn () => [
             'received' => number_format((float) (clone $summaryQuery)->where('type', 'custody_out')->sum('amount'), 2, '.', ''),
@@ -336,7 +338,10 @@ final class CustodyController extends Controller
             ->where(fn ($q) => $q->whereNotNull('custody_id')->orWhereNotNull('custody_transfer_id'))
             ->where('type', '!=', 'custody_transfer_in');
 
-        if (! $request->boolean('show_closures')) {
+        $closures = $request->boolean('show_closures')
+            || $request->input('filter.closures') === 'yes'
+            || $request->input('filter.type') === 'custody_close';
+        if (! $closures) {
             $query->where(fn ($q) => $q->where('type', '!=', 'custody_close')->orWhere('amount', '>', 0));
         }
         if ($request->filled('date_from')) {
@@ -390,6 +395,10 @@ final class CustodyController extends Controller
                 });
             }],
             'custody' => ['type' => 'text', 'column' => 'custody_id'],
+            // read by movementsQuery(): closing an empty custody is a line of zero, hidden until asked for
+            'closures' => ['type' => 'select', 'apply' => fn ($q, $v) => null, 'options' => fn () => [
+                ['value' => 'yes', 'label' => 'إظهار إغلاق العهد'],
+            ]],
         ];
     }
 
@@ -407,10 +416,12 @@ final class CustodyController extends Controller
             $this->movementsQuery($request)->orderByDesc('transaction_date')->orderByDesc('id'),
             $this->movementsSortable(),
             $this->movementsFilterable(),
-            row: fn ($t) => $this->transactionRow($t),
+            row: fn ($t) => $this->movementRow($t),
         )->map(fn (array $t) => [
             'date' => ($t['date'] ?? '') !== '' ? substr((string) $t['date'], 0, 10) : '',
             'type' => $this->transactionTypeLabel((string) $t['type']),
+            'from_party' => $t['from_party'],
+            'to_party' => $t['to_party'],
             'custody_id' => $t['custody_id'] !== null ? '#' . $t['custody_id'] : '',
             'description' => $t['description'],
             'user' => $t['user'],
@@ -420,9 +431,11 @@ final class CustodyController extends Controller
         return ListExport::stream($request, $rows, [
             ['key' => 'date', 'label' => 'التاريخ'],
             ['key' => 'type', 'label' => 'النوع'],
+            ['key' => 'from_party', 'label' => 'من'],
+            ['key' => 'to_party', 'label' => 'إلى'],
             ['key' => 'custody_id', 'label' => 'العهدة'],
             ['key' => 'description', 'label' => 'البيان'],
-            ['key' => 'user', 'label' => 'بواسطة'],
+            ['key' => 'user', 'label' => 'سجّلها'],
             ['key' => 'amount', 'label' => 'المبلغ', 'numeric' => true, 'total' => true],
         ], 'custody-movements');
     }
@@ -442,11 +455,31 @@ final class CustodyController extends Controller
         };
     }
 
+    /** the one the server lets answer a return request without a treasury: the custody's owner */
+    private function ownsReturnDecision(?Custody $custody, int $userId): bool
+    {
+        if ($custody === null) {
+            return false;
+        }
+
+        return (int) ($custody->initiated_by === 'agent' ? $custody->agent_id : $custody->accountant_id) === $userId;
+    }
+
+    /** viewers of all records see every request; everyone else those they sent or that touch their custody */
+    private function visibleReturnRequests(Request $request): \Illuminate\Database\Eloquent\Builder
+    {
+        $user = $request->user();
+
+        return CustodyReturnRequest::query()->when(! $user->can('view_all_records'), fn ($q) => $q
+            ->where(fn ($own) => $own->where('requested_by', $user->id)
+                ->orWhereHas('custody', fn ($c) => $c->where('agent_id', $user->id))));
+    }
+
     /** GET /api/v1/custody-return-requests */
     public function returnRequests(Request $request): JsonResponse
     {
         $paginator = ApiList::paginate(
-            CustodyReturnRequest::with(['custody.agent', 'requester', 'approver']),
+            $this->visibleReturnRequests($request)->with(['custody.agent', 'requester', 'approver']),
             $request,
             sortable: ['date' => 'created_at', 'created_at' => 'created_at', 'amount' => 'amount', 'custody_id' => 'custody_id', 'agent' => 'custody_id', 'requested_by' => 'requested_by', 'reason' => 'reason', 'status' => 'status', 'approved_by' => 'approved_by', 'approved_at' => 'approved_at'],
             search: fn ($q, $term) => $q->where(fn ($w) => $w
@@ -456,8 +489,8 @@ final class CustodyController extends Controller
             // T7-07: declared allowlist — meta.filters drives the table UI
             filterable: [
                 'status' => ['type' => 'select', 'column' => 'status', 'options' => fn () => [
-                    ['value' => 'pending', 'label' => 'معلق'],
-                    ['value' => 'approved', 'label' => 'موافق عليه'],
+                    ['value' => 'pending', 'label' => 'قيد الانتظار'],
+                    ['value' => 'approved', 'label' => 'مقبول'],
                     ['value' => 'rejected', 'label' => 'مرفوض'],
                 ]],
                 'date' => ['type' => 'date-range', 'column' => 'created_at'],
@@ -468,6 +501,8 @@ final class CustodyController extends Controller
         $paginator->getCollection()->transform(fn ($r) => [
             'id' => $r->id,
             'custody_id' => $r->custody_id,
+            // the custody's owner decides (CustodyController::approveReturnRequest / rejectReturnRequest)
+            'is_owner' => $this->ownsReturnDecision($r->custody, $request->user()->id),
             'agent' => $r->custody?->agent?->name,
             'requested_by' => $r->requester?->name,
             'amount' => number_format((float) $r->amount, 2, '.', ''),
@@ -479,7 +514,12 @@ final class CustodyController extends Controller
             'rejection_reason' => $r->status === 'rejected' ? $r->approval_notes : null,
         ]);
 
-        return response()->json(ApiList::envelope($paginator));
+        return response()->json(ApiList::envelope($paginator, fn () => [
+            'pending_count' => $this->visibleReturnRequests($request)->where('status', 'pending')->count(),
+            'approved_count' => $this->visibleReturnRequests($request)->where('status', 'approved')->count(),
+            'rejected_count' => $this->visibleReturnRequests($request)->where('status', 'rejected')->count(),
+            'total_pending_amount' => number_format((float) $this->visibleReturnRequests($request)->where('status', 'pending')->sum('amount'), 2, '.', ''),
+        ]));
     }
 
     /**
@@ -490,12 +530,12 @@ final class CustodyController extends Controller
     {
         $rows = ListExport::rows(
             $request,
-            CustodyReturnRequest::with(['custody.agent', 'requester', 'approver']),
+            $this->visibleReturnRequests($request)->with(['custody.agent', 'requester', 'approver']),
             ['date' => 'created_at', 'amount' => 'amount'],
             [
                 'status' => ['type' => 'select', 'column' => 'status', 'options' => fn () => [
-                    ['value' => 'pending', 'label' => 'معلق'],
-                    ['value' => 'approved', 'label' => 'موافق عليه'],
+                    ['value' => 'pending', 'label' => 'قيد الانتظار'],
+                    ['value' => 'approved', 'label' => 'مقبول'],
                     ['value' => 'rejected', 'label' => 'مرفوض'],
                 ]],
                 'date' => ['type' => 'date-range', 'column' => 'created_at'],
@@ -508,7 +548,7 @@ final class CustodyController extends Controller
                 'requested_by' => $r->requester?->name,
                 'amount' => (float) $r->amount,
                 'reason' => $r->reason,
-                'status' => $r->status === 'approved' ? 'موافق عليه' : ($r->status === 'rejected' ? 'مرفوض' : 'معلق'),
+                'status' => $r->status === 'approved' ? 'مقبول' : ($r->status === 'rejected' ? 'مرفوض' : 'قيد الانتظار'),
                 'created_at' => optional($r->created_at)->format('Y-m-d'),
             ],
         );
@@ -517,7 +557,7 @@ final class CustodyController extends Controller
             ['key' => 'id', 'label' => '#'],
             ['key' => 'custody_id', 'label' => 'العهدة'],
             ['key' => 'agent', 'label' => 'المندوب'],
-            ['key' => 'requested_by', 'label' => 'الطالب'],
+            ['key' => 'requested_by', 'label' => 'مقدم الطلب'],
             ['key' => 'amount', 'label' => 'المبلغ', 'numeric' => true, 'total' => true],
             ['key' => 'reason', 'label' => 'السبب'],
             ['key' => 'status', 'label' => 'الحالة'],
@@ -614,15 +654,34 @@ final class CustodyController extends Controller
     /** GET /api/v1/user-custodies — custodies with balance for the expense form (T27) */
     public function userCustodies(Request $request): JsonResponse
     {
-        $custodies = Custody::where('agent_id', $request->user()->id)
+        $user = $request->user();
+
+        // scope=filter: every custody by number and agent, for the expenses list's filter
+        if ($request->query('scope') === 'filter') {
+            $this->authorize('view_all_expenses');
+
+            return response()->json(['data' => Custody::with('agent:id,name')->orderBy('id')->get(['id', 'agent_id'])
+                ->map(fn (Custody $c) => ['id' => $c->id, 'agent' => $c->agent?->name])]);
+        }
+
+        // scope=spend: what the expense form offers (ExpenseController::create) — a manager or an
+        // accountant spends from any custody, everyone else from their own
+        $everyCustody = $request->query('scope') === 'spend'
+            && ! $user->hasRole('مندوب')
+            && $user->can('spend_money');
+
+        $custodies = Custody::query()
+            ->when(! $everyCustody, fn ($q) => $q->where('agent_id', $user->id))
+            ->when($everyCustody, fn ($q) => $q->with('agent:id,name')->orderBy('id'))
             ->whereIn('status', ['accepted', 'active', 'partially_returned', 'closed'])
             ->get()
-            ->map(function ($custody) {
+            ->map(function ($custody) use ($everyCustody) {
                 $remaining = (float) $custody->getRemainingBalance();
 
                 return $remaining > 0 ? [
                     'id' => $custody->id,
                     'reason' => $custody->notes ?: 'عهدة #' . $custody->id,
+                    'agent' => $everyCustody ? $custody->agent?->name : null,
                     'amount' => number_format((float) $custody->amount, 2, '.', ''),
                     'remaining' => number_format($remaining, 2, '.', ''),
                     // T27: إجمالي المتاح لو اختار المستخدم هذه العهدة (هي أولاً ثم بقية عهداته)
@@ -641,6 +700,7 @@ final class CustodyController extends Controller
             'id' => $c->id,
             'agent' => $c->agent?->name,
             'treasury' => $c->treasury?->name,
+            'treasury_id' => $c->treasury_id,
             'amount' => number_format((float) $c->amount, 2, '.', ''),
             'transferred_in' => number_format((float) $c->transferred_in, 2, '.', ''),
             'transferred_out' => number_format((float) $c->transferred_out, 2, '.', ''),
@@ -665,6 +725,7 @@ final class CustodyController extends Controller
         return $this->row($c) + [
             // the page shows the agent's own actions (accept, receive, transfer, return) to this user
             'agent_id' => (int) $c->agent_id,
+            'owns_return_decision' => $this->ownsReturnDecision($c, (int) auth()->id()),
             'accountant' => $c->accountant?->name,
             'accepted_at' => $c->accepted_at?->toIso8601ZuluString(),
             'received_at' => $c->received_at?->toIso8601ZuluString(),
@@ -677,6 +738,7 @@ final class CustodyController extends Controller
         return [
             'id' => $t->id,
             'custody_id' => $t->custody_id,
+            'treasury_id' => $t->custody?->treasury_id,
             'sender' => $t->fromAgent?->name,
             'receiver' => $t->toAgent?->name,
             'amount' => number_format((float) $t->amount, 2, '.', ''),
@@ -686,6 +748,26 @@ final class CustodyController extends Controller
             // T6-80: المرسل (أو المدير) يمكنه إلغاء تحويله المعلق
             'can_cancel' => $t->status === 'pending'
                 && ((int) $t->from_agent_id === (int) auth()->id() || auth()->user()?->hasRole('مدير')),
+        ];
+    }
+
+    /** a ledger line with who gave and who received, as on the Blade ledger */
+    private function movementRow(TreasuryTransaction $t): array
+    {
+        $agent = $t->custody?->agent?->name;
+        $treasury = $t->custody?->treasury?->name;
+        [$from, $to] = match ($t->type) {
+            'custody_out' => [$treasury, $agent],
+            'custody_return', 'recovery' => [$agent, $treasury],
+            'custody_transfer_out' => [$t->custodyTransfer?->fromAgent?->name, $t->custodyTransfer?->toAgent?->name],
+            'expense', 'custody_close' => [$agent, null],
+            default => [null, null],
+        };
+
+        return $this->transactionRow($t) + [
+            'from_party' => $from,
+            'to_party' => $to,
+            'expense_id' => $t->type === 'expense' ? $t->expense_id : null,
         ];
     }
 

@@ -2,7 +2,7 @@
 import type { OnInit } from '@angular/core';
 import { CanDirective } from '@core/permissions/permissions';
 import { ChangeDetectionStrategy, Component, inject, signal, viewChild } from '@angular/core';
-import { Router, RouterLink } from '@angular/router';
+import { Router } from '@angular/router';
 import { FormsModule } from '@angular/forms';
 import { TranslatePipe, TranslateService } from '@ngx-translate/core';
 import { HttpClient, HttpErrorResponse } from '@angular/common/http';
@@ -33,14 +33,14 @@ type TaskForm = Record<string, string | number | boolean | null | undefined | st
   selector: 'app-task-form',
   standalone: true,
   imports: [CanDirective, UnsavedChangesDirective, ValidSubmitDirective, 
-    ButtonModule, DatePickerModule, FormsModule, InputTextModule, PageHeaderComponent, RouterLink,
+    ButtonModule, DatePickerModule, FormsModule, InputTextModule, PageHeaderComponent,
     SelectModule, TextareaModule, TranslatePipe, FieldComponent, FormSectionComponent, ActionButtonComponent,
   ],
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
     <app-page-header [title]="'task.form.title' | translate" accent="tasks" iconName="list-check">
       <div actions>
-        <p-button [label]="'common.back_to_list' | translate" size="small" [text]="true" routerLink="/tasks" />
+        <app-action-button kind="back" label="common.back_to_list" size="small" [route]="['/tasks']" />
       </div>
     </app-page-header>
     <form (ngSubmit)="vs.validate() && save()" #f="ngForm" appValidSubmit appUnsavedChanges #vs="appValidSubmit">
@@ -99,7 +99,6 @@ export class TaskFormPage implements OnInit {
     { label: this.translate.instant('enums.priority.low'), value: 'low' },
     { label: this.translate.instant('enums.priority.medium'), value: 'medium' },
     { label: this.translate.instant('enums.priority.high'), value: 'high' },
-    { label: this.translate.instant('enums.priority.urgent'), value: 'urgent' },
   ];
 
   /** users from the shared lookups — assigned_to must exist in users (API rule) */

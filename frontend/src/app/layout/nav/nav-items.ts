@@ -8,7 +8,7 @@ export interface NavItem {
   allLabel?: string;
   children?: NavItem[];
   /** null = always visible; otherwise one of the /me abilities */
-  requires?: string | null;
+  requires?: string | readonly string[] | null;
   /** hide when true (e.g. supervisor read-only exclusions) */
   hiddenWhen?: (abilities: Abilities) => boolean;
   /** the role's most-used pages (the five of Quick access until the user stars their own); lower = earlier */
@@ -83,11 +83,13 @@ export const NAV_GROUPS: NavGroup[] = [
             requires: 'may_view_all_records',
           },
           { label: 'nav.my_custodies', icon: 'money', route: '/custodies/mine', mobilePriority: 1 },
+          { label: 'nav.my_movements', icon: 'history', route: '/custodies/mine/movements' },
           {
             label: 'nav.return_requests',
             icon: 'return',
             route: '/custodies/return-requests',
-            requires: 'may_view_all_records',
+            // an agent answers the requests on a custody they asked for
+            requires: ['may_view_all_records', 'is_agent'],
           },
         ],
       },

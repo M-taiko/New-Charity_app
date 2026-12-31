@@ -51,14 +51,17 @@ export const EMPTY_NAV_MODEL: NavModel = { roots: [], modules: [], pages: [] };
 
 type BadgeKey = NonNullable<NavItem['badgeKey']>;
 
-/** the items this user may see; a parent stays when any of its children does */
+/**
+ * The items this user may see. A parent stays when any of its children does — as a heading only,
+ * without its own page, when that page is not theirs ("every expense" over an agent's own).
+ */
 export function visibleNavGroups(groups: readonly NavGroup[], maySee: (item: NavItem) => boolean): NavGroup[] {
   return groups
     .map((group) => ({
       ...group,
       items: group.items
-        .map((item) => ({ ...item, children: (item.children ?? []).filter(maySee) }))
-        .filter((item) => maySee(item) || item.children.length > 0),
+        .map((item) => ({ ...item, ...(maySee(item) ? {} : { route: undefined, badgeKey: undefined }), children: (item.children ?? []).filter(maySee) }))
+        .filter((item) => item.route !== undefined || item.children.length > 0),
     }))
     .filter((group) => group.items.length > 0);
 }

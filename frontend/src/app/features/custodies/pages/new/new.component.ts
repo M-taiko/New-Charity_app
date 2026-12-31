@@ -1,6 +1,6 @@
 import { ChangeDetectionStrategy, Component, inject, resource, signal, viewChild } from '@angular/core';
 import type { OnInit } from '@angular/core';
-import { Router, RouterLink } from '@angular/router';
+import { Router } from '@angular/router';
 import { FormsModule } from '@angular/forms';
 import type { NgForm } from '@angular/forms';
 import { TranslatePipe } from '@ngx-translate/core';
@@ -37,12 +37,12 @@ type Variant = 'agent' | 'for-agent' | 'personal';
 @Component({
   selector: 'app-custody-form',
   standalone: true,
-  imports: [UnsavedChangesDirective, ValidSubmitDirective, CanDirective, TranslatePipe, RouterLink, FormsModule, ButtonModule, InputNumberModule, TextareaModule, SelectModule, DatePickerModule, PageHeaderComponent, FieldComponent, FormSectionComponent, MoneyPipe, ActionButtonComponent],
+  imports: [UnsavedChangesDirective, ValidSubmitDirective, CanDirective, TranslatePipe, FormsModule, ButtonModule, InputNumberModule, TextareaModule, SelectModule, DatePickerModule, PageHeaderComponent, FieldComponent, FormSectionComponent, MoneyPipe, ActionButtonComponent],
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
     <app-page-header [title]="title() | translate" [subtitle]="subtitle() | translate" accent="custodies" iconName="wallet">
       <div actions>
-        <p-button [label]="'common.back_to_list' | translate" size="small" [text]="true" routerLink="/custodies" />
+        <app-action-button kind="back" label="common.back_to_list" size="small" [route]="['/custodies']" />
       </div>
     </app-page-header>
 
@@ -81,11 +81,8 @@ type Variant = 'agent' | 'for-agent' | 'personal';
             }
           </app-field>
           <app-field [label]="dateLabel()" controlId="issued" [required]="true" [error]="serverFieldError(error(), 'issued_date')">
-            <p-datepicker appendTo="body" inputId="issued" name="issued" [(ngModel)]="issuedDate" dateFormat="yy-mm-dd"
+            <p-datepicker appendTo="body" inputId="issued" name="issued" [(ngModel)]="issuedDate"
               [showIcon]="true" required styleClass="u-full" />
-            @if (variant() === 'agent') {
-              <span class="field__hint">{{ 'custody.create.request_date' | translate }}: <span class="u-bidi">{{ today }}</span></span>
-            }
           </app-field>
           <app-field label="common.notes" controlId="notes" [error]="serverFieldError(error(), 'notes')">
             <textarea pTextarea id="notes" name="notes" rows="2" [(ngModel)]="notes" class="u-full"></textarea>
@@ -133,7 +130,7 @@ export class CustodyFormPage implements OnInit {
   agentId = signal<number | null>(null);
   treasuryId = signal<number | null>(null);
   amount = signal<number | null>(null);
-  issuedDate = signal<string>(new Date().toISOString().slice(0, 10));
+  issuedDate = signal<Date>(new Date());
   notes = signal('');
   sending = signal(false);
 
@@ -149,7 +146,6 @@ export class CustodyFormPage implements OnInit {
   error = signal<HttpErrorResponse | null>(null);
   /** exposed to the template — templates see class members, not module imports */
   readonly serverFieldError = serverFieldError;
-  readonly today = new Date().toISOString().slice(0, 10);
 
   lookups = resource<Lookups, unknown>({
     loader: () =>
@@ -302,7 +298,7 @@ export class CustodyFormPage implements OnInit {
     this.error.set(null);
     const body: Record<string, unknown> = {
       amount: this.amount(),
-      issued_date: this.issuedDate(),
+      issued_date: toIsoDate(this.issuedDate()),
       notes: this.notes(),
     };
     if (this.variant() === 'for-agent' && this.agentId() !== null) {

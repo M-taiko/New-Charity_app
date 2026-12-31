@@ -81,7 +81,7 @@ class ExpenseEditRequestController extends Controller
             // معالجة المرفق: ملف جديد يفوز دائماً؛ وإن لم يُرفع ملف وتحديد "حذف المرفق"
             // فإن التغيير المطلوب هو "المرفق يصبح فارغاً" (لا يُمس أي شيء قبل الموافقة)
             if ($request->hasFile('attachment')) {
-                $attachment = $request->file('attachment')->store('expense_attachments', 'public');
+                $attachment = $request->file('attachment')->store('expense_attachments');
                 $validated['attachment'] = $attachment;
             } elseif ($request->boolean('remove_attachment') && $expense->attachment) {
                 $validated['attachment'] = null;

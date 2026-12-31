@@ -6,6 +6,7 @@ namespace App\Http\Controllers\Api\V1;
 
 use App\Http\Controllers\Controller;
 use App\Models\Setting;
+use App\Models\User;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
@@ -23,10 +24,19 @@ final class AuthController extends Controller
             'password.required' => 'يرجى إدخال كلمة المرور',
         ]);
 
-        if (! Auth::attempt($credentials, $request->boolean('remember'))) {
+        $deactivated = false;
+        $activeOnly = function (User $user) use (&$deactivated): bool {
+            $deactivated = ! $user->is_active; // reached only with the right password
+
+            return ! $deactivated;
+        };
+
+        if (! Auth::attemptWhen($credentials, $activeOnly, $request->boolean('remember'))) {
+            $message = $deactivated ? User::DEACTIVATED_MESSAGE : 'بيانات الدخول غير صحيحة';
+
             return response()->json([
-                'message' => 'بيانات الدخول غير صحيحة',
-                'errors' => ['email' => ['بيانات الدخول غير صحيحة']],
+                'message' => $message,
+                'errors' => ['email' => [$message]],
             ], 422);
         }
 
@@ -75,8 +85,8 @@ final class AuthController extends Controller
             // OWNER-2 (round 6): the five areas that had no ability keys
             'may_manage_hr' => $user->can('manage_hr'),
             'may_manage_procurement' => $user->can('manage_procurement'),
-            'may_approve_procurement' => $user->can('approve_procurement'),
-            'may_manage_tasks' => $user->can('manage_tasks'),
+            'may_approve_procurement' => $user->hasAnyRole(['مدير', 'محاسب']), // PurchaseRequestController::authorizeManager
+            'may_manage_tasks' => $user->can('create_task'),
             'may_broadcast' => $user->can('broadcast'),
             'owns_custody' => \App\Models\Custody::where('agent_id', $user->id)
                 ->whereIn('status', ['accepted', 'active', 'partially_returned'])

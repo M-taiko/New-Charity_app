@@ -67,7 +67,7 @@ test('task detail: empty comment cannot be sent (refusal), typed comment posts',
   const id = await firstId(page, 'tasks');
   test.skip(id === null, 'no tasks seeded');
   await page.goto(`/app/tasks/${id}`);
-  const send = page.getByRole('button', { name: 'إرسال التعليق' });
+  const send = page.getByRole('button', { name: 'إرسال' });
   const formOpen = await send.isVisible().catch(() => false);
   test.skip(!formOpen, 'task is completed/cancelled — comments locked by design');
   // refusal: submit is disabled while the textarea is empty
@@ -83,13 +83,13 @@ test('task detail: delegate dialog opens and refuses an empty selection', async 
   const id = await firstId(page, 'tasks');
   test.skip(id === null, 'no tasks seeded');
   await page.goto(`/app/tasks/${id}`);
-  const delegate = page.getByRole('button', { name: 'تفويض إلى شخص آخر' });
+  const delegate = page.getByRole('button', { name: 'تحويل المهمة لشخص آخر' });
   const canDelegate = await delegate.isVisible().catch(() => false);
   test.skip(!canDelegate, 'task is closed — delegation hidden by design');
   await delegate.click();
   await expect(page.locator('#delegate-user')).toBeVisible({ timeout: 10000 });
   // refusal: confirming without choosing a user keeps the dialog open, task unchanged
-  await page.getByRole('button', { name: 'تأكيد التفويض' }).click();
+  await page.getByRole('button', { name: 'تحويل المهمة' }).click();
   await expect(page.locator('#delegate-user')).toBeVisible({ timeout: 5000 });
   await expect(page).toHaveURL(new RegExp(`/app/tasks/${id}`));
 });
@@ -115,7 +115,7 @@ test('task detail: cancel confirmation can be refused without changing the task'
 test('salaries list: month/year filters and the export button exist', async ({ page }) => {
   await login(page);
   await page.goto('/app/hr/salaries');
-  await expect(page.getByRole('button', { name: 'تصدير تقرير المرتبات' })).toBeVisible({ timeout: 15000 });
+  await expect(page.getByRole('button', { name: 'تصدير التقرير' })).toBeVisible({ timeout: 15000 });
   await expect(page.locator('#sal-filter-month')).toBeVisible();
   await expect(page.locator('#sal-filter-year')).toBeVisible();
   // changing the month reloads the list with the month query param
