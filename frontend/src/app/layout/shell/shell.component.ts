@@ -200,8 +200,9 @@ const SHELLLESS_DATA_KEY = 'shellless';
     </main>
 
     <!-- X-06: field agents record expenses on phones — a labelled
-         floating button (icon + "تسجيل مصروف"), PHONES ONLY -->
-    @if (canQuickExpense()) {
+         floating button (icon + "تسجيل مصروف"), PHONES ONLY; not on the
+         expense pages, which carry their own -->
+    @if (canQuickExpense() && !onExpenses()) {
       <a class="agent-fab" routerLink="/expenses/new">
         <i class="pi pi-plus" aria-hidden="true"></i>
         <span>{{ 'dashboard.agent.quick_expense' | translate }}</span>
@@ -229,6 +230,9 @@ export class ShellComponent {
 
   /** X-06: the quick-expense FAB shows for spenders (agents) on phones */
   readonly canQuickExpense = computed(() => this.auth.can('may_spend'));
+
+  /** the page on screen is one of the expenses' — the list, the form, a record */
+  readonly onExpenses = signal(this.readOnExpenses());
 
   /** UX-6.1 */
   readonly pending = pendingRequests;
@@ -266,11 +270,16 @@ export class ShellComponent {
       )
       .subscribe(() => {
         this.shellless.set(this.readShellless());
+        this.onExpenses.set(this.readOnExpenses());
       });
 
     effect(() => {
       document.body.classList.toggle('zad-shellless', this.shellless());
     });
+  }
+
+  private readOnExpenses(): boolean {
+    return /^\/expenses(?:[/?#]|$)/.test(this.router.url);
   }
 
   /** the page on screen carries `data.shellless` somewhere along its route tree */
