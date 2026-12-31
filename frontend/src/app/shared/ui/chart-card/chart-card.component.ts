@@ -550,12 +550,12 @@ export class ChartCardComponent implements OnDestroy {
     // a dashed grid at 16% of the muted tone, no border line); the tooltip is
     // the pattern's one chart tooltip for every chart (ZadUI.chartTip).
     const token = (name: string, fallback: string) => styles.getPropertyValue(name).trim() || fallback;
-    const tickColor = token('--z-muted', '#6e655e');
-    const gridColor = chartAlpha(token('--z-muted', '#6e655e'), 0.16);
+    const tickColor = token('--z-muted', '#82756a');
+    const gridColor = chartAlpha(token('--z-muted', '#82756a'), 0.16);
     const font = { family: token('--font-ui', 'Rubik, Helvetica, Arial, sans-serif'), size: 12 };
     const type = this.chartType();
     // B-07.2: one series = one colour; the compare series gets --chart-muted
-    const mainColor = token('--chart-1', '#5c4033');
+    const mainColor = token('--chart-1', '#7e562e');
     const compareColor = token('--chart-muted', '#cbd5e1');
     const hoverMain = this.darken(mainColor);
     // N-07: bars that each stand for an entity (every series names its id)

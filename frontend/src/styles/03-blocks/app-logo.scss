@@ -13,7 +13,17 @@
   width: 3rem;
   height: 3rem;
   flex: none;
-  color: var(--z-bar-text);
+}
+
+/* the stamp: the brand's fill inside the gold line, in the bar, the drawer and the sheet */
+.zad .z-logo svg {
+  border-radius: var(--radius-m);
+  background: var(--stamp-bg);
+  color: var(--stamp-ink);
+}
+
+.zad .z-logo svg rect {
+  stroke: var(--color-gold);
 }
 
 .zad .z-logo.app-logo .app-logo__text {
@@ -56,10 +66,9 @@
 .zad .z-nav-drawer .z-nav-drawer-brand .z-logo svg {
   width: 3rem;
   height: 3rem;
-  color: var(--z-nav-text);
 }
 
-/* the close button of the drawer and the sheet stands on the sidebar's brown in both themes */
+/* the close button of the drawer and the sheet stands on the sidebar's own colour in both themes */
 .zad .z-nav-drawer .z-nav-drawer-header .z-btn {
   color: var(--z-nav-text);
 }

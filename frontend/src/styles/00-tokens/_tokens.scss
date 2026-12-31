@@ -1,29 +1,30 @@
-// Naguib Selim Foundation design system tokens (Stitch redesign, RD-1.1).
-// Light theme = the Stitch warm palette (brown primary, Cairo display).
-// Dark theme = warm dark neutrals (no pure black) + the cream primary strategy.
+// Naguib Selim Foundation design system tokens — the Stitch project
+// "لوحة ألوان نجيب سليم": champagne beige and bronze, espresso and gold.
+// Light theme = a beige frame, warm white pages, a bronze-brown primary.
+// Dark theme = espresso neutrals (no pure black) + an apricot-gold primary.
 :root {
   // Brand scale — light theme built on these exclusively (Stitch `1.md`).
-  --palette-ink: #3a261d; // on-primary-container
-  --palette-brand: #5c4033; // primary
-  --palette-mid: #6e655e; // on-surface-variant
-  --palette-light: #9a7b5c; // secondary
-  --palette-taupe: #beafa7;
-  --palette-sand: #e2dcd4; // outline
+  --palette-ink: #2d1600; // on-primary-container
+  --palette-brand: #633f19; // primary
+  --palette-mid: #50453b; // on-surface-variant
+  --palette-light: #7e562e; // secondary
+  --palette-taupe: #d4c3b7;
+  --palette-sand: #d4c3b7; // outline
   --palette-white: #ffffff;
-  --palette-cream: #f4f3f1; // surface
+  --palette-cream: #fff8f5; // surface
 
   // Containers (Stitch primary/secondary containers)
-  --palette-primary-container: #efe8e1;
-  --palette-secondary-container: #f5efe8;
-  --palette-on-secondary-container: #4a3525;
+  --palette-primary-container: #e9e2d4;
+  --palette-secondary-container: #f6ece6;
+  --palette-on-secondary-container: #50453b;
 
   // Dark theme neutrals (warm greys — never pure black, Stitch don't)
-  --dark-0: #12100e;
-  --dark-1: #1a1815;
-  --dark-2: #201e1b;
-  --dark-3: #2a2825;
-  --dark-4: #3a3835;
-  --dark-5: #4a4845;
+  --dark-0: #17130f;
+  --dark-1: #1f1b17;
+  --dark-2: #231f1b;
+  --dark-3: #2e2925;
+  --dark-4: #50453b;
+  --dark-5: #6b5d52;
 
   // Semantic action colors (Stitch error/success/warning + blue info).
   // The *-rgb channel triplets feed the alpha tints via rgb(<channels> / N%),
@@ -56,57 +57,71 @@
   --accent-reports-rgb: 72 72 160;
 
   --palette-white-rgb: 255 255 255;
-  --palette-ink-rgb: 58 38 29;
+  --palette-ink-rgb: 45 22 0;
 
   // ── Zad ramps (05-zad/_remap.scss points the UI pattern's --z-* steps at these) ──
   // A neutral ramp and a brand ramp, each in the pattern's 50–950 steps. Light is
   // the warm paper scale under the brown brand; dark flips the neutral ramp (0 is
   // the cream text, 950 the ground) and leads the brand ramp with the cream primary.
   --neutral-ramp-0: var(--palette-white);
-  --neutral-ramp-50: #faf8f6;
+  --neutral-ramp-50: #fcf2eb;
   --neutral-ramp-100: var(--palette-cream);
   --neutral-ramp-200: var(--palette-sand);
-  --neutral-ramp-300: #cdc3b7;
-  --neutral-ramp-400: #a2968a;
-  --neutral-ramp-400-rgb: 162 150 138;
-  --neutral-ramp-500: var(--palette-mid);
-  --neutral-ramp-600: #5a534d;
-  --neutral-ramp-700: #1f1b18;
-  --neutral-ramp-800: #171310;
-  --neutral-ramp-800-rgb: 23 19 16;
-  --neutral-ramp-900: #0f0c0a;
-  --neutral-ramp-950: #070505;
+  --neutral-ramp-300: #c4b2a5;
+  --neutral-ramp-400: #9d8e83;
+  --neutral-ramp-400-rgb: 157 142 131;
+  --neutral-ramp-500: #6f6358;
+  --neutral-ramp-600: var(--palette-mid);
+  --neutral-ramp-700: #1f1b17;
+  --neutral-ramp-800: #1a1611;
+  --neutral-ramp-800-rgb: 26 22 17;
+  --neutral-ramp-900: #17130f;
+  --neutral-ramp-950: #110d0a;
 
-  --brand-ramp-50: #f6f1ec;
+  --brand-ramp-50: #f6ece6;
   --brand-ramp-100: var(--palette-primary-container);
-  --brand-ramp-200: #e3d8cd;
-  --brand-ramp-300: #7a5a47;
-  --brand-ramp-400: #6b4c3d;
-  --brand-ramp-400-rgb: 107 76 61;
+  --brand-ramp-200: #e2d3bd;
+  --brand-ramp-300: #8f6a42;
+  --brand-ramp-400: #7e562e;
+  --brand-ramp-400-rgb: 126 86 46;
   --brand-ramp-500: var(--palette-brand);
   --brand-ramp-600: var(--color-primary-hover);
-  --brand-ramp-600-rgb: 74 49 40;
+  --brand-ramp-600-rgb: 79 49 19;
   --brand-ramp-700: var(--palette-ink);
-  --brand-ramp-800: #2c1b14;
-  --brand-ramp-800-rgb: 44 27 20;
-  --brand-ramp-900: #1f110b;
-  --brand-ramp-900-rgb: 31 17 11;
-  --brand-ramp-950: #130805;
-  --brand-ramp-rgb: 92 64 51; // the focus ring
+  --brand-ramp-800: #281900;
+  --brand-ramp-800-rgb: 40 25 0;
+  --brand-ramp-900: #1f1300;
+  --brand-ramp-900-rgb: 31 19 0;
+  --brand-ramp-950: #140b00;
+  --brand-ramp-rgb: 99 63 25; // the focus ring
 
   // Shell tints the pattern blends at run time (05-zad/_remap.scss re-points its
   // --z-* tokens at these): the same blends resolved once, so Chrome 109 — which
   // cannot blend — paints the same shell.
   --zad-nav-tint: #efefef; // neutral shell: the open module's sticky header (ink 7%)
   --zad-sheet-mask: #e0dfdf; // neutral shell: the mobile sheet's mask (ink 14%)
-  --zad-bar-hover: rgb(244 243 241 / 80%); // a bar button on the neutral shell
-  --zad-bar-search: rgb(244 243 241 / 44%); // the search box on the neutral shell
-  --zad-col-nav-muted: #f7f6f6; // coloured shell: white 96%
-  --zad-col-nav-border: #695a53; // coloured shell: white 24%
-  --zad-col-nav-hover: #33211a; // coloured shell: black 12%
-  --zad-col-nav-tint: #48352d; // coloured shell: the sticky header (white 7%)
-  --zad-col-sheet-mask: #56443d; // coloured shell: the mobile sheet's mask
-  --zad-col-bar-search: rgb(255 255 255 / 8%); // the search box on the coloured shell
+  --zad-bar-hover: rgb(255 248 245 / 80%); // a bar button on the neutral shell
+  --zad-bar-search: rgb(255 248 245 / 44%); // the search box on the neutral shell
+  // the coloured shell: champagne beige with dark text, the open page a white pill
+  --zad-col-nav-surface: #e9e2d4;
+  --zad-col-nav-surface-rgb: 233 226 212;
+  --zad-col-nav-text: #1f1b17;
+  --zad-col-nav-text-rgb: 31 27 23;
+  --zad-col-nav-muted: #50453b;
+  --zad-col-nav-border: #d4c3b7;
+  --zad-col-nav-hover: #dfd6c5;
+  --zad-col-nav-active: var(--palette-white);
+  --zad-col-nav-active-text: var(--palette-brand);
+  --zad-col-nav-active-text-rgb: 99 63 25;
+  --zad-col-nav-tint: #dbd4c7; // the sticky header (text 7%)
+  --zad-col-sheet-mask: #cdc6ba; // the mobile sheet's mask (text 14%)
+  --zad-col-bar-search: rgb(31 27 23 / 6%); // the search box
+
+  // the gold line of the identity: the stamp and the open page — an ornament, never text on light
+  --color-gold: #caa662;
+  // the NS stamp
+  --stamp-bg: var(--palette-brand);
+  --stamp-ink: var(--palette-white);
 
   color-scheme: light;
 }
@@ -117,16 +132,16 @@
   --color-bg: var(--palette-cream);
   --color-surface: var(--palette-white); // surface-container-low — main cards
   --color-surface-inset: var(--neutral-ramp-50); // surface-container — sub-cards/hover (the pattern's surface-50)
-  --color-surface-raised: var(--neutral-ramp-200); // surface-container-high
+  --color-surface-raised: #f0e6e0; // surface-container-high
   --color-hairline: var(--palette-sand); // outline
   --color-hairline-soft: var(--neutral-ramp-50); // outline-variant
   --color-margin-rule: var(--palette-taupe);
   --color-control-border: var(--palette-sand);
-  --color-text: #1f1b18; // on-surface
+  --color-text: #1f1b17; // on-surface
   --color-text-muted: var(--palette-mid); // on-surface-variant
   --color-primary: var(--palette-brand);
   --color-on-primary: var(--palette-white);
-  --color-primary-hover: #4a3128;
+  --color-primary-hover: #4f3113;
   --color-primary-soft: var(--palette-primary-container); // primary-container
   --color-on-primary-soft: var(--palette-ink); // on-primary-container
   --color-secondary: var(--palette-light);
@@ -160,12 +175,12 @@
   --status-danger-bg: #fff1f2;
   --status-danger-fg: #f43f5e;
   --status-danger-text: #be123c;
-  --status-neutral-bg: #e2dcd4; // the sand step (check-contrast reads a literal here)
-  --status-neutral-fg: #6e655e;
-  --status-neutral-text: #57534e;
+  --status-neutral-bg: #e9e2d4; // the sand step (check-contrast reads a literal here)
+  --status-neutral-fg: #82756a;
+  --status-neutral-text: #50453b;
 
   // Chart palette (RD-1.1) — fed to Chart.js
-  --chart-1: #5c4033;
+  --chart-1: #7e562e;
   --chart-2: #2563eb;
   --chart-3: #15803d;
   --chart-4: #dc2626;
@@ -173,8 +188,8 @@
   --chart-6: #3b82f6;
   --chart-7: #f59e0b;
   --chart-8: #f43f5e;
-  --chart-muted: #cbd5e1; // previous-year bars
-  --chart-track: #eae4dc; // donut track
+  --chart-muted: #d4c3b7; // previous-year bars
+  --chart-track: #f0e6e0; // donut track
 
   // Tinted summary-card borders (custody-detail mini cards)
   --tint-blue-border: #bfdbfe;
@@ -197,70 +212,77 @@
 :root[data-theme='dark'] {
   --color-bg: var(--dark-0);
   --color-surface: var(--dark-2); // main cards
-  --color-surface-inset: var(--dark-1); // sub-cards
-  --color-surface-raised: var(--dark-3); // hover/raised
+  --color-surface-inset: var(--dark-3); // sub-cards
+  --color-surface-raised: #393430; // hover/raised
   --color-hairline: var(--dark-4);
   --color-hairline-soft: var(--dark-3);
   --color-margin-rule: var(--dark-5);
   --color-control-border: var(--dark-5);
-  --color-text: #f5efe8;
+  --color-text: #eae1db;
   --color-text-muted: var(--palette-taupe);
-  --color-primary: #f5efe8; // the proven cream primary strategy
-  --color-on-primary: #3a261d;
-  --color-primary-hover: #ffffff;
+  --color-primary: #f1bc8c; // the proven cream primary strategy
+  --color-on-primary: #492904;
+  --color-primary-hover: #f7cda6;
   --color-primary-soft: var(--dark-3); // primary-container equivalent
-  --color-on-primary-soft: #f5efe8;
-  --color-secondary: #b99b7c; // lightened #9A7B5C for dark surfaces
-  --color-secondary-soft: rgb(185 155 124 / 16%);
-  --color-on-secondary-soft: #f5efe8;
-  --color-focus: #f5efe8;
+  --color-on-primary-soft: #eae1db;
+  --color-secondary: #caa662;
+  --color-secondary-soft: rgb(202 166 98 / 16%);
+  --color-on-secondary-soft: #eae1db;
+  --color-focus: #f1bc8c;
 
-  --neutral-ramp-0: var(--palette-secondary-container);
-  --neutral-ramp-50: #f8f4f0;
-  --neutral-ramp-50-rgb: 248 244 240;
-  --neutral-ramp-100: #f1ebe5;
-  --neutral-ramp-200: #e5dcd4;
-  --neutral-ramp-300: #d2c7bd;
+  --neutral-ramp-0: #eae1db;
+  --neutral-ramp-50: #eae1db;
+  --neutral-ramp-50-rgb: 234 225 219;
+  --neutral-ramp-100: #e6dcd5;
+  --neutral-ramp-200: #e2d8d2;
+  --neutral-ramp-300: #dccdc2;
   --neutral-ramp-400: var(--palette-taupe);
-  --neutral-ramp-400-rgb: 190 175 167;
-  --neutral-ramp-500: #6f665e;
+  --neutral-ramp-400-rgb: 212 195 183;
+  --neutral-ramp-500: #9d8e83;
   --neutral-ramp-600: var(--dark-5);
   --neutral-ramp-700: var(--dark-4);
   --neutral-ramp-800: var(--dark-3);
   --neutral-ramp-900: var(--dark-2);
-  --neutral-ramp-900-rgb: 32 30 27;
+  --neutral-ramp-900-rgb: 35 31 27;
   --neutral-ramp-950: var(--dark-0);
 
-  --brand-ramp-50: var(--palette-white);
-  --brand-ramp-100: var(--palette-white);
-  --brand-ramp-200: var(--palette-white);
-  --brand-ramp-300: #faf6f1;
-  --brand-ramp-300-rgb: 250 246 241;
+  --brand-ramp-50: #fff1e4;
+  --brand-ramp-100: #ffe4cc;
+  --brand-ramp-200: #ffd0a6;
+  --brand-ramp-300: #f7cda6;
+  --brand-ramp-300-rgb: 247 205 166;
   --brand-ramp-400: var(--color-primary);
-  --brand-ramp-400-rgb: 245 239 232;
-  --brand-ramp-500: #d8cbc0;
-  --brand-ramp-600: #b99b7c;
-  --brand-ramp-700: #6b4a3b;
-  --brand-ramp-800: #4e3428;
-  --brand-ramp-900: var(--palette-ink);
-  --brand-ramp-950: #2a1a12;
-  --brand-ramp-950-rgb: 42 26 18;
-  --brand-ramp-rgb: 245 239 232; // the focus ring
+  --brand-ramp-400-rgb: 241 188 140;
+  --brand-ramp-500: #e0a874;
+  --brand-ramp-600: #caa662;
+  --brand-ramp-700: #7e562e;
+  --brand-ramp-800: #633f19;
+  --brand-ramp-900: #492904;
+  --brand-ramp-950: #2d1600;
+  --brand-ramp-950-rgb: 45 22 0;
+  --brand-ramp-rgb: 241 188 140; // the focus ring
 
-  --zad-nav-tint: #2f2d2a; // neutral shell: the open module's sticky header (cream 7%)
-  --zad-sheet-mask: #3e3c39; // neutral shell: the mobile sheet's mask (cream 14%)
-  --zad-bar-hover: rgb(42 40 37 / 90%); // a bar button on the neutral shell
-  --zad-bar-search: rgb(42 40 37 / 50%); // the search box on the neutral shell
-  --zad-col-nav-surface: #3a2a22; // coloured shell: brand-700 45% over the ground
-  --zad-col-nav-surface-rgb: 58 42 34;
-  --zad-col-nav-text: #f3f2f2; // coloured shell: white 94%
-  --zad-col-nav-text-rgb: 243 242 242;
-  --zad-col-nav-muted: #ccc8c6; // coloured shell: white 74%
-  --zad-col-nav-border: #695d57; // coloured shell: white 24%
-  --zad-col-nav-hover: #50423b; // coloured shell: text 12%
-  --zad-col-nav-tint: #473831; // coloured shell: the sticky header (text 7%)
-  --zad-col-sheet-mask: #54463f; // coloured shell: the mobile sheet's mask
-  --zad-col-bar-search: rgb(243 242 242 / 8%); // the search box on the coloured shell
+  --zad-nav-tint: #312d28; // neutral shell: the open module's sticky header (cream 7%)
+  --zad-sheet-mask: #3f3a36; // neutral shell: the mobile sheet's mask (cream 14%)
+  --zad-bar-hover: rgb(46 41 37 / 90%); // a bar button on the neutral shell
+  --zad-bar-search: rgb(46 41 37 / 50%); // the search box on the neutral shell
+  // the coloured shell: espresso, the open page a raised pill in the gold line
+  --zad-col-nav-surface: #110d0a;
+  --zad-col-nav-surface-rgb: 17 13 10;
+  --zad-col-nav-text: #eae1db;
+  --zad-col-nav-text-rgb: 234 225 219;
+  --zad-col-nav-muted: #d4c3b7;
+  --zad-col-nav-border: #50453b;
+  --zad-col-nav-hover: #231f1b;
+  --zad-col-nav-active: var(--dark-3);
+  --zad-col-nav-active-text: var(--color-primary);
+  --zad-col-nav-active-text-rgb: 241 188 140;
+  --zad-col-nav-tint: #201c19; // the sticky header (text 7%)
+  --zad-col-sheet-mask: #2f2b27; // the mobile sheet's mask (text 14%)
+  --zad-col-bar-search: rgb(234 225 219 / 8%); // the search box
+
+  --stamp-bg: var(--dark-3);
+  --stamp-ink: var(--color-gold);
 
   // Dark theme: lighter accent foregrounds (pass 4.5:1 on the dark surfaces)
   --accent-custodies: #5ec6ba;
@@ -305,12 +327,12 @@
   --status-danger-bg: rgb(251 113 133 / 16%);
   --status-danger-fg: #fb7185;
   --status-danger-text: #fb7185;
-  --status-neutral-bg: #2a2825;
-  --status-neutral-fg: #beafa7;
-  --status-neutral-text: #beafa7;
+  --status-neutral-bg: #2e2925;
+  --status-neutral-fg: #d4c3b7;
+  --status-neutral-text: #d4c3b7;
 
   // Chart palette — same hues at 400-level brightness (RD-1.1)
-  --chart-1: #a1886f;
+  --chart-1: #caa662;
   --chart-2: #60a5fa;
   --chart-3: #4ade80;
   --chart-4: #f87171;
@@ -318,8 +340,8 @@
   --chart-6: #93c5fd;
   --chart-7: #fbbf24;
   --chart-8: #fb7185;
-  --chart-muted: #6e655e;
-  --chart-track: #3a3835;
+  --chart-muted: #82756a;
+  --chart-track: #393430;
 
   // Tinted borders — alpha tints with dark-4-friendly strength
   --tint-blue-border: rgb(96 165 250 / 35%);

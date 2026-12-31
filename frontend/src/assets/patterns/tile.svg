@@ -9,5 +9,5 @@
       <circle cx="32" cy="32" r="3"/>
     </g>
   </symbol>
-  <use href="#tile" width="64" height="64" color="#BEAFA7"/>
+  <use href="#tile" width="64" height="64" color="#D4C3B7"/>
 </svg>

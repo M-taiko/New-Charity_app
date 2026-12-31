@@ -10,24 +10,28 @@ const here = dirname(fileURLToPath(import.meta.url));
 const root = resolve(here, '..');
 
 const PALETTE = new Set([
+  // ── Beige & gold / espresso & gold (Stitch "لوحة ألوان نجيب سليم" → _tokens.scss):
+  //    surfaces, text, the primary, the gold line, both ramps and the shell ──
+  '#2d1600', '#633f19', '#50453b', '#7e562e', '#d4c3b7', '#fff8f5', '#e9e2d4', '#f6ece6',
+  '#17130f', '#1f1b17', '#231f1b', '#2e2925', '#6b5d52', '#fcf2eb', '#c4b2a5', '#9d8e83',
+  '#6f6358', '#1a1611', '#110d0a', '#e2d3bd', '#8f6a42', '#281900', '#1f1300', '#140b00',
+  '#dfd6c5', '#dbd4c7', '#cdc6ba', '#caa662', '#f0e6e0', '#4f3113', '#82756a', '#393430',
+  '#eae1db', '#f1bc8c', '#492904', '#f7cda6', '#e6dcd5', '#e2d8d2', '#dccdc2', '#fff1e4',
+  '#ffe4cc', '#ffd0a6', '#e0a874', '#312d28', '#3f3a36', '#201c19', '#2f2b27',
   // ── Light palette (Stitch 1.md → _tokens.scss + Appendix B) ──
-  '#5c4033', '#efe8e1', '#3a261d', '#9a7b5c', '#f5efe8', '#4a3525',
-  '#f4f3f1', '#1f1b18', '#6e655e', '#f8fafc', '#e2e8f0', '#e2dcd4', '#f1f5f9', '#ffffff', '#fff',
+  '#f8fafc', '#e2e8f0', '#f1f5f9', '#ffffff', '#fff',
   '#e11d48', '#10b981', '#f59e0b', '#d97706', '#3b82f6',
   '#ecfdf5', '#eff6ff', '#fffbeb', '#fff1f2',
   '#f43f5e', '#ef4444',
   // status pill / soft-button TEXT foregrounds (B-03 — AA on the tints)
-  '#047857', '#b45309', '#be123c', '#1d4ed8', '#57534e',
+  '#047857', '#b45309', '#be123c', '#1d4ed8',
   // ── Chart palette (light) ──
-  '#2563eb', '#15803d', '#dc2626', '#cbd5e1', '#eae4dc',
+  '#2563eb', '#15803d', '#dc2626', '#cbd5e1',
   // ── Tinted summary-card borders (light) ──
   '#bfdbfe', '#fecdd3', '#a7f3d0', '#fde68a',
   // ── Dark palette (RD-1.1 dark table) ──
-  '#12100e', '#1a1815', '#201e1b', '#2a2825', '#3a3835', '#4a4845',
   '#34d399', '#fb7185', '#fbbf24', '#60a5fa',
-  '#a1886f', '#4ade80', '#f87171', '#93c5fd',
-  '#b99b7c', '#beafa7',
-  '#4a3128', // light primary hover step
+  '#4ade80', '#f87171', '#93c5fd',
   // ── PrimeNG preset semantic scale steps (brand-preset.ts) ──
   '#d1fae5', '#6ee7b7', '#0b8a61', '#087a54', '#064e3b',
   '#ffe4e6', '#fda4af', '#be123c', '#9f1239', '#4c0519',
@@ -43,12 +47,7 @@ const PALETTE = new Set([
   // ── Zad ramps and shell tints (_tokens.scss): the neutral and brand ramps the
   //    pattern's --z-* steps are re-pointed at (styles/05-zad/_remap.scss), the
   //    resolved shell tints, and the channel steps beside them
-  '#faf8f6', '#cdc3b7', '#a2968a', '#5a534d', '#171310', '#0f0c0a', '#070505',
-  '#f6f1ec', '#e3d8cd', '#7a5a47', '#6b4c3d', '#2c1b14', '#1f110b', '#130805',
-  '#efefef', '#e0dfdf', '#f7f6f6', '#695a53', '#33211a', '#48352d', '#56443d',
-  '#f8f4f0', '#f1ebe5', '#e5dcd4', '#d2c7bd', '#6f665e',
-  '#faf6f1', '#d8cbc0', '#6b4a3b', '#4e3428', '#2a1a12',
-  '#2f2d2a', '#3e3c39', '#3a2a22', '#f3f2f2', '#ccc8c6', '#695d57', '#50423b', '#473831', '#54463f',
+  '#efefef', '#e0dfdf',
 ]);
 
 // The Zad UI pattern (src/styles/zad/, a frozen copy) ships its own ramps; what

@@ -65,3 +65,19 @@
 .zad.zad-dark :is(.p-inputtext, .p-textarea, .ledger-table__filter)::placeholder {
   color: var(--color-text-muted);
 }
+
+.zad.zad-dark .p-multiselect-label.p-placeholder {
+  color: var(--color-text-muted);
+}
+
+// the pattern writes the role under the user's name in a near-white of its own,
+// for a coloured bar: on the beige one it takes the bar's muted text
+.zad:not(.zad-dark) .z-account-tenant {
+  color: var(--z-bar-text-muted);
+}
+
+// the unread count: white on the pattern's red-500 is 3.8:1
+.zad .z-bell-badge > span {
+  background: var(--z-rose-700);
+  color: var(--palette-white);
+}

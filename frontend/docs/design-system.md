@@ -76,6 +76,7 @@ without the chrome (`login`, `forbidden`, `not-found`) carry
   hang from a guide line under the glyph (`05-zad/_nav.scss`);
   the stars are the app's state. A page kept in Quick access is lit there alone.
 - **Nav modes** are the script's (`data-zad-nav`: full, slim, slim-plus, overlay),
+  `slim-plus` until the user picks another (`core/zad/zad-ui.ts`),
   switched and remembered from the **dock pill** on the sidebar's edge: its arrow
   closes and opens the sidebar, its second button lists the modes (in the shell).
   In the rails the modules have hidden panels under the list; the script copies one
@@ -153,16 +154,20 @@ themes. Every color lives in `_tokens.scss` once per theme; components and
 blocks only reference `--color-*` / `--status-*` / `--chart-*` tokens —
 `npm run check:palette` rejects any hex outside the whitelist in built CSS.
 
-### Colors (RD-1.1)
+### Colors — Stitch "لوحة ألوان نجيب سليم" (beige & gold / espresso & gold)
+
+The frame (bar + sidebar) is beige `#E9E2D4` with dark text in light, espresso
+`#110D0A` in dark (`--zad-col-*`). Gold `#CAA662` (`--color-gold`) is an ornament —
+the NS stamp, the open page — and never text on a light surface.
 
 | Role | Light | Dark |
 |---|---|---|
-| primary / on-primary | `#5C4033` / white | `#F5EFE8` / `#3A261D` (cream primary) |
-| primary-container | `#EFE8E1` | `--dark-3` |
-| secondary | `#9A7B5C` | `#B99B7C` |
-| surface (cards) | `#FFFFFF` on `#F4F3F1` bg | `#201E1B` on `#12100E` bg |
-| hairline / outline | `#E2DCD4` | `#3A3835` / `#4A4845` |
-| text / muted | `#1F1B18` / `#6E655E` | `#F5EFE8` / `#BEAFA7` |
+| primary / on-primary | `#633F19` / white | `#F1BC8C` / `#492904` (apricot gold) |
+| primary-container | `#E9E2D4` | `--dark-3` |
+| secondary | `#7E562E` | `#CAA662` |
+| surface (cards) | `#FFFFFF` on `#FFF8F5` bg | `#231F1B` on `#17130F` bg |
+| hairline / outline | `#D4C3B7` | `#50453B` / `#6B5D52` |
+| text / muted | `#1F1B17` / `#50453B` | `#EAE1DB` / `#D4C3B7` |
 | success / danger / warning / info | `#10B981` `#E11D48` `#D97706` `#3B82F6` | `#34D399` `#FB7185` `#FBBF24` `#60A5FA` |
 
 Status tints (`--status-active/info/warning/danger/neutral` bg+fg pairs) are

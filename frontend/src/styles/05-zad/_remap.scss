@@ -53,6 +53,12 @@
   --z-muted: var(--neutral-ramp-600);
   --z-muted-hover: var(--neutral-ramp-700);
 
+  // the border step is the design's outline: too strong as a fill
+  --z-card-hover: var(--neutral-ramp-50);
+  --z-field-disabled-bg: var(--color-surface-raised);
+  --z-skeleton-bg: var(--color-surface-raised);
+  --z-link: var(--color-primary);
+
   // channels of the colours the shell tints (05-zad/_compat.scss reads these)
   --z-focus-ring-rgb: var(--brand-ramp-rgb);
   --z-nav-text-rgb: var(--neutral-ramp-800-rgb);
@@ -81,6 +87,7 @@
 }
 
 .zad.zad-dark {
+  --z-card-hover: var(--neutral-ramp-800);
   --z-surface-400-rgb: var(--neutral-ramp-400-rgb);
 
   --z-focus-ring-rgb: var(--brand-ramp-rgb);
@@ -90,8 +97,8 @@
   --z-bar-text-rgb: var(--brand-ramp-rgb);
   --z-bar-search: var(--zad-bar-search);
 
-  // the cream primary's ink, and its 16% / 24% highlights
-  --z-primary-contrast: var(--palette-ink);
+  // the gold primary's ink, and its 16% / 24% highlights
+  --z-primary-contrast: var(--color-on-primary);
   --z-highlight-bg: rgb(var(--brand-ramp-rgb) / 16%);
   --z-highlight-bg-focus: rgb(var(--brand-ramp-rgb) / 24%);
   --z-nav-active-bg: rgb(var(--brand-ramp-rgb) / 16%);
@@ -111,36 +118,28 @@
 }
 
 /* ── Coloured shell (`zad-nav-primary`, the pattern's default) ──────────────── */
-// The bar and the sidebar sit on the brand's deepest step (ink); the active
-// pill is the ramp's lightest, so it keeps its contrast with the surface.
-.zad.zad-nav-primary {
-  --z-nav-text-rgb: var(--palette-white-rgb);
-  --z-nav-surface-rgb: var(--palette-ink-rgb);
-  --z-nav-active-text-rgb: var(--brand-ramp-900-rgb);
-  --z-bar-text-rgb: var(--palette-white-rgb);
-  --z-nav-header-tint: var(--zad-col-nav-tint);
-  --z-sheet-mask: var(--zad-col-sheet-mask);
-  --z-bar-search: var(--zad-col-bar-search);
-
-  --z-nav-text-muted: var(--zad-col-nav-muted);
-  --z-nav-border: var(--zad-col-nav-border);
-  --z-nav-hover-bg: var(--zad-col-nav-hover);
-  --z-bar-text-muted: rgb(var(--palette-white-rgb) / 80%);
-}
-
+// The bar and the sidebar are one frame: champagne beige in light, espresso in
+// dark. The pattern expects white text on a brand fill; here every colour of the
+// frame comes from the --zad-col-* tokens, so both themes read the same rules.
+.zad.zad-nav-primary,
 .zad.zad-nav-primary.zad-dark {
   --z-nav-surface: var(--zad-col-nav-surface);
-  --z-nav-text: var(--zad-col-nav-text);
-  --z-nav-text-muted: var(--zad-col-nav-muted);
-  --z-nav-hover-bg: var(--zad-col-nav-hover);
-  --z-nav-border: var(--zad-col-nav-border);
   --z-nav-surface-rgb: var(--zad-col-nav-surface-rgb);
+  --z-nav-text: var(--zad-col-nav-text);
   --z-nav-text-rgb: var(--zad-col-nav-text-rgb);
-  --z-nav-active-text-rgb: var(--brand-ramp-950-rgb);
+  --z-nav-text-muted: var(--zad-col-nav-muted);
+  --z-nav-border: var(--zad-col-nav-border);
+  --z-nav-hover-bg: var(--zad-col-nav-hover);
+  --z-nav-active-bg: var(--zad-col-nav-active);
+  --z-nav-active-text: var(--zad-col-nav-active-text);
+  --z-nav-active-text-rgb: var(--zad-col-nav-active-text-rgb);
+  --z-nav-focus-ring: var(--color-focus);
+  --z-nav-header-tint: var(--zad-col-nav-tint);
+  --z-sheet-mask: var(--zad-col-sheet-mask);
 
-  // the bar speaks the cream primary here, not the pattern's sky-tinted white
-  --z-bar-text: var(--color-primary);
-  --z-bar-text-rgb: var(--brand-ramp-rgb);
-  --z-bar-text-muted: rgb(var(--brand-ramp-rgb) / 80%);
+  --z-bar-text: var(--zad-col-nav-text);
+  --z-bar-text-rgb: var(--zad-col-nav-text-rgb);
+  --z-bar-text-muted: var(--zad-col-nav-muted);
   --z-bar-hover: var(--zad-col-nav-hover);
+  --z-bar-search: var(--zad-col-bar-search);
 }

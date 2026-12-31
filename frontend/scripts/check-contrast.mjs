@@ -65,7 +65,7 @@ const rows = [];
 for (const theme of ['light', 'dark']) {
   // the surface an alpha tint composites over (cards carry the pills)
   const surfaceRaw = tokenValue(theme, 'color-surface');
-  const surface = parseColor(theme === 'light' ? '#ffffff' : '#201e1b');
+  const surface = parseColor(theme === 'light' ? '#ffffff' : '#231f1b');
   if (!surface) {
     failures.push(`${theme}: cannot parse card surface for blending (${surfaceRaw})`);
     continue;

@@ -2,8 +2,8 @@ import { definePreset } from '@primeuix/themes';
 import Aura from '@primeuix/themes/aura';
 
 // Naguib Selim Foundation — PrimeNG preset rebuilt on the charity palette
-// (RD-1.3). Light: brown #5C4033 primary on warm surfaces. Dark: the cream
-// primary strategy (#F5EFE8 buttons on warm dark neutrals). Semantic scales
+// (RD-1.3). Light: bronze-brown #633F19 on warm white. Dark: apricot-gold
+// #F1BC8C on espresso. Semantic scales
 // are built from success #10B981 / danger #E11D48 / warning #F59E0B / info
 // #3B82F6 with darker hover/active steps and the RD-1.1 soft tints.
 //
@@ -12,28 +12,31 @@ import Aura from '@primeuix/themes/aura';
 // --control-h), the small one its .z-btn-sm; an overlay takes the popover
 // radius and a dialog the card radius. The radius tokens are the pattern's own
 // CSS variables, so PrimeNG and the kit never drift.
-const INK = '#3A261D'; // on-primary-container — deepest brand step
-const BRAND = '#5C4033'; // primary
-const BRAND_HOVER = '#4A3128';
-const PRIMARY_CONTAINER = '#EFE8E1';
-const SECONDARY = '#9A7B5C';
-const SECONDARY_CONTAINER = '#F5EFE8';
+const INK = '#2D1600'; // on-primary-container — deepest brand step
+const BRAND = '#633F19'; // primary
+const BRAND_HOVER = '#4F3113';
+const PRIMARY_CONTAINER = '#E9E2D4';
+const SECONDARY = '#7E562E';
+const SECONDARY_CONTAINER = '#F6ECE6';
 const WHITE = '#FFFFFF';
-const SURFACE = '#F4F3F1'; // page surface
-const CONTAINER = '#FAF8F6'; // surface-container — the pattern's surface-50
-const CONTAINER_HIGH = '#E2DCD4'; // surface-container-high
-const OUTLINE = '#E2DCD4';
-const TEXT = '#1F1B18';
-const MUTED = '#6E655E';
+const SURFACE = '#FFF8F5'; // page surface
+const CONTAINER = '#FCF2EB'; // surface-container — the pattern's surface-50
+const CONTAINER_HIGH = '#F0E6E0'; // surface-container-high
+const OUTLINE = '#D4C3B7';
+const TEXT = '#1F1B17';
+const MUTED = '#50453B';
 
-// Dark scheme (RD-1.1 dark table)
-const D_BG = '#12100E';
-const D_SURFACE = '#201E1B';
-const D_RAISED = '#2A2825';
-const D_BORDER = '#3A3835';
-const D_BORDER_STRONG = '#4A4845';
-const D_TEXT = '#F5EFE8';
-const D_MUTED = '#BEAFA7';
+// Dark scheme: espresso surfaces, apricot-gold primary
+const D_PRIMARY = '#F1BC8C';
+const D_ON_PRIMARY = '#492904';
+const D_PRIMARY_HOVER = '#F7CDA6';
+const D_BG = '#17130F';
+const D_SURFACE = '#231F1B';
+const D_RAISED = '#2E2925';
+const D_BORDER = '#50453B';
+const D_BORDER_STRONG = '#6B5D52';
+const D_TEXT = '#EAE1DB';
+const D_MUTED = '#D4C3B7';
 
 // Semantic action colors (RD-1.1) — 500s carry the identity, 600/700 are the
 // hover/active steps, 50/100 are the Stitch solid tints for soft surfaces.
@@ -169,12 +172,12 @@ export const brandPreset = definePreset(Aura, {
         },
       },
       dark: {
-        // dark theme: warm dark surfaces + cream primary — same as CSS tokens
-        primary: { color: D_TEXT, contrastColor: INK, hoverColor: WHITE, activeColor: WHITE },
+        // dark theme: espresso surfaces + apricot-gold primary — same as CSS tokens
+        primary: { color: D_PRIMARY, contrastColor: D_ON_PRIMARY, hoverColor: D_PRIMARY_HOVER, activeColor: D_PRIMARY_HOVER },
         content: { background: D_SURFACE, hoverBackground: D_RAISED, borderColor: D_BORDER },
         formField: { background: D_BG, borderColor: D_BORDER },
         text: { color: D_TEXT, mutedColor: D_MUTED, hoverColor: D_TEXT },
-        focusRing: { color: D_TEXT },
+        focusRing: { color: D_PRIMARY },
         overlay: {
           select: { background: D_SURFACE, borderColor: D_BORDER, color: D_TEXT },
           popover: { background: D_SURFACE, borderColor: D_BORDER, color: D_TEXT },

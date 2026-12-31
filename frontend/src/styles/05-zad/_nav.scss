@@ -97,3 +97,15 @@
 .zad .z-nav-sheet .z-nav-drawer-header .z-btn-text {
   color: var(--z-nav-text);
 }
+
+// the open page is drawn in the gold line, in the rails as in the full menu
+.zad .z-nav-menu :is(.z-nav-root-link.is-active, .z-nav-row.is-active, .z-nav-rail-item.is-selected) {
+  box-shadow: inset 0 0 0 1px var(--color-gold);
+}
+
+// a module with a long name takes a second line in the rail instead of being cut
+.zad[data-zad-nav='slim-plus'] .z-nav-rail-label {
+  overflow: visible;
+  text-align: center;
+  white-space: normal;
+}

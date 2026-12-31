@@ -5,7 +5,7 @@
     <title>مؤسسة نجيب سليم الخيرية — نظام العهد والمصروفات</title>
     <base href="/app/" />
     <meta name="viewport" content="width=device-width, initial-scale=1" />
-    <meta name="theme-color" id="theme-color" content="#f4f3f1" />
+    <meta name="theme-color" id="theme-color" content="#633f19" />
     <link rel="icon" type="image/svg+xml" href="assets/brand/favicon.svg" />
     <!-- installable as an app: public/ is copied to the root of the build -->
     <link rel="manifest" href="manifest.webmanifest" />
@@ -40,7 +40,7 @@
           document.documentElement.setAttribute('data-theme', theme);
           document.documentElement.setAttribute('data-motion', localStorage.getItem('naguib-selim.motion') || 'full');
           var meta = document.getElementById('theme-color');
-          if (meta) meta.setAttribute('content', theme === 'dark' ? '#12100E' : '#F4F3F1');
+          if (meta) meta.setAttribute('content', theme === 'dark' ? '#110D0A' : '#633F19');
           // the pattern's own toggle (ZadUI) reads its key before the shell mounts it
           localStorage.setItem('zad-theme', theme);
         } catch (e) {}
@@ -61,18 +61,18 @@
         z-index: 9999;
       }
       [data-theme='light'] .boot-loader {
-        background: #f4f3f1;
-        color: #5c4033;
+        background: #fff8f5;
+        color: #633f19;
       }
       [data-theme='dark'] .boot-loader {
-        background: #12100e;
-        color: #f5efe8;
+        background: #17130f;
+        color: #eae1db;
       }
       .boot-loader__spinner {
         width: 32px;
         height: 32px;
-        border: 3px solid rgba(110, 101, 94, 0.3);
-        border-top-color: #6e655e;
+        border: 3px solid rgba(202, 166, 98, 0.3);
+        border-top-color: #caa662;
         border-radius: 50%;
         animation: boot-spin 0.8s linear infinite;
       }

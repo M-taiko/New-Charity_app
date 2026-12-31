@@ -38,8 +38,11 @@ export class ThemeService {
     } catch {
       // storage blocked — the class on <body> still carries the theme for this session
     }
+    // the phone's status bar and the installed window's title bar. Dark in BOTH themes:
+    // some phones keep their white status icons when the colour changes while the app
+    // is open, and on a pale bar the clock and the battery vanished
     const meta = document.querySelector('meta[name="theme-color"]');
-    meta?.setAttribute('content', theme === 'dark' ? '#12100E' : '#F4F3F1');
+    meta?.setAttribute('content', theme === 'dark' ? '#110D0A' : '#633F19');
   }
 
   private initial(): Theme {

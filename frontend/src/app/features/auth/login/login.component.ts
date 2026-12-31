@@ -25,7 +25,7 @@ import type { ApiErrorBody } from '@shared/models/api.models';
         <svg class="login__lattice" aria-hidden="true">
           <defs>
             <pattern id="star-lattice" width="72" height="72" patternUnits="userSpaceOnUse">
-              <g fill="none" stroke="#BEAFA7" stroke-width="0.8" opacity="0.35">
+              <g fill="none" stroke="#CAA662" stroke-width="0.8" opacity="0.35">
                 <path d="M36 4 44.5 27.5 68 36 44.5 44.5 36 68 27.5 44.5 4 36 27.5 27.5Z" />
                 <path d="M36 14 40 32 58 36 40 40 36 58 32 40 14 36 32 32Z" />
                 <circle cx="36" cy="36" r="3" />
@@ -42,8 +42,8 @@ import type { ApiErrorBody } from '@shared/models/api.models';
         <div class="login__side-content">
           <div class="login__monogram-wrap">
             <svg width="96" height="96" viewBox="0 0 64 64" aria-hidden="true" class="login__monogram">
-              <rect x="4" y="4" width="56" height="56" fill="none" stroke="#F5EFE8" stroke-width="2" />
-              <rect x="8" y="8" width="48" height="48" fill="none" stroke="#BEAFA7" stroke-width="0.8" />
+              <rect x="4" y="4" width="56" height="56" fill="none" stroke="#FFF8F5" stroke-width="2" />
+              <rect x="8" y="8" width="48" height="48" fill="none" stroke="#CAA662" stroke-width="0.8" />
               <text
                 x="32"
                 y="42"
@@ -51,7 +51,7 @@ import type { ApiErrorBody } from '@shared/models/api.models';
                 font-family="Georgia, serif"
                 font-size="26"
                 font-weight="700"
-                fill="#F5EFE8"
+                fill="#FFF8F5"
                 letter-spacing="1.5"
               >
                 NS
@@ -114,7 +114,7 @@ import type { ApiErrorBody } from '@shared/models/api.models';
           <!-- Small brand header (mobile: this is the only branding) -->
           <div class="login__form-brand">
             <svg width="36" height="36" viewBox="0 0 64 64" aria-hidden="true">
-              <rect x="4" y="4" width="56" height="56" rx="8" fill="#EFE8E1" stroke="#5C4033" stroke-width="3" />
+              <rect x="4" y="4" width="56" height="56" rx="8" fill="#E9E2D4" stroke="#633F19" stroke-width="3" />
               <text
                 x="32"
                 y="42"
@@ -122,7 +122,7 @@ import type { ApiErrorBody } from '@shared/models/api.models';
                 font-family="Georgia, serif"
                 font-size="26"
                 font-weight="700"
-                fill="#5C4033"
+                fill="#633F19"
               >
                 NS
               </text>
