@@ -33,7 +33,7 @@ import { UserMenuComponent } from '../user-menu/user-menu.component';
       <!-- the brand: the NS stamp and the organisation's name -->
       <a class="z-logo app-logo" routerLink="/dashboard" [attr.aria-label]="'nav.dashboard' | translate">
         <svg class="app-logo__mark" viewBox="0 0 64 64" aria-hidden="true" focusable="false">
-          <rect x="4" y="4" width="56" height="56" fill="none" stroke="currentColor" stroke-width="3" />
+          <rect x="1.5" y="1.5" width="61" height="61" rx="9" stroke-width="3" />
           <text
             x="32"
             y="42"

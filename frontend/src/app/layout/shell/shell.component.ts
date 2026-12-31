@@ -79,7 +79,7 @@ const SHELLLESS_DATA_KEY = 'shellless';
         <div class="z-nav-drawer-brand">
           <span class="z-logo">
             <svg viewBox="0 0 64 64" aria-hidden="true" focusable="false">
-              <rect x="4" y="4" width="56" height="56" fill="none" stroke="currentColor" stroke-width="3" />
+              <rect x="1.5" y="1.5" width="61" height="61" rx="9" stroke-width="3" />
               <text
                 x="32"
                 y="42"
@@ -114,7 +114,7 @@ const SHELLLESS_DATA_KEY = 'shellless';
         <div class="z-nav-drawer-brand">
           <span class="z-logo">
             <svg viewBox="0 0 64 64" aria-hidden="true" focusable="false">
-              <rect x="4" y="4" width="56" height="56" fill="none" stroke="currentColor" stroke-width="3" />
+              <rect x="1.5" y="1.5" width="61" height="61" rx="9" stroke-width="3" />
               <text
                 x="32"
                 y="42"

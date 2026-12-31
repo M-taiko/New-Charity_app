@@ -15,14 +15,14 @@
   flex: none;
 }
 
-/* the stamp: the brand's fill inside the gold line, in the bar, the drawer and the sheet */
+/* the stamp: the gold line is its outer edge and the brand's fill stops at it —
+   both are one shape, so nothing of the fill shows around the line */
 .zad .z-logo svg {
-  border-radius: var(--radius-m);
-  background: var(--stamp-bg);
   color: var(--stamp-ink);
 }
 
 .zad .z-logo svg rect {
+  fill: var(--stamp-bg);
   stroke: var(--color-gold);
 }
 
@@ -59,6 +59,11 @@
 @media (max-width: 959.98px) {
   .zad .z-logo.app-logo .app-logo__text {
     display: none;
+  }
+
+  /* the pattern leaves no room under the wrapped bar: the mark stood on the page's edge */
+  .zad .z-topbar:has(.app-logo) {
+    padding-block: 0.75rem;
   }
 }
 
