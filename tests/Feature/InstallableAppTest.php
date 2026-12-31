@@ -41,7 +41,7 @@ final class InstallableAppTest extends TestCase
         foreach (['/', '/login'] as $page) {
             $this->get($page)->assertOk()
                 ->assertSee('rel="manifest"', false)
-                ->assertSee('href="/app/icons/icon-192.png"', false)
+                ->assertSee('href="/app/assets/brand/favicon.svg', false)
                 ->assertDontSee('orientation-lock', false);
         }
     }
