@@ -121,7 +121,7 @@ import { NavStateService } from './nav-state.service';
                 <app-nav-section [section]="looseOf(module)" [loose]="true" />
               }
               @for (section of module.sections; track section.key) {
-                <app-nav-section [section]="section" [unfolded]="true" />
+                <app-nav-section [section]="section" />
               }
             </div>
           }

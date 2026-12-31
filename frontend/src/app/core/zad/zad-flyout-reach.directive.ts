@@ -1,8 +1,11 @@
-import { Directive, ElementRef, inject, OnDestroy } from '@angular/core';
+import { afterNextRender, Directive, ElementRef, inject, OnDestroy } from '@angular/core';
 
 /** the pattern opens a flyout 120ms after its item is rested on; this looks once it is open */
 const OPEN_DELAY_MS = 120;
 const RECHECK_AFTER_MS = OPEN_DELAY_MS + 60;
+
+/** the space the pattern itself leaves between a flyout and the window's edge */
+const WINDOW_GAP_PX = 8;
 
 /**
  * Keeps the rail's flyout open while the pointer is on the item that opened it.
@@ -16,6 +19,10 @@ const RECHECK_AFTER_MS = OPEN_DELAY_MS + 60;
  * measure again once the new flyout is up: one more pointer position, the one
  * the pointer already has, re-read against the flyout now on screen.
  *
+ * The script also places the flyout once, as it opens. Its sections start folded, so
+ * one unfolded near the bottom of the window would put its pages below the edge: the
+ * flyout moves up by what it lacks, and its arrow stays on the item.
+ *
  *   <div class="z-nav-rail-list" appZadFlyoutReach>
  */
 @Directive({
@@ -27,8 +34,34 @@ export class ZadFlyoutReachDirective implements OnDestroy {
 
   private recheck: ReturnType<typeof setTimeout> | null = null;
 
+  private resize: ResizeObserver | null = null;
+
+  constructor() {
+    afterNextRender(() => {
+      const flyout = document.querySelector<HTMLElement>('.z-nav-flyout');
+      if (flyout) {
+        this.resize = new ResizeObserver(() => {
+          this.keepInWindow(flyout);
+        });
+        this.resize.observe(flyout);
+      }
+    });
+  }
+
   ngOnDestroy(): void {
+    this.resize?.disconnect();
     this.clear();
+  }
+
+  private keepInWindow(flyout: HTMLElement): void {
+    const { top, bottom } = flyout.getBoundingClientRect();
+    const missing = Math.min(bottom + WINDOW_GAP_PX - window.innerHeight, top - WINDOW_GAP_PX);
+    if (missing <= 0) {
+      return;
+    }
+    const arrow = Number.parseFloat(flyout.style.getPropertyValue('--z-arrow-top')) || 0;
+    flyout.style.top = `${top - missing}px`;
+    flyout.style.setProperty('--z-arrow-top', `${arrow + missing}px`);
   }
 
   onMouseover(event: MouseEvent): void {

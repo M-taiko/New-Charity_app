@@ -53,10 +53,7 @@ export class NavSectionComponent {
   /** a loose section is only a list — the pages that sit directly under the module */
   loose = input(false);
 
-  /** in the rail's flyout every section stands open: the panel is there to pick a page from */
-  unfolded = input(false);
-
-  readonly isOpen = computed(() => this.loose() || this.unfolded() || this.state.isSectionOpen(this.section()));
+  readonly isOpen = computed(() => this.loose() || this.state.isSectionOpen(this.section()));
 
   readonly iconClass = iconClass;
 

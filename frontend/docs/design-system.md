@@ -80,7 +80,8 @@ without the chrome (`login`, `forbidden`, `not-found`) carry
   switched and remembered from the **dock pill** on the sidebar's edge: its arrow
   closes and opens the sidebar, its second button lists the modes (in the shell).
   In the rails the modules have hidden panels under the list; the script copies one
-  into the flyout, where every section stands open. The neutral colour and the
+  into the flyout, its sections folded as in the full menu: only the open page's own
+  is unfolded. `ZadFlyoutReachDirective` keeps the flyout inside the window as one opens. The neutral colour and the
   fullscreen button are not offered. Below 960px the phone sheet is the navigation.
 - **The breadcrumb** is the open page's path as the sidebar tells it: its
   section (a heading — never a link), the pages above the record (links), then
